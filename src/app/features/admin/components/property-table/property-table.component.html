@@ -1,0 +1,40 @@
+<section class="surface-card overflow-hidden" aria-labelledby="properties-heading">
+  <div class="flex flex-col gap-4 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <div>
+      <div class="flex items-center gap-2"><h2 id="properties-heading" class="text-lg font-bold text-slate-900">Properties & branches</h2><span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-500">{{ state.properties().length }}</span></div>
+      <p class="mt-1 text-sm text-slate-500">Monitor performance across your PG locations.</p>
+    </div>
+    <button class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/20 transition hover:bg-brand-700 focus:outline-none focus:ring-4 focus:ring-brand-100" (click)="openModal()">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14" /></svg> Add property
+    </button>
+  </div>
+
+  <div class="hidden overflow-x-auto md:block">
+    <table class="w-full min-w-[760px] text-left">
+      <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400"><tr><th class="px-6 py-3">Property</th><th class="px-6 py-3">Manager</th><th class="px-6 py-3">Spaces</th><th class="px-6 py-3">Occupancy</th><th class="px-6 py-3">Monthly revenue</th><th class="px-6 py-3">Status</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        @for (property of state.properties(); track property.id) {
+          <tr class="transition hover:bg-slate-50/80">
+            <td class="px-6 py-4"><div class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-sm font-bold text-brand-700">{{ property.name.charAt(0) }}</span><span><span class="block font-semibold text-slate-800">{{ property.name }}</span><span class="block text-xs text-slate-500">{{ property.city }} · {{ property.address }}</span></span></div></td>
+            <td class="px-6 py-4 text-sm text-slate-600">{{ property.manager }}</td>
+            <td class="px-6 py-4 text-sm text-slate-600">{{ property.rooms || '—' }} rooms<span class="block text-xs text-slate-400">{{ property.floors }} floors</span></td>
+            <td class="px-6 py-4"><div class="flex items-center gap-2"><div class="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full" [class]="occupancyTone(property)" [style.width.%]="property.occupancy"></div></div><span class="text-sm font-semibold text-slate-700">{{ property.occupancy }}%</span></div></td>
+            <td class="px-6 py-4 text-sm font-semibold text-slate-700">{{ state.formatCompactCurrency(property.monthlyRevenue) }}</td>
+            <td class="px-6 py-4"><span class="rounded-full px-2.5 py-1 text-xs font-bold" [class]="statusClasses(property.status)">{{ property.status }}</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="divide-y divide-slate-100 md:hidden">
+    @for (property of state.properties(); track property.id) {
+      <article class="p-5">
+        <div class="flex items-start justify-between gap-3"><div class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-sm font-bold text-brand-700">{{ property.name.charAt(0) }}</span><div><h3 class="font-semibold text-slate-800">{{ property.name }}</h3><p class="text-xs text-slate-500">{{ property.city }} · {{ property.manager }}</p></div></div><span class="rounded-full px-2.5 py-1 text-xs font-bold" [class]="statusClasses(property.status)">{{ property.status }}</span></div>
+        <div class="mt-4 grid grid-cols-2 gap-3 text-sm"><div class="rounded-xl bg-slate-50 p-3"><span class="block text-xs text-slate-400">Occupancy</span><span class="mt-1 block font-bold text-slate-800">{{ property.occupancy }}%</span></div><div class="rounded-xl bg-slate-50 p-3"><span class="block text-xs text-slate-400">Revenue</span><span class="mt-1 block font-bold text-slate-800">{{ state.formatCompactCurrency(property.monthlyRevenue) }}</span></div></div>
+      </article>
+    }
+  </div>
+
+  <app-add-property-modal [isOpen]="isModalOpen" (closed)="closeModal()" (submitted)="addProperty($event)" />
+</section>

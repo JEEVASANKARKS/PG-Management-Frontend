@@ -1,0 +1,25 @@
+<div class="space-y-8">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div><p class="text-sm text-slate-500">Here is what is happening across your PG network.</p><h2 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Good morning, Admin <span aria-hidden="true">👋</span></h2></div>
+    <div class="flex items-center gap-2 text-xs font-medium text-slate-500"><span class="h-2 w-2 rounded-full bg-emerald-500"></span> Last synced just now</div>
+  </div>
+
+  <app-kpi-overview />
+
+  <div class="grid gap-8 xl:grid-cols-[1.1fr_0.9fr]">
+    <section class="surface-card overflow-hidden" aria-labelledby="occupancy-heading">
+      <div class="border-b border-slate-200 p-5 sm:px-6"><div class="flex items-center justify-between"><div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand-600">Network occupancy</p><h2 id="occupancy-heading" class="mt-1 text-lg font-bold text-slate-900">Occupied vs available beds</h2><p class="mt-1 text-sm text-slate-500">A branch-wide visualizer for the current bed inventory.</p></div><span class="text-2xl font-bold text-brand-600">{{ state.occupancyRate() }}%</span></div></div>
+      <div class="p-5 sm:p-6"><div class="flex h-5 overflow-hidden rounded-full bg-slate-100"><div class="bg-brand-500 transition-all" [style.width.%]="state.totalBeds() ? (state.occupiedBeds() / state.totalBeds()) * 100 : 0"></div><div class="bg-emerald-400 transition-all" [style.width.%]="state.totalBeds() ? (state.availableBeds() / state.totalBeds()) * 100 : 0"></div><div class="bg-amber-400 transition-all" [style.width.%]="state.totalBeds() ? (state.maintenanceBeds() / state.totalBeds()) * 100 : 0"></div><div class="bg-violet-400 transition-all" [style.width.%]="state.totalBeds() ? (state.reservedBeds() / state.totalBeds()) * 100 : 0"></div></div><div class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4"><div><span class="flex items-center gap-2 text-xs text-slate-500"><i class="h-2.5 w-2.5 rounded-full bg-brand-500"></i>Occupied</span><strong class="mt-1 block text-xl text-slate-900">{{ state.occupiedBeds() }}</strong></div><div><span class="flex items-center gap-2 text-xs text-slate-500"><i class="h-2.5 w-2.5 rounded-full bg-emerald-400"></i>Available</span><strong class="mt-1 block text-xl text-slate-900">{{ state.availableBeds() }}</strong></div><div><span class="flex items-center gap-2 text-xs text-slate-500"><i class="h-2.5 w-2.5 rounded-full bg-amber-400"></i>Maintenance</span><strong class="mt-1 block text-xl text-slate-900">{{ state.maintenanceBeds() }}</strong></div><div><span class="flex items-center gap-2 text-xs text-slate-500"><i class="h-2.5 w-2.5 rounded-full bg-violet-400"></i>Reserved</span><strong class="mt-1 block text-xl text-slate-900">{{ state.reservedBeds() }}</strong></div></div></div>
+    </section>
+    <section class="surface-card overflow-hidden" aria-labelledby="activity-heading"><div class="flex items-center justify-between border-b border-slate-200 p-5 sm:px-6"><div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand-600">Audit trail</p><h2 id="activity-heading" class="mt-1 text-lg font-bold text-slate-900">Recent activity</h2></div><button class="text-xs font-bold text-brand-600 hover:text-brand-700">View all</button></div><div class="divide-y divide-slate-100">@for (activity of state.activities(); track activity.id) {<div class="flex gap-3 p-4 sm:px-6"><span class="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg" [class.bg-emerald-50]="activity.type === 'Payment'" [class.text-emerald-600]="activity.type === 'Payment'" [class.bg-brand-50]="activity.type === 'Check-in'" [class.text-brand-600]="activity.type === 'Check-in'" [class.bg-amber-50]="activity.type === 'Notice'" [class.text-amber-600]="activity.type === 'Notice'" [class.bg-rose-50]="activity.type === 'Complaint'" [class.text-rose-600]="activity.type === 'Complaint'">{{ activity.type === 'Payment' ? '₹' : activity.type === 'Check-in' ? '↗' : activity.type === 'Notice' ? '!' : '⚒' }}</span><div class="min-w-0"><p class="text-sm font-semibold text-slate-800">{{ activity.title }}</p><p class="mt-0.5 text-xs text-slate-500">{{ activity.description }}</p><p class="mt-1 text-[11px] text-slate-400">{{ activity.time }}</p></div></div>}</div></section>
+  </div>
+
+  <app-property-table />
+
+  <div class="grid gap-8 xl:grid-cols-[1.35fr_1fr]">
+    <app-room-grid />
+    <app-bed-occupancy-grid />
+  </div>
+
+  <app-financial-ledger />
+</div>

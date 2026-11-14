@@ -1,0 +1,18 @@
+<section class="surface-card overflow-hidden" aria-labelledby="beds-heading">
+  <div class="border-b border-slate-200 p-5 sm:px-6">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand-600">Live inventory</p><h2 id="beds-heading" class="mt-1 text-lg font-bold text-slate-900">Bed-level occupancy</h2><p class="mt-1 text-sm text-slate-500">A quick view of availability across your properties.</p></div><div class="flex shrink-0 items-center gap-3 text-xs font-medium text-slate-500"><span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-emerald-500"></i>{{ state.availableBeds() }} available</span><span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-brand-500"></i>{{ state.occupiedBeds() }} occupied</span></div></div>
+    <div class="mt-5 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Bed status filters">
+      @for (filter of filters; track filter) { <button class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition" [class.bg-slate-900]="selectedFilter === filter" [class.text-white]="selectedFilter === filter" [class.bg-slate-100]="selectedFilter !== filter" [class.text-slate-500]="selectedFilter !== filter" (click)="selectFilter(filter)">{{ filter }} @if (filter !== 'All') { <span class="ml-1 opacity-70">{{ filterCount(filter) }}</span> }</button> }
+    </div>
+  </div>
+  <div class="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3 xl:grid-cols-4">
+    @for (bed of filteredBeds(); track bed.id) {
+      <article class="rounded-2xl border p-4 transition hover:shadow-card" [class]="statusClasses(bed.status)">
+        <div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="grid h-9 w-9 place-items-center rounded-lg bg-white/80 text-xs font-black">{{ bed.label }}</span><div><p class="text-sm font-bold">Room {{ bed.roomNumber }}</p><p class="text-[11px] opacity-70">{{ bed.propertyName }}</p></div></div><span class="h-2.5 w-2.5 rounded-full" [class]="statusDot(bed.status)"></span></div>
+        <div class="mt-4 border-t border-current/10 pt-3"><p class="text-xs font-bold">{{ bed.status }}</p><p class="mt-1 truncate text-xs opacity-70">{{ bed.tenantName || (bed.status === 'Maintenance' ? 'Inspection required' : 'Ready to assign') }}</p></div>
+      </article>
+    } @empty {
+      <p class="col-span-full py-8 text-center text-sm text-slate-500">No beds match this filter.</p>
+    }
+  </div>
+</section>
