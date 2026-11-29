@@ -1,139 +1,89 @@
 # PG Management Frontend
 
-A production-minded Angular admin console for a 100% free PG (paying guest) management application. The starter workspace uses Angular Standalone Components, Tailwind CSS, Reactive Forms, and local mock data so the dashboard is usable before a backend is connected.
+A responsive Angular 19 frontend for a Paying Guest (PG) management application. It uses standalone components, Signals, RxJS, and Tailwind CSS, with role-specific feature folders and a local mock workflow state that can be replaced by Spring Boot APIs.
+
+See [the technical and functional overview](./docs/technical-functional-overview.md) for the architecture, route/service map, end-to-end workflows, and current implementation gaps.
 
 ## What is included
 
-- Responsive admin shell with desktop sidebar and mobile slide-over navigation.
-- Command-center dashboard with live KPI cards, occupancy visualizer, collection snapshot, and recent activity audit feed.
-- Property and branch registry with add, view, edit status, delete, manager, asset, utility, and contact summaries.
-- Floor, room, and bed hierarchy with Single, Double, Triple, and Dormitory room types plus bed reassignment.
-- Tenant onboarding and E-KYC workspace with reactive application form, ID verification, deposits, and agreement sign-off.
-- Financial ledger with rent bill generation, payment statuses, transaction references, expense logging, and print-to-PDF statements.
-- Maintenance and complaint desk with category, priority, assignment, and Open → In Progress → Resolved → Closed workflow.
-- Weekly mess menu scheduler with editable meals and food feedback analytics.
-- Visitor log and digital gate-pass control for check-in, check-out, approval, and audit.
-- Inventory and asset tracker for appliances, room equipment, service history, and replacement planning.
-- Staff management and RBAC permission mapping for admins, branch managers, wardens, and maintenance crew.
-- Signal-based admin state service with mock API boundaries ready to replace with HTTP calls.
+- Separate Admin, Manager, and Tenant workspaces with role-based route guards.
+- Mock login and optional Admin PG setup; Manager accounts can switch between Manager and Tenant portals, while Tenant accounts cannot access Manager routes.
+- Responsive shared portal shell with desktop navigation, mobile bottom navigation, notification actions, editable workspace date/time, and a persisted light/dark theme.
+- Admin property, floor/room/bed, tenant/eKYC, finance, maintenance, mess, visitors, inventory, and staff workflows.
+- Manager property overview, floor plan, tenant/eKYC view, maintenance updates, read-only menu, gate-pass approvals, and rule proposals.
+- Tenant home summary, monthly invoices with separate rent/electricity totals, eKYC upload selection, maintenance requests, meal preferences, leave requests, and read-only rules.
+- Admin module controls, rule-proposal approvals, and escalated gate-pass oversight.
+- Central mock workflow data and shared contracts in `src/app/core/`; role-specific screens stay inside `src/app/features/<role>/`.
+
+The login is a frontend mock and does not authenticate credentials against a server. Workflow mock state is in-memory and resets on a full page reload. Theme and workspace date/time preferences are stored locally in the browser. Files selected in the UI are not uploaded.
 
 ## Architecture
 
-The application is organized by role first. This prevents admin workflows from becoming a shared dumping ground as manager and tenant portals are added.
-
 ```text
 src/app/
-├── app.component.ts              # Minimal application host
-├── app.config.ts                 # Global providers
-├── app.routes.ts                 # Role entry points and feature routes
+├── app.config.ts
+├── app.routes.ts
+├── core/
+│   ├── auth/                 # Mock session and role/feature guards
+│   ├── data/                 # Central sample data
+│   ├── models/               # Shared PG/domain contracts
+│   ├── notifications/
+│   ├── preferences/          # Theme and workspace date/time
+│   └── pg-mock-state.service.ts
+├── shared/
+│   └── components/portal-shell/ # Shared navigation/header only
 └── features/
-    ├── admin/
-    │   ├── components/
-    │   │   ├── admin-layout/      # Responsive navigation shell
-    │   │   ├── admin-dashboard/   # Admin page composition
-    │   │   ├── kpi-overview/      # Responsive metric cards
-    │   │   ├── property-table/    # Branch list and modal trigger
-    │   │   ├── add-property-modal/# Reactive Form modal
-    │   │   ├── room-grid/         # Floor and room configuration
-    │   │   ├── bed-occupancy-grid/# Bed-level statuses
-    │   │   └── financial-ledger/  # Collection and expense summary
-    │   │   ├── property-management/  # Branch registry and asset summary
-    │   │   ├── space-management/     # Property → floor → room → bed hierarchy
-    │   │   ├── tenant-management/    # Onboarding and E-KYC
-    │   │   ├── finance-management/   # Billing, payments, and expenses
-    │   │   ├── maintenance-management/ # Complaint workflow
-    │   │   ├── mess-management/      # Weekly menu and feedback
-    │   │   ├── visitor-management/   # Visitors and gate passes
-    │   │   ├── inventory-management/ # Assets and service history
-    │   │   └── staff-management/     # Staff users and RBAC matrix
-    │   ├── services/
-    │   │   ├── admin-api.service.ts   # Mock API boundary
-    │   │   └── admin-state.service.ts # Signals and derived admin state
-    │   └── models/
-    │       ├── admin.models.ts     # Property, room, bed, ledger contracts
-    │       └── mock-data.ts        # Replaceable local demo data
-    ├── manager/                   # Future manager components/services/models
-    └── tenant/                    # Future tenant components/services/models
+    ├── auth/                 # Login, registration, and PG setup
+    ├── admin/                # Admin screens, state, and API boundary
+    ├── manager/              # Manager portal and workflows
+    └── tenant/               # Tenant self-service portal
 ```
 
-Every UI component in the feature is standalone. Components own their presentation and emit user intent, while `AdminStateService` owns mock state and derived values. When an API is available, replace the implementation behind `AdminApiService` without changing the dashboard components.
+Role-specific business logic belongs in its role folder. Cross-role contracts, preferences, and mock state live in `core`; the shared portal shell contains navigation and common controls only.
 
-### Admin routes
+## Routes
 
-| Route | Module |
-| --- | --- |
-| `/admin` | Command center dashboard |
-| `/admin/properties` | Property & branch registry |
-| `/admin/spaces` | Floor, room & bed configuration |
-| `/admin/tenants` | Tenant onboarding & E-KYC |
-| `/admin/finance` | Financial ledger & billing |
-| `/admin/maintenance` | Maintenance & complaint desk |
-| `/admin/mess` | Mess & food menu management |
-| `/admin/visitors` | Visitors & gate pass registry |
-| `/admin/inventory` | Inventory & asset management |
-| `/admin/staff` | Staff & RBAC access |
+| Route | Access | Purpose |
+| --- | --- | --- |
+| `/login` | Signed out | Admin or User login entry |
+| `/register` | Signed out | Admin or User registration entry |
+| `/setup` | Admin | Optional first-time PG setup |
+| `/admin` | Admin | Operations dashboard |
+| `/admin/properties` | Admin | Property registry |
+| `/admin/spaces` | Admin | Floors, rooms, and beds |
+| `/admin/tenants` | Admin | Tenant onboarding and eKYC |
+| `/admin/finance` | Admin | Billing and expenses |
+| `/admin/maintenance` | Admin | Maintenance desk |
+| `/admin/mess` | Admin, when enabled | Menu management |
+| `/admin/visitors` | Admin, when enabled | Visitors and gate passes |
+| `/admin/inventory` | Admin, when enabled | Inventory and assets |
+| `/admin/staff` | Admin, when enabled | Staff and access |
+| `/admin/settings` | Admin | Module toggles and approvals |
+| `/manager` | Manager, when enabled | Property operations and approvals |
+| `/tenant` | Tenant or Manager | Resident self-service |
 
-## Prerequisites
+Unauthenticated routes redirect to `/login`; unauthorized role routes redirect to the appropriate portal.
 
-- Node.js 20.11+ (Node 22 LTS is recommended for local development).
-- npm 10+.
-- Angular CLI 19 (the local CLI is installed by the project dependencies, so a global CLI is optional).
+## Run locally
 
-Check your versions:
+Requirements: Node.js 20.11+ and npm 10+.
 
 ```bash
-node --version
-npm --version
+npm install
+npm start
+npm run build
 ```
 
-## Install and run locally
-
-1. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-2. Start the development server:
-
-   ```bash
-   npm start
-   ```
-
-3. Open `http://localhost:4200/`. The default route redirects to `/admin`.
-
-4. Create a production build when needed:
-
-   ```bash
-   npm run build
-   ```
-
-### Windows PowerShell: `npm.ps1` is blocked
-
-If PowerShell reports that `npm.ps1` cannot be loaded because script execution is disabled, use the Windows command shim instead. This avoids changing your machine's execution policy:
+On Windows PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`:
 
 ```powershell
 npm.cmd install
 npm.cmd start
+npm.cmd run build
 ```
 
-You can also run the same commands from Command Prompt. Use `npm.cmd start` whenever `npm start` is blocked by the local PowerShell policy.
+The app is designed for static hosting and Capacitor wrapping. Configure SPA fallback on a static host so deep links such as `/admin` resolve to `index.html`. The mock frontend itself has no paid SDK or cloud dependency.
 
-The development build uses `src/environments/environment.ts`. Production builds replace it with `src/environments/environment.prod.ts` through the Angular configuration. Add a real API URL there when the backend is ready; do not commit secrets to environment files because Angular bundles them into the browser application.
+## Connecting Spring Boot
 
-## Zero-cost development and hosting
-
-This starter runs completely on local mock data and does not require a paid service, database, or API key. For a free deployment, the generated `dist/pg-management-frontend/browser` directory can be hosted on static hosting such as GitHub Pages, Cloudflare Pages, Netlify, or Vercel's free tier. Configure the host for SPA fallback so `/admin` serves `index.html` on refresh.
-
-For a fully free local workflow, keep using `npm start`, swap the mock API for a free backend when needed, and use environment-specific API URLs. The UI does not depend on a paid icon, chart, or component library.
-
-## Adding a new role
-
-1. Add a top-level folder under `src/app/features/<role>/` with `components`, `services`, and `models` subfolders.
-2. Keep role-specific routes and layout components inside that role folder.
-3. Add the role entry point to `src/app/app.routes.ts`.
-4. Do not import admin state into manager or tenant features. Share only genuinely cross-role contracts in a future `src/app/core/` or `src/app/shared/` folder.
-
-## Connecting a backend
-
-Replace the methods in `AdminApiService` with `HttpClient` calls, add `provideHttpClient()` to `app.config.ts`, and keep the same model contracts. For production data loading, add loading and error signals to `AdminStateService` and display them in the feature components. The current mock boundary is intentionally small so this migration remains isolated.
+Use the shared domain contracts in `src/app/core/models/` and keep UI components independent of transport details. Replace mock service methods with `HttpClient` integrations behind role-appropriate service boundaries. The existing Admin property screens currently call `http://localhost:8080/api/admin/properties`; start the local Spring Boot service for those specific workflows or change that API boundary for the target environment.

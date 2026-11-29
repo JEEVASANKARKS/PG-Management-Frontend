@@ -1,0 +1,376 @@
+<app-portal-shell [role]="'Tenant'" [navigation]="navigation()">
+  <div class="space-y-6">
+    <header>
+      <p class="text-xs font-bold uppercase tracking-[.15em] text-indigo-600">Resident portal</p>
+      <h1 class="mt-1 text-2xl font-bold">{{ pageTitle() }}</h1>
+      <p class="mt-1 text-sm text-slate-500">The essentials for your home, all in one place.</p>
+    </header>
+
+    @if (notice()) {
+      <div role="status" class="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <p>{{ notice() }}</p>
+        <button type="button" class="font-bold" aria-label="Dismiss message" (click)="notice.set('')">×</button>
+      </div>
+    }
+
+    @if (currentTenant(); as tenant) {
+      @if (section() === 'overview') {
+        <section class="overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-violet-600 p-6 text-white shadow-xl shadow-indigo-200/50 sm:p-8">
+          <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+            <div>
+              <p class="text-sm text-indigo-100">Welcome back, {{ tenantFirstName() }}</p>
+              <h2 class="mt-2 text-3xl font-bold">Home is looking good.</h2>
+              <p class="mt-2 text-sm text-indigo-100">{{ tenant.propertyName }} · Room {{ tenant.roomNumber }} · Bed {{ tenant.bedLabel }}</p>
+            </div>
+            <div class="min-w-52 rounded-2xl border border-white/20 bg-white/10 p-4">
+              <p class="text-xs text-indigo-100">Next payment due</p>
+              @if (nextBill(); as dueBill) {
+                <p class="mt-1 text-2xl font-bold">₹{{ billTotal(dueBill).toLocaleString('en-IN') }}</p>
+                <p class="mt-1 text-xs text-indigo-100">{{ dueBill.month }} · Due {{ dueBill.dueDate }}</p>
+              } @else {
+                <p class="mt-1 text-xl font-bold">All caught up</p>
+                <p class="mt-1 text-xs text-indigo-100">No unpaid invoices</p>
+              }
+            </div>
+          </div>
+          <div class="mt-6 flex flex-wrap gap-2">
+            <button type="button" class="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-indigo-700" (click)="openSection('payments')">View invoices</button>
+            <button type="button" class="rounded-xl border border-white/30 px-4 py-2.5 text-sm font-semibold" (click)="openSection('maintenance')">Raise a request</button>
+            @if (state.features().enableGatePass) {
+              <button type="button" class="rounded-xl border border-white/30 px-4 py-2.5 text-sm font-semibold" (click)="openSection('gate')">Request a gate pass</button>
+            }
+          </div>
+        </section>
+
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Stay summary">
+          <article class="surface-card p-5">
+            <p class="text-xs text-slate-500">Stay status</p>
+            <b class="mt-2 block text-xl">{{ tenant.status }}</b>
+            <p class="mt-1 text-xs text-slate-500">Since {{ tenant.moveInDate }}</p>
+          </article>
+          <article class="surface-card p-5">
+            <p class="text-xs text-slate-500">eKYC status</p>
+            <b class="mt-2 block text-xl">{{ tenant.kycStatus }}</b>
+            <button type="button" class="mt-1 text-xs font-semibold text-indigo-600" (click)="openSection('profile')">View profile</button>
+          </article>
+          <article class="surface-card p-5">
+            <p class="text-xs text-slate-500">Maintenance updates</p>
+            <b class="mt-2 block text-xl">{{ openTicketCount() }} open</b>
+            <button type="button" class="mt-1 text-xs font-semibold text-indigo-600" (click)="openSection('maintenance')">View requests</button>
+          </article>
+          <article class="surface-card p-5">
+            <p class="text-xs text-slate-500">Unpaid invoices</p>
+            <b class="mt-2 block text-xl">{{ unpaidBillCount() }}</b>
+            <button type="button" class="mt-1 text-xs font-semibold text-indigo-600" (click)="openSection('payments')">View payments</button>
+          </article>
+        </section>
+
+        <section class="surface-card p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wide text-indigo-600">Your home</p>
+              <h2 class="mt-1 text-lg font-bold">Room {{ tenant.roomNumber }} · Bed {{ tenant.bedLabel }}</h2>
+              <p class="mt-1 text-sm text-slate-500">{{ currentProperty()?.address ?? tenant.propertyName }}</p>
+            </div>
+            <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Currently staying</span>
+          </div>
+          <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="rounded-xl bg-slate-50 p-4"><small class="text-xs text-slate-500">Base rent</small><b class="mt-1 block">₹{{ tenant.monthlyRent.toLocaleString('en-IN') }} / month</b></div>
+            <div class="rounded-xl bg-slate-50 p-4"><small class="text-xs text-slate-500">Electricity</small><b class="mt-1 block">{{ ebIncluded() ? 'Included in package' : 'Metered separately' }}</b></div>
+            <div class="rounded-xl bg-slate-50 p-4"><small class="text-xs text-slate-500">Rent package</small><b class="mt-1 block">{{ currentRoom()?.packageName ?? 'Standard monthly rent' }}</b></div>
+            <div class="rounded-xl bg-slate-50 p-4"><small class="text-xs text-slate-500">Food package</small><b class="mt-1 block">{{ selectedFoodPackage()?.name ?? 'No food package assigned' }}</b></div>
+          </div>
+        </section>
+
+        <section class="grid gap-4 lg:grid-cols-2">
+          <button type="button" class="surface-card flex items-start gap-4 p-5 text-left transition hover:-translate-y-0.5" (click)="openSection('payments')">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-lg text-indigo-700">₹</span>
+            <span><b class="block">Monthly payments</b><span class="mt-1 block text-sm text-slate-500">See rent, electricity, GST and payment history.</span></span>
+          </button>
+          <button type="button" class="surface-card flex items-start gap-4 p-5 text-left transition hover:-translate-y-0.5" (click)="openSection('profile')">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-violet-50 text-lg text-violet-700">✓</span>
+            <span><b class="block">Keep your profile up to date</b><span class="mt-1 block text-sm text-slate-500">Review your details and eKYC verification status.</span></span>
+          </button>
+        </section>
+      }
+
+      @if (section() === 'profile') {
+        <section class="grid gap-5 xl:grid-cols-[.9fr_1.1fr]">
+          <article class="surface-card p-5 sm:p-6">
+            <p class="text-xs font-bold uppercase tracking-wide text-indigo-600">Your information</p>
+            <h2 class="mt-1 text-lg font-bold">{{ tenant.name }}</h2>
+            @if (tenant.photoName) { <p class="mt-1 text-sm text-slate-500">Profile photo: {{ tenant.photoName }}</p> }
+            <dl class="mt-5 space-y-4">
+              <div><dt class="text-xs text-slate-500">Email</dt><dd class="mt-1 break-all text-sm font-semibold">{{ tenant.email }}</dd></div>
+              <div><dt class="text-xs text-slate-500">Phone</dt><dd class="mt-1 text-sm font-semibold">{{ tenant.phone }}</dd></div>
+              <div><dt class="text-xs text-slate-500">Emergency contact</dt><dd class="mt-1 text-sm font-semibold">{{ tenant.emergencyContact }}</dd></div>
+              <div><dt class="text-xs text-slate-500">Permanent address</dt><dd class="mt-1 text-sm font-semibold">{{ tenant.permanentAddress }}</dd></div>
+            </dl>
+            <div class="mt-5 flex flex-wrap gap-2">
+              <span class="rounded-full px-3 py-1 text-xs font-bold" [class.bg-emerald-50]="tenant.kycStatus === 'Verified'" [class.text-emerald-700]="tenant.kycStatus === 'Verified'" [class.bg-amber-50]="tenant.kycStatus === 'Pending'" [class.text-amber-700]="tenant.kycStatus === 'Pending'" [class.bg-rose-50]="tenant.kycStatus === 'Rejected'" [class.text-rose-700]="tenant.kycStatus === 'Rejected'">eKYC {{ tenant.kycStatus }}</span>
+              <span class="rounded-full px-3 py-1 text-xs font-bold" [class.bg-emerald-50]="tenant.agreementAccepted" [class.text-emerald-700]="tenant.agreementAccepted" [class.bg-slate-100]="!tenant.agreementAccepted" [class.text-slate-600]="!tenant.agreementAccepted">Agreement {{ tenant.agreementAccepted ? 'accepted' : 'pending' }}</span>
+            </div>
+          </article>
+
+          <form class="surface-card space-y-4 p-5 sm:p-6" (submit)="$event.preventDefault(); submitKyc()">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wide text-indigo-600">Document verification</p>
+              <h2 class="mt-1 text-lg font-bold">Manage your eKYC</h2>
+              <p class="mt-1 text-sm text-slate-500">Enter your document details and select a file for the property team to review.</p>
+            </div>
+            <label><span class="field-label">Document type</span>
+              <select class="field-control" [ngModel]="kycType()" (ngModelChange)="kycType.set($event)" name="documentType">
+                <option>Aadhaar</option><option>Passport</option><option>Driving Licence</option><option>Voter ID</option>
+              </select>
+            </label>
+            <label><span class="field-label">Document number</span><input class="field-control" autocomplete="off" [ngModel]="kycNumber()" (ngModelChange)="kycNumber.set($event)" name="documentNumber" placeholder="Enter your document number" required></label>
+            <label class="block">
+              <span class="field-label">Document image or PDF</span>
+              <input class="field-control file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-indigo-700" type="file" accept="image/*,.pdf" (change)="handleKycFileChange($event)">
+            </label>
+            @if (kycFileName()) { <p class="rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-600">Selected: <b>{{ kycFileName() }}</b></p> }
+            @if (tenant.kycDocument; as document) {
+              <div class="rounded-xl border border-slate-200 p-4">
+                <p class="text-xs text-slate-500">Latest submitted document</p>
+                <p class="mt-1 text-sm font-semibold">{{ document.type }} · {{ document.number }}</p>
+                <p class="mt-1 text-xs text-slate-500">{{ document.fileName }} · {{ document.status }}</p>
+              </div>
+            }
+            <p class="text-xs leading-5 text-slate-400">This mock UI keeps document metadata locally; the selected file is not sent to a server.</p>
+            <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">Submit for verification</button>
+          </form>
+        </section>
+      }
+
+      @if (section() === 'payments') {
+        <section class="surface-card p-5 sm:p-6">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wide text-indigo-600">Your account</p>
+              <h2 class="mt-1 text-lg font-bold">Monthly invoices</h2>
+              <p class="mt-1 text-sm text-slate-500">Each invoice keeps the rent, EB and GST settings that applied when it was issued.</p>
+            </div>
+            @if (tenantBills().length) {
+              <label class="w-full sm:w-auto"><span class="field-label">Invoice month</span>
+                <select class="field-control min-w-52" [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set($event)" name="invoiceMonth">
+                  @for (bill of tenantBills(); track bill.id) { <option [value]="bill.month">{{ bill.month }}</option> }
+                </select>
+              </label>
+            }
+          </div>
+
+          @if (selectedBill(); as bill) {
+            <div class="mt-5 grid gap-4 xl:grid-cols-[1.25fr_.75fr]">
+              <article class="rounded-2xl border border-slate-200 p-5 sm:p-6">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div><p class="text-xs text-slate-500">Invoice for</p><h3 class="mt-1 text-xl font-bold">{{ bill.month }}</h3><p class="mt-1 text-sm text-slate-500">{{ tenant.propertyName }} · Room {{ tenant.roomNumber }}</p></div>
+                  <span class="rounded-full px-3 py-1 text-xs font-bold" [class]="paymentStatusClasses(bill.status)">{{ paymentStatusLabel(bill.status) }}</span>
+                </div>
+                <div class="mt-5 divide-y divide-slate-100">
+                  <div class="flex justify-between gap-4 py-3 text-sm"><span class="text-slate-500">Base rent</span><b>₹{{ billBaseRent(bill).toLocaleString('en-IN') }}</b></div>
+                  <div class="flex justify-between gap-4 py-3 text-sm"><span class="text-slate-500">Electricity (EB) · {{ billEbIncluded(bill) ? 'Included' : 'Separate' }}</span><b>{{ billEbIncluded(bill) ? 'Included in rent' : '₹' + billElectricity(bill).toLocaleString('en-IN') }}</b></div>
+                  <div class="flex justify-between gap-4 py-3 text-sm"><span class="text-slate-500">GST · {{ billGstLabel(bill) }}</span><b>₹{{ billGstAmount(bill).toLocaleString('en-IN') }}</b></div>
+                  <div class="flex justify-between gap-4 pt-4"><b>Total due</b><b class="text-xl">₹{{ billTotal(bill).toLocaleString('en-IN') }}</b></div>
+                </div>
+                <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
+                  <span>Due date: {{ bill.dueDate }}</span>
+                  <span>{{ bill.transactionRef ? 'Reference: ' + bill.transactionRef : 'Payment reference not recorded' }}</span>
+                </div>
+                <button type="button" class="mt-5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700" (click)="openInvoice(bill)">View / download invoice</button>
+              </article>
+              <aside class="space-y-3">
+                <div class="rounded-2xl bg-indigo-50 p-5">
+                  <p class="text-xs font-bold uppercase tracking-wide text-indigo-700">Billing breakdown</p>
+                  <p class="mt-2 text-sm leading-6 text-indigo-950">Electricity is {{ billEbIncluded(bill) ? 'bundled with your rent' : 'billed as a separate charge' }}. GST is {{ billGstLabel(bill).toLowerCase() }}.</p>
+                </div>
+                <div class="surface-card p-5">
+                  <p class="text-sm font-bold">Invoice details</p>
+                  <dl class="mt-3 space-y-3 text-sm">
+                    <div class="flex justify-between gap-3"><dt class="text-slate-500">Payment status</dt><dd class="font-semibold">{{ paymentStatusLabel(bill.status) }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-slate-500">GST amount</dt><dd class="font-semibold">₹{{ billGstAmount(bill).toLocaleString('en-IN') }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-slate-500">Electricity</dt><dd class="font-semibold">{{ billEbIncluded(bill) ? 'Included' : 'Separate' }}</dd></div>
+                  </dl>
+                </div>
+              </aside>
+            </div>
+          } @else {
+            <div class="mt-5 rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+              <h3 class="font-bold">No invoices yet</h3>
+              <p class="mt-1 text-sm text-slate-500">Your property team has not added an invoice to your account.</p>
+            </div>
+          }
+        </section>
+
+        <section class="surface-card overflow-hidden">
+          <div class="border-b border-slate-100 p-5"><h2 class="font-bold">Payment history</h2><p class="mt-1 text-sm text-slate-500">Paid and unpaid months for your current stay.</p></div>
+          @if (tenantBills().length) {
+            <div class="divide-y divide-slate-100">
+              @for (bill of tenantBills(); track bill.id) {
+                <button type="button" class="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-slate-50" (click)="selectedMonth.set(bill.month)">
+                  <span><b class="block text-sm">{{ bill.month }}</b><small class="mt-1 block text-xs text-slate-500">Due {{ bill.dueDate }} · Total ₹{{ billTotal(bill).toLocaleString('en-IN') }}</small></span>
+                  <span class="flex items-center gap-3"><span class="rounded-full px-3 py-1 text-xs font-bold" [class]="paymentStatusClasses(bill.status)">{{ paymentStatusLabel(bill.status) }}</span><span class="text-xs font-semibold text-indigo-600">Select</span></span>
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="p-5 text-sm text-slate-500">No payment history is available yet.</p>
+          }
+        </section>
+      }
+
+      @if (section() === 'maintenance') {
+        <section class="grid gap-5 xl:grid-cols-[.8fr_1.2fr]">
+          <form class="surface-card space-y-4 p-5 sm:p-6" (submit)="$event.preventDefault(); submitMaintenance()">
+            <div><p class="text-xs font-bold uppercase tracking-wide text-indigo-600">Help with your home</p><h2 class="mt-1 text-lg font-bold">Raise a maintenance request</h2><p class="mt-1 text-sm text-slate-500">Tell the property team what needs attention.</p></div>
+            <label><span class="field-label">Issue title</span><input class="field-control" placeholder="e.g. Bathroom tap is leaking" [ngModel]="requestTitle()" (ngModelChange)="requestTitle.set($event)" name="title" required></label>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label><span class="field-label">Category</span><select class="field-control" [ngModel]="requestCategory()" (ngModelChange)="requestCategory.set($event)" name="category"><option>Plumbing</option><option>Electrical</option><option>Wi-Fi</option><option>Food/Mess</option><option>Carpentry</option></select></label>
+              <label><span class="field-label">Priority</span><select class="field-control" [ngModel]="requestPriority()" (ngModelChange)="requestPriority.set($event)" name="priority"><option>Low</option><option>Medium</option><option>High</option></select></label>
+            </div>
+            <label><span class="field-label">Room</span><input class="field-control" [value]="'Room ' + tenant.roomNumber + ' · Bed ' + tenant.bedLabel" disabled></label>
+            <label><span class="field-label">Details</span><textarea class="field-control min-h-28" placeholder="Add helpful details for the property team" [ngModel]="requestDescription()" (ngModelChange)="requestDescription.set($event)" name="description"></textarea></label>
+            <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">Send request</button>
+          </form>
+          <section class="space-y-3">
+            <div class="flex items-end justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-wide text-indigo-600">Your requests</p><h2 class="mt-1 text-lg font-bold">Status tracker</h2></div><span class="text-xs text-slate-500">{{ personalTickets().length }} total</span></div>
+            @for (ticket of personalTickets(); track ticket.id) {
+              <article class="surface-card p-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div><h3 class="font-bold">{{ ticket.title }}</h3><p class="mt-1 text-xs text-slate-500">{{ ticket.category }} · Room {{ ticket.roomNumber }} · {{ ticket.createdAt | date:'mediumDate' }}</p></div>
+                  <span class="rounded-full px-3 py-1 text-xs font-bold" [class.bg-emerald-50]="ticket.status === 'Resolved' || ticket.status === 'Closed'" [class.text-emerald-700]="ticket.status === 'Resolved' || ticket.status === 'Closed'" [class.bg-amber-50]="ticket.status === 'Open' || ticket.status === 'In Progress'" [class.text-amber-700]="ticket.status === 'Open' || ticket.status === 'In Progress'">{{ ticket.status }}</span>
+                </div>
+                @if (ticket.description) { <p class="mt-3 text-sm leading-6 text-slate-600">{{ ticket.description }}</p> }
+                <div class="mt-3 flex flex-wrap gap-2 text-xs"><span class="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">{{ ticket.priority }} priority</span><span class="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">Assigned: {{ ticket.assignedTo || 'Property team' }}</span></div>
+              </article>
+            } @empty {
+              <div class="surface-card p-8 text-center"><h3 class="font-bold">No requests yet</h3><p class="mt-1 text-sm text-slate-500">New requests and their updates will appear here.</p></div>
+            }
+          </section>
+        </section>
+      }
+
+      @if (section() === 'mess' && state.features().enableMess) {
+        <section class="space-y-5">
+          <div class="surface-card flex flex-wrap items-center justify-between gap-4 p-5">
+            <div><p class="text-xs font-bold uppercase tracking-wide text-indigo-600">Property menu</p><h2 class="mt-1 text-lg font-bold">{{ selectedFoodPackage()?.name ?? 'Weekly menu' }}</h2><p class="mt-1 text-sm text-slate-500">View-only menu for {{ tenant.propertyName }}.</p></div>
+            @if (selectedFoodPackage()) { <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">{{ selectedFoodPackage()?.source === 'External' ? 'External package' : 'Own mess' }} · {{ selectedFoodPackage()?.daysPerWeek }} days / week</span> }
+          </div>
+          @if (selectedFoodPackage(); as foodPackage) {
+            <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              @for (day of foodPackage.days; track day.day) {
+                <article class="surface-card p-5">
+                  <h3 class="font-bold">{{ day.day }}</h3>
+                  <dl class="mt-4 space-y-3">
+                    <div><dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Breakfast</dt><dd class="mt-1 text-sm">{{ day.breakfast || 'Not listed' }}</dd></div>
+                    <div><dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Lunch</dt><dd class="mt-1 text-sm">{{ day.lunch || 'Not listed' }}</dd></div>
+                    <div><dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Snacks</dt><dd class="mt-1 text-sm">{{ day.snacks || 'Not listed' }}</dd></div>
+                    <div><dt class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Dinner</dt><dd class="mt-1 text-sm">{{ day.dinner || 'Not listed' }}</dd></div>
+                  </dl>
+                </article>
+              }
+            </section>
+          } @else {
+            <section class="surface-card divide-y divide-slate-100">
+              @for (day of state.menu(); track day.day) {
+                <article class="grid gap-3 p-5 sm:grid-cols-[8rem_1fr]">
+                  <div><h3 class="font-bold">{{ day.day }}</h3><p class="text-xs text-slate-500">{{ day.date }}</p></div>
+                  <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <p class="text-sm"><b class="block text-xs text-slate-500">Breakfast</b>{{ day.breakfast }}</p><p class="text-sm"><b class="block text-xs text-slate-500">Lunch</b>{{ day.lunch }}</p><p class="text-sm"><b class="block text-xs text-slate-500">Snacks</b>{{ day.snacks }}</p><p class="text-sm"><b class="block text-xs text-slate-500">Dinner</b>{{ day.dinner }}</p>
+                  </div>
+                </article>
+              } @empty {
+                <p class="p-6 text-sm text-slate-500">There is no menu published for this property yet.</p>
+              }
+            </section>
+          }
+          <p class="text-xs text-slate-500">Your property menu is available for viewing only. For meal/package questions, please contact the property team.</p>
+        </section>
+      }
+
+      @if (section() === 'gate' && state.features().enableGatePass) {
+        <section class="grid gap-5 xl:grid-cols-[.8fr_1.2fr]">
+          <form class="surface-card space-y-4 p-5 sm:p-6" (submit)="$event.preventDefault(); submitPass()">
+            <div><p class="text-xs font-bold uppercase tracking-wide text-indigo-600">Going out?</p><h2 class="mt-1 text-lg font-bold">Request a gate pass</h2><p class="mt-1 text-sm text-slate-500">Submit your plans for the property manager to review.</p></div>
+            <label><span class="field-label">Pass type</span><select class="field-control" [ngModel]="passType()" (ngModelChange)="passType.set($event)" name="type"><option>Overnight</option><option>Day pass</option><option>Vacating</option></select></label>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label><span class="field-label">Leaving date</span><input class="field-control" type="date" [ngModel]="passDate()" (ngModelChange)="passDate.set($event)" name="date" required></label>
+              <label><span class="field-label">Leaving time</span><input class="field-control" type="time" [ngModel]="passTime()" (ngModelChange)="passTime.set($event)" name="time" required></label>
+              <label><span class="field-label">Expected return date <span class="font-normal text-slate-400">(optional)</span></span><input class="field-control" type="date" [ngModel]="returnDate()" (ngModelChange)="returnDate.set($event)" name="returnDate"></label>
+              <label><span class="field-label">Expected return time <span class="font-normal text-slate-400">(optional)</span></span><input class="field-control" type="time" [ngModel]="returnTime()" (ngModelChange)="returnTime.set($event)" name="returnTime"></label>
+            </div>
+            <label><span class="field-label">Reason / destination</span><textarea class="field-control min-h-24" placeholder="Let the manager know where you are going" [ngModel]="passReason()" (ngModelChange)="passReason.set($event)" name="reason" required></textarea></label>
+            <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">Submit for approval</button>
+          </form>
+          <section class="space-y-3">
+            <div><p class="text-xs font-bold uppercase tracking-wide text-indigo-600">Your activity</p><h2 class="mt-1 text-lg font-bold">Gate pass history</h2></div>
+            @for (pass of personalPasses(); track pass.id) {
+              <article class="surface-card p-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div><h3 class="font-bold">{{ pass.type }} · {{ pass.requestedDate }}</h3><p class="mt-1 text-xs text-slate-500">Submitted {{ pass.createdAt ? (pass.createdAt | date:'medium') : 'date not recorded' }}</p></div>
+                  <span class="rounded-full px-3 py-1 text-xs font-bold" [class.bg-amber-50]="pass.status === 'Pending'" [class.text-amber-700]="pass.status === 'Pending'" [class.bg-emerald-50]="pass.status === 'Approved' || pass.status === 'Audited'" [class.text-emerald-700]="pass.status === 'Approved' || pass.status === 'Audited'" [class.bg-rose-50]="pass.status === 'Declined'" [class.text-rose-700]="pass.status === 'Declined'">{{ pass.status === 'Audited' ? 'Completed' : pass.status }}</span>
+                </div>
+                <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                  <div><dt class="text-xs text-slate-500">Leaving</dt><dd class="mt-1 font-semibold">{{ pass.requestedDate }} · {{ pass.requestedTime || 'Time not provided' }}</dd></div>
+                  <div><dt class="text-xs text-slate-500">Expected return</dt><dd class="mt-1 font-semibold">{{ pass.returnDate || 'Not provided' }}{{ pass.returnTime ? ' · ' + pass.returnTime : '' }}</dd></div>
+                  <div class="sm:col-span-2"><dt class="text-xs text-slate-500">Reason / destination</dt><dd class="mt-1 font-semibold">{{ pass.reason || 'Not provided' }}</dd></div>
+                </dl>
+                @if (pass.escalated) { <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">Escalated to Admin for review.</p> }
+              </article>
+            } @empty {
+              <div class="surface-card p-8 text-center"><h3 class="font-bold">No gate passes yet</h3><p class="mt-1 text-sm text-slate-500">Your submitted requests and approvals will appear here.</p></div>
+            }
+          </section>
+        </section>
+      }
+
+      @if (section() === 'rules') {
+        <section class="space-y-4">
+          <div class="surface-card p-5"><p class="text-xs font-bold uppercase tracking-wide text-indigo-600">Property guidance</p><h2 class="mt-1 text-lg font-bold">Approved rules & notices</h2><p class="mt-1 text-sm text-slate-500">This is a view-only list of notices approved by your property Admin.</p></div>
+          @for (rule of state.approvedRules(); track rule.id) {
+            <article class="surface-card p-5 sm:p-6">
+              <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-wide text-indigo-600">PG notice</p><h3 class="mt-1 font-bold">{{ rule.title }}</h3></div><span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Approved</span></div>
+              <p class="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">{{ rule.description }}</p>
+            </article>
+          } @empty {
+            <div class="surface-card p-8 text-center"><h3 class="font-bold">No approved notices</h3><p class="mt-1 text-sm text-slate-500">New Admin-approved property notices will appear here.</p></div>
+          }
+        </section>
+      }
+
+      @if (!isSectionEnabled(section())) {
+        <section class="surface-card p-8 text-center"><h2 class="font-bold">This module is unavailable</h2><p class="mt-1 text-sm text-slate-500">The property Admin has disabled this module.</p><button type="button" class="mt-4 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white" (click)="openSection('overview')">Return home</button></section>
+      }
+    } @else {
+      <section class="surface-card mx-auto max-w-xl p-8 text-center">
+        <span class="mx-auto grid h-12 w-12 place-items-center rounded-full bg-amber-50 text-xl text-amber-700">!</span>
+        <h2 class="mt-4 text-lg font-bold">This account is not linked to a tenant profile</h2>
+        <p class="mt-2 text-sm leading-6 text-slate-500">Sign in with the email address registered by your PG, or contact the Admin to link your tenant account. No other resident's information is shown here.</p>
+      </section>
+    }
+  </div>
+
+  @if (invoiceOpen() && selectedBill(); as bill) {
+    <div class="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" (click)="closeInvoice()">
+      <section role="dialog" aria-modal="true" aria-labelledby="invoice-dialog-title" class="max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl dark:bg-slate-900 sm:rounded-3xl sm:p-7" (click)="$event.stopPropagation()">
+        <div class="flex items-start justify-between gap-4">
+          <div><p class="text-xs font-bold uppercase tracking-wide text-indigo-600">Nestoria Living · Rent invoice</p><h2 id="invoice-dialog-title" class="mt-1 text-2xl font-bold">{{ bill.month }}</h2><p class="mt-1 text-sm text-slate-500">{{ currentTenant()?.name }} · {{ currentTenant()?.propertyName }} · Room {{ currentTenant()?.roomNumber }}</p></div>
+          <button type="button" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold" aria-label="Close invoice" (click)="closeInvoice()">Close</button>
+        </div>
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
+          <span class="text-sm text-slate-600">Payment status</span><span class="rounded-full px-3 py-1 text-xs font-bold" [class]="paymentStatusClasses(bill.status)">{{ paymentStatusLabel(bill.status) }}</span>
+        </div>
+        <div class="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200 px-4">
+          <div class="flex justify-between gap-3 py-4 text-sm"><span>Base rent</span><b>₹{{ billBaseRent(bill).toLocaleString('en-IN') }}</b></div>
+          <div class="flex justify-between gap-3 py-4 text-sm"><span>Electricity (EB) · {{ billEbIncluded(bill) ? 'Included' : 'Separate charge' }}</span><b>{{ billEbIncluded(bill) ? 'Included' : '₹' + billElectricity(bill).toLocaleString('en-IN') }}</b></div>
+          <div class="flex justify-between gap-3 py-4 text-sm"><span>GST · {{ billGstLabel(bill) }}</span><b>₹{{ billGstAmount(bill).toLocaleString('en-IN') }}</b></div>
+          <div class="flex justify-between gap-3 py-4"><b>Total</b><b class="text-xl">₹{{ billTotal(bill).toLocaleString('en-IN') }}</b></div>
+        </div>
+        <p class="mt-4 text-xs text-slate-500">Due date: {{ bill.dueDate }} · {{ bill.transactionRef ? 'Reference: ' + bill.transactionRef : 'Payment reference pending' }}</p>
+        <div class="mt-6 flex flex-wrap justify-end gap-2">
+          <button type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold" (click)="closeInvoice()">Close</button>
+          <button type="button" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white" (click)="downloadInvoice()">Download invoice</button>
+        </div>
+      </section>
+    </div>
+  }
+</app-portal-shell>

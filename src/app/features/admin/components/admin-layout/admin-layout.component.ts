@@ -1,40 +1,31 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-
-interface NavigationItem {
-  label: string;
-  caption: string;
-  route: string;
-  icon: 'dashboard' | 'property' | 'room' | 'finance' | 'tenant' | 'maintenance' | 'food' | 'visitor' | 'inventory' | 'staff';
-}
+import { Component, computed, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { PgMockStateService } from '../../../../core/pg-mock-state.service';
+import { PortalNavigationItem, PortalShellComponent } from '../../../../shared/components/portal-shell/portal-shell.component';
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterOutlet, PortalShellComponent],
   templateUrl: './admin-layout.component.html'
 })
 export class AdminLayoutComponent {
-  isMobileMenuOpen = false;
-
-  readonly navigationItems: NavigationItem[] = [
-    { label: 'Overview', caption: 'Command center', route: '/admin', icon: 'dashboard' },
-    { label: 'Properties', caption: 'Branches & buildings', route: '/admin/properties', icon: 'property' },
-    { label: 'Rooms & beds', caption: 'Space configuration', route: '/admin/spaces', icon: 'room' },
-    { label: 'Tenants & E-KYC', caption: 'Onboarding & documents', route: '/admin/tenants', icon: 'tenant' },
-    { label: 'Financials', caption: 'Rent & expenses', route: '/admin/finance', icon: 'finance' },
-    { label: 'Maintenance desk', caption: 'Tickets & complaints', route: '/admin/maintenance', icon: 'maintenance' },
-    { label: 'Mess & menu', caption: 'Food scheduling', route: '/admin/mess', icon: 'food' },
-    { label: 'Visitors & gate pass', caption: 'Entry registry', route: '/admin/visitors', icon: 'visitor' },
-    { label: 'Inventory & assets', caption: 'Room equipment', route: '/admin/inventory', icon: 'inventory' },
-    { label: 'Staff & access', caption: 'RBAC permissions', route: '/admin/staff', icon: 'staff' }
-  ];
-
-  toggleMobileMenu(): void {
-    this.isMobileMenuOpen = !this.isMobileMenuOpen;
-  }
-
-  closeMobileMenu(): void {
-    this.isMobileMenuOpen = false;
-  }
+  private readonly state = inject(PgMockStateService);
+  readonly navigation = computed<PortalNavigationItem[]>(() => {
+    const items: PortalNavigationItem[] = [
+      { label: 'Overview', route: '/admin' },
+      { label: 'Properties', route: '/admin/properties' },
+      { label: 'Rooms & beds', route: '/admin/spaces' },
+      { label: 'Tenants & eKYC', route: '/admin/tenants' },
+      { label: 'Financials', route: '/admin/finance' },
+      { label: 'Maintenance', route: '/admin/maintenance' },
+      { label: 'Workspace settings', route: '/admin/settings' }
+    ];
+    const features = this.state.features();
+    if (features.enableMess) items.push({ label: 'Mess & menu', route: '/admin/mess' });
+    if (features.enableGatePass) items.push({ label: 'Visitors & gate pass', route: '/admin/visitors' });
+    if (features.enableAssets) items.push({ label: 'Inventory & assets', route: '/admin/inventory' });
+    if (features.enableManagers) items.push({ label: 'Staff & access', route: '/admin/staff' });
+    return items;
+  });
 }

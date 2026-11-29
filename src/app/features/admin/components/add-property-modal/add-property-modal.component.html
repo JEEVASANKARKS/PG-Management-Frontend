@@ -1,55 +1,24 @@
 @if (isOpen) {
-  <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="add-property-title">
-    <div class="max-h-[95vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:max-w-2xl sm:rounded-3xl">
-      <div class="flex items-start justify-between border-b border-slate-200 px-5 py-5 sm:px-7">
-        <div>
-          <p class="text-xs font-bold uppercase tracking-[0.16em] text-brand-600">Property setup</p>
-          <h2 id="add-property-title" class="mt-1 text-xl font-bold text-slate-900">Add a new property</h2>
-          <p class="mt-1 text-sm text-slate-500">Create the branch first. You can add rooms and beds next.</p>
-        </div>
-        <button class="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close dialog" (click)="close()">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
-        </button>
-      </div>
-
+  <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="property-form-title">
+    <div class="no-scrollbar max-h-[calc(100dvh-0.5rem)] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:max-w-3xl sm:rounded-3xl">
+      <div class="flex items-start justify-between border-b border-slate-200 px-5 py-5 sm:px-7"><div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand-600">Property setup</p><h2 id="property-form-title" class="mt-1 text-xl font-bold text-slate-900">{{ isEdit ? 'Edit property' : 'Add a new property' }}</h2><p class="mt-1 text-sm text-slate-500">Save the property details and capacity directly to the registry.</p></div><button type="button" class="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close dialog" (click)="close()">×</button></div>
       <form class="space-y-5 px-5 py-6 sm:px-7" [formGroup]="propertyForm" (ngSubmit)="submit()" novalidate>
         <div class="grid gap-5 sm:grid-cols-2">
-          <div class="sm:col-span-2">
-            <label class="field-label" for="property-name">Property name</label>
-            <input id="property-name" class="field-control" [class.invalid]="isInvalid('name')" formControlName="name" placeholder="e.g. Nestoria Koramangala" />
-            @if (isInvalid('name')) { <p class="mt-1 text-xs font-medium text-rose-600">Enter at least 3 characters.</p> }
-          </div>
-          <div>
-            <label class="field-label" for="property-city">City</label>
-            <input id="property-city" class="field-control" [class.invalid]="isInvalid('city')" formControlName="city" placeholder="e.g. Bengaluru" />
-            @if (isInvalid('city')) { <p class="mt-1 text-xs font-medium text-rose-600">City is required.</p> }
-          </div>
-          <div>
-            <label class="field-label" for="property-manager">Property manager</label>
-            <input id="property-manager" class="field-control" [class.invalid]="isInvalid('manager')" formControlName="manager" placeholder="Full name" />
-            @if (isInvalid('manager')) { <p class="mt-1 text-xs font-medium text-rose-600">Manager name is required.</p> }
-          </div>
-          <div class="sm:col-span-2">
-            <label class="field-label" for="property-address">Full address</label>
-            <input id="property-address" class="field-control" [class.invalid]="isInvalid('address')" formControlName="address" placeholder="Building, street, area" />
-            @if (isInvalid('address')) { <p class="mt-1 text-xs font-medium text-rose-600">Enter a complete address.</p> }
-          </div>
-          <div>
-            <label class="field-label" for="property-floors">Number of floors</label>
-            <input id="property-floors" type="number" min="1" max="50" class="field-control" [class.invalid]="isInvalid('floors')" formControlName="floors" />
-            @if (isInvalid('floors')) { <p class="mt-1 text-xs font-medium text-rose-600">Use a value between 1 and 50.</p> }
-          </div>
-          <div>
-            <label class="field-label" for="property-rent">Expected monthly rent</label>
-            <div class="relative"><span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-slate-400">₹</span><input id="property-rent" type="number" min="1" class="field-control pl-8" [class.invalid]="isInvalid('monthlyRent')" formControlName="monthlyRent" /></div>
-            @if (isInvalid('monthlyRent')) { <p class="mt-1 text-xs font-medium text-rose-600">Enter an expected monthly rent.</p> }
-          </div>
+          <label class="block sm:col-span-2"><span class="field-label">Property name</span><input class="field-control" [class.invalid]="isInvalid('propertyName')" formControlName="propertyName" />@if (isInvalid('propertyName')) {<span class="mt-1 block text-xs text-rose-600">Enter at least 3 characters.</span>}</label>
+          <label class="block sm:col-span-2"><span class="field-label">Address line 1</span><input class="field-control" [class.invalid]="isInvalid('addressLine1')" formControlName="addressLine1" />@if (isInvalid('addressLine1')) {<span class="mt-1 block text-xs text-rose-600">Address is required.</span>}</label>
+          <label class="block sm:col-span-2"><span class="field-label">Address line 2 <span class="font-normal text-slate-400">(optional)</span></span><input class="field-control" formControlName="addressLine2" /></label>
+          <label class="block"><span class="field-label">City</span><input class="field-control" [class.invalid]="isInvalid('city')" formControlName="city" />@if (isInvalid('city')) {<span class="mt-1 block text-xs text-rose-600">City is required.</span>}</label>
+          <label class="block"><span class="field-label">State</span><input class="field-control" [class.invalid]="isInvalid('state')" formControlName="state" />@if (isInvalid('state')) {<span class="mt-1 block text-xs text-rose-600">State is required.</span>}</label>
+          <label class="block"><span class="field-label">Pincode</span><input class="field-control" [class.invalid]="isInvalid('pincode')" formControlName="pincode" />@if (isInvalid('pincode')) {<span class="mt-1 block text-xs text-rose-600">Pincode is required.</span>}</label>
+          @if (enableManagers) {<label class="block"><span class="field-label">Branch manager</span><select class="field-control" formControlName="managerId"><option [ngValue]="null">Admin-managed property</option>@for (manager of availableManagers; track manager.id) {<option [ngValue]="manager.id">{{ manager.name }}{{ manager.contactNumber ? ' · ' + manager.contactNumber : '' }}</option>}</select></label>}
+          @if (availableFoodPackages.length) {<label class="block"><span class="field-label">Food package</span><select class="field-control" formControlName="foodPackageId"><option value="">No food package</option>@for (foodPackage of availableFoodPackages; track foodPackage.id) {<option [value]="foodPackage.id">{{ foodPackage.name }} · {{ foodPackage.source }} package</option>}</select></label>}
+          <label class="block"><span class="field-label">Total floors</span><input type="number" min="1" class="field-control" [class.invalid]="isInvalid('totalFloors')" formControlName="totalFloors" /></label>
+          <label class="block"><span class="field-label">Total rooms</span><input type="number" min="0" class="field-control" [class.invalid]="isInvalid('totalRooms')" formControlName="totalRooms" /></label>
+          <label class="block"><span class="field-label">Total bed capacity</span><input type="number" min="0" class="field-control" [class.invalid]="isInvalid('totalCapacity')" formControlName="totalCapacity" /></label>
+          <label class="block"><span class="field-label">Status</span><select class="field-control" formControlName="status">@for (status of statuses; track status) {<option [value]="status">{{ status }}</option>}</select></label>
         </div>
-
-        <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
-          <button type="button" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100" (click)="close()">Cancel</button>
-          <button type="submit" class="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/20 transition hover:bg-brand-700 focus:outline-none focus:ring-4 focus:ring-brand-100">Create property</button>
-        </div>
+        @if (availableUtilities.length) {<fieldset class="rounded-2xl border border-slate-200 p-4"><legend class="field-label px-1">Utilities</legend><div class="grid gap-3 sm:grid-cols-2">@for (utility of availableUtilities; track utility.utilityId) {<label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" class="mt-1" [checked]="isUtilitySelected(utility.utilityId)" (change)="toggleUtility(utility.utilityId)" /><span><span class="block font-semibold">{{ utility.name }}</span>@if (utility.description) {<span class="block text-xs text-slate-500">{{ utility.description }}</span>}</span></label>}</div></fieldset>}
+        <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end"><button type="button" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100" (click)="close()">Cancel</button><button type="submit" class="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/20 hover:bg-brand-700">{{ isEdit ? 'Save changes' : 'Create property' }}</button></div>
       </form>
     </div>
   </div>

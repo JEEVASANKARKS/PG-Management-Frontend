@@ -1,0 +1,401 @@
+<app-portal-shell [role]="'Manager'" [navigation]="navigation()">
+  <div class="space-y-6">
+    <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[.15em] text-indigo-600">Property operations</p>
+        <h1 class="mt-1 text-2xl font-bold">{{ navigationTitle() }}</h1>
+        <p class="mt-1 text-sm text-slate-500">A focused workspace for properties assigned to your account.</p>
+      </div>
+      @if (assignedProperties().length > 1) {
+        <label class="w-full sm:max-w-xs">
+          <span class="field-label">Active property</span>
+          <select class="field-control" [ngModel]="selectedPropertyId()" (ngModelChange)="setProperty($event)">
+            @for (property of assignedProperties(); track property.id) { <option [value]="property.id">{{ property.name }}</option> }
+          </select>
+        </label>
+      }
+      @if (activeProperty(); as property) {
+        <div class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">
+          {{ property.name }} <span class="font-normal text-slate-400">· {{ property.city }}</span><span class="mt-1 block text-xs text-indigo-600">Assigned Manager · {{ managerProfile()?.name || email }}</span>
+        </div>
+      }
+    </header>
+
+    @if (notice()) { <p role="status" class="rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">{{ notice() }}</p> }
+
+    @if (!assignedProperties().length) {
+      <section class="surface-card mx-auto max-w-2xl p-8 text-center sm:p-12">
+        <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-50 text-2xl text-amber-600">⌂</div>
+        <h2 class="mt-4 text-xl font-bold">No property has been assigned</h2>
+        <p class="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-500">This Manager account does not currently have an active property assignment. Ask the Admin to assign a property, then sign in again.</p>
+        <p class="mt-4 text-xs text-slate-400">Signed in as {{ email }}</p>
+      </section>
+    } @else {
+      @if (activeProperty(); as property) {
+      @if (section() === 'overview') {
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <article class="surface-card p-5"><p class="text-xs text-slate-500">Active residents</p><p class="mt-2 text-3xl font-bold">{{ activeTenants().length }}</p><p class="mt-1 text-xs text-slate-500">{{ property.name }}</p></article>
+          <article class="surface-card p-5"><p class="text-xs text-slate-500">Beds occupied</p><p class="mt-2 text-3xl font-bold">{{ occupiedBedCount() }}</p><p class="mt-1 text-xs text-emerald-600">{{ availableBedCount() }} currently available</p></article>
+          <article class="surface-card p-5"><p class="text-xs text-slate-500">Open maintenance</p><p class="mt-2 text-3xl font-bold">{{ scopedOpenTickets().length }}</p><p class="mt-1 text-xs text-amber-600">Tickets needing follow-up</p></article>
+          <article class="surface-card p-5"><p class="text-xs text-slate-500">Gate passes pending</p><p class="mt-2 text-3xl font-bold">{{ pendingPassCount() }}</p><p class="mt-1 text-xs text-rose-600">{{ escalatedPassCount() }} escalated to Admin</p></article>
+        </section>
+
+        @if (escalatedPassCount()) {
+          <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><b>Escalation notice:</b> {{ escalatedPassCount() }} request(s) are awaiting your review and visible to Admin.</div>
+        }
+
+        <section class="grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
+          <article class="surface-card p-5 sm:p-6">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div><h2 class="font-bold">Property at a glance</h2><p class="mt-1 text-sm text-slate-500">{{ property.address }}</p></div>
+              <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">{{ property.status }}</span>
+            </div>
+            <div class="mt-5 grid grid-cols-3 gap-3">
+              <div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-500">Floors</p><p class="mt-1 text-xl font-bold">{{ property.floors }}</p></div>
+              <div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-500">Rooms</p><p class="mt-1 text-xl font-bold">{{ scopedRooms().length }}</p></div>
+              <div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-500">Pending eKYC</p><p class="mt-1 text-xl font-bold">{{ pendingKycCount() }}</p></div>
+            </div>
+            <button class="mt-5 text-sm font-bold text-indigo-600" (click)="openSection('rooms')">Explore floor plan →</button>
+          </article>
+          <article class="surface-card p-5 sm:p-6">
+            <h2 class="font-bold">Quick actions</h2>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+              <button class="rounded-xl bg-indigo-50 p-4 text-left text-sm font-semibold text-indigo-700 hover:bg-indigo-100" (click)="openSection('gate')">Review gate passes <span class="float-right">→</span></button>
+              <button class="rounded-xl bg-amber-50 p-4 text-left text-sm font-semibold text-amber-700 hover:bg-amber-100" (click)="showTicketModal.set(true)">Log maintenance ticket <span class="float-right">→</span></button>
+              <button class="rounded-xl bg-emerald-50 p-4 text-left text-sm font-semibold text-emerald-700 hover:bg-emerald-100" (click)="openSection('self')">My stay & eKYC <span class="float-right">→</span></button>
+            </div>
+          </article>
+        </section>
+      }
+
+      @if (section() === 'rooms') {
+        <section class="space-y-5">
+          <div class="surface-card flex flex-wrap items-center justify-between gap-4 p-5">
+            <div><h2 class="font-bold">Floor plan</h2><p class="mt-1 text-sm text-slate-500">Room, bed and floor changes stay pending until Admin approval.</p></div>
+            <div class="flex flex-wrap gap-2"><button class="min-h-11 rounded-xl border border-indigo-200 px-4 py-2.5 text-sm font-bold text-indigo-700 hover:bg-indigo-50" (click)="openFloorRequest()">Request a floor</button><button class="min-h-11 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700" (click)="openNewRoomRequest()">+ Request a room</button></div>
+          </div>
+
+          @for (floor of floors(); track floor) {
+            <section class="surface-card p-5 sm:p-6">
+              <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div><h2 class="font-bold">Floor {{ floor }}</h2><p class="mt-1 text-xs text-slate-500">{{ roomsForFloor(floor).length }} rooms</p></div>
+                <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{{ property.name }}</span>
+              </div>
+              <div class="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                @for (room of roomsForFloor(floor); track room.id) {
+                  <article class="rounded-2xl border border-slate-200 p-4">
+                    <div class="flex items-start justify-between gap-3">
+                      <div><h3 class="font-bold">Room {{ room.number }}</h3><p class="mt-1 text-xs text-slate-500">{{ room.type }} · Floor {{ room.floor }}</p></div>
+                      <button class="min-h-10 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50" [disabled]="roomHasPendingChange(room)" (click)="openRoomEditor(room)">Propose edit</button>
+                    </div>
+                    <div class="mt-3 flex flex-wrap gap-2 text-xs"><span class="rounded-full bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700">{{ roomCapacity(room) }} beds</span><span class="rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700">₹{{ roomIncome(room).toLocaleString('en-IN') }} / month potential</span>@if (roomHasPendingChange(room)) { <span class="rounded-full bg-amber-50 px-2.5 py-1 font-bold text-amber-800">Awaiting Admin Approval</span> }</div>
+                    <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      @for (bed of bedsForRoom(room); track bed.id) {
+                        <button class="rounded-xl p-3 text-left transition hover:ring-2 hover:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-70" [class]="bedClass(bed.status)" [disabled]="isBedLocked(bed) || roomHasPendingChange(room)" (click)="openBedEditor(bed)" [attr.aria-label]="'Edit bed ' + bed.label + ' in room ' + room.number">
+                          <span class="block text-xs font-bold">Bed {{ bed.label }}</span><span class="mt-1 block text-[10px]">{{ isBedLocked(bed) || roomHasPendingChange(room) ? 'Awaiting Admin Approval' : bed.status }}</span>
+                          @if (bed.tenantName) { <span class="mt-1 block truncate text-[10px] opacity-80">{{ bed.tenantName }}</span> }
+                          <span class="mt-1 block text-[10px]">₹{{ bed.monthlyRent ?? room.rent }} · EB {{ bed.ebIncluded ?? room.ebIncluded ? 'included' : 'separate' }}</span>
+                        </button>
+                      } @empty { <p class="col-span-full rounded-lg bg-slate-50 p-3 text-xs text-slate-500">No bed records found for this room.</p> }
+                    </div>
+                    <button class="mt-3 min-h-10 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600 disabled:opacity-50" [disabled]="roomHasPendingChange(room)" (click)="openNewBedRequest(room)">+ Request a bed</button>
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                      <span>{{ room.occupiedBeds }} / {{ room.totalBeds }} occupied · {{ room.packageName || 'Default rent package' }}</span>
+                      <span>{{ room.ebIncluded ? 'EB included' : 'EB separate' }}</span>
+                    </div>
+                  </article>
+                } @empty {
+                  <p class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No rooms are configured on this floor.</p>
+                }
+              </div>
+            </section>
+          } @empty {
+            <section class="surface-card p-8 text-center"><h2 class="font-bold">No floors are configured yet</h2><p class="mt-2 text-sm text-slate-500">Submit a floor request to Admin to start building this floor plan.</p></section>
+          }
+
+          <section class="surface-card p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-3"><div><h2 class="font-bold">Space change requests</h2><p class="mt-1 text-sm text-slate-500">Track every floor, room and bed update sent for review.</p></div><span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">{{ pendingProposals().length }} waiting</span></div>
+            <div class="mt-4 space-y-3">
+              @for (proposal of scopedProposals(); track proposal.id) {
+                <article class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4">
+                  <div><p class="text-sm font-semibold">{{ proposal.summary }}</p><p class="mt-1 text-xs text-slate-500">{{ proposal.createdAt | date:'medium' }}</p></div>
+                  <span class="rounded-full px-3 py-1 text-xs font-bold" [class.bg-amber-50]="proposal.status === 'Waiting for Approval'" [class.text-amber-700]="proposal.status === 'Waiting for Approval'" [class.bg-emerald-50]="proposal.status === 'Approved'" [class.text-emerald-700]="proposal.status === 'Approved'" [class.bg-rose-50]="proposal.status === 'Rejected'" [class.text-rose-700]="proposal.status === 'Rejected'">{{ proposal.status }}</span>
+                </article>
+              } @empty { <p class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No space changes have been submitted.</p> }
+            </div>
+          </section>
+        </section>
+      }
+
+      @if (section() === 'tenants') {
+        <section class="surface-card overflow-hidden">
+          <div class="border-b border-slate-100 p-5 sm:p-6">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <div><h2 class="font-bold">Resident records & eKYC</h2><p class="mt-1 text-sm text-slate-500">Search and review onboarding documents for {{ property.name }}.</p></div>
+              <label class="w-full lg:max-w-sm"><span class="field-label">Search residents</span><input class="field-control" type="search" placeholder="Name, email, phone, room, bed, status…" [ngModel]="tenantSearch()" (ngModelChange)="tenantSearch.set($event)"></label>
+            </div>
+          </div>
+          <div class="divide-y divide-slate-100">
+            @for (tenant of filteredScopedTenants(); track tenant.id) {
+              <article class="flex flex-wrap items-center justify-between gap-4 p-4 sm:px-6">
+                <div class="flex min-w-0 items-center gap-3">
+                  <div class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-indigo-50 text-sm font-bold text-indigo-700">{{ tenant.name.slice(0, 1) }}</div>
+                  <div class="min-w-0"><b class="block truncate text-sm">{{ tenant.name }}</b><p class="mt-1 truncate text-xs text-slate-500">{{ tenant.email }} · {{ tenant.phone }}</p><p class="mt-1 text-xs text-slate-500">Room {{ tenant.roomNumber }} · Bed {{ tenant.bedLabel }} · {{ tenant.status }}</p></div>
+                </div>
+                <div class="flex items-center gap-3"><div class="text-right"><span class="rounded-full px-3 py-1 text-xs font-bold" [class.bg-emerald-50]="tenant.kycStatus === 'Verified'" [class.text-emerald-700]="tenant.kycStatus === 'Verified'" [class.bg-amber-50]="tenant.kycStatus === 'Pending'" [class.text-amber-700]="tenant.kycStatus === 'Pending'" [class.bg-rose-50]="tenant.kycStatus === 'Rejected'" [class.text-rose-700]="tenant.kycStatus === 'Rejected'">{{ tenant.kycStatus }} eKYC</span><p class="mt-2 text-xs text-slate-500">{{ tenant.kycDocument?.type || 'Document not added' }}</p></div><button type="button" class="min-h-10 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50" (click)="openTenantReview(tenant)">Review eKYC</button></div>
+              </article>
+            } @empty { <p class="p-6 text-sm text-slate-500">{{ scopedTenants().length ? 'No residents match your search.' : 'No residents are linked to this property yet.' }}</p> }
+          </div>
+        </section>
+      }
+
+      @if (section() === 'self') {
+        <section class="grid gap-5 xl:grid-cols-[.9fr_1.1fr]">
+          <article class="surface-card p-5 sm:p-6">
+            <p class="text-xs font-bold uppercase tracking-[.14em] text-indigo-600">Manager residence</p>
+            <h2 class="mt-2 text-lg font-bold">{{ managerProfile()?.name || email }}</h2>
+            <p class="mt-1 text-sm text-slate-500">Your tenant stay and Manager access are managed separately.</p>
+            @if (managerProfile()?.roomNumber) {
+              <div class="mt-5 rounded-2xl bg-indigo-50 p-4">
+                <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600">Current bed</p>
+                <p class="mt-1 text-lg font-bold text-indigo-950">{{ residentProperty()?.name }} · Room {{ managerProfile()?.roomNumber }} · Bed {{ managerProfile()?.bedLabel }}</p>
+              </div>
+            } @else {
+              @if (pendingSelfBedProposal(); as pendingRequest) { <p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Your request for {{ pendingRequest.summary }} is waiting for Admin approval.</p> }
+              <label class="mt-5 block"><span class="field-label">Choose an available bed in your assigned property</span><select #myBed class="field-control"><option value="">Select a bed</option>@for (bed of availableSelfBeds(); track bed.id) {<option [value]="bed.id">Room {{ bed.roomNumber }} · Bed {{ bed.label }}</option>}</select></label>
+              <button class="mt-3 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50" [disabled]="!availableSelfBeds().length || !!pendingSelfBedProposal()" (click)="allocateMyBed(myBed.value)">Request bed allocation</button>
+              @if (!availableSelfBeds().length) { <p class="mt-3 text-xs text-slate-500">No available beds currently exist in this property.</p> }
+            }
+          </article>
+          <article class="surface-card p-5 sm:p-6">
+            <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-[.14em] text-indigo-600">Personal verification</p><h2 class="mt-2 text-lg font-bold">My eKYC</h2><p class="mt-1 text-sm text-slate-500">Upload your document for Admin verification.</p></div>
+              <span class="rounded-full px-3 py-1 text-xs font-bold" [class.bg-emerald-50]="managerProfile()?.kycStatus === 'Verified'" [class.text-emerald-700]="managerProfile()?.kycStatus === 'Verified'" [class.bg-amber-50]="managerProfile()?.kycStatus === 'Pending'" [class.text-amber-700]="managerProfile()?.kycStatus === 'Pending'" [class.bg-rose-50]="managerProfile()?.kycStatus === 'Rejected'" [class.text-rose-700]="managerProfile()?.kycStatus === 'Rejected'">{{ managerProfile()?.kycStatus || 'Not linked' }}</span>
+            </div>
+            @if (managerProfile()?.kycDocument; as doc) { <div class="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p><b>{{ doc.type }}</b> · {{ doc.number }}</p><p class="mt-1 text-xs text-slate-500">{{ doc.fileName }}</p></div> }
+            <form class="mt-4 grid gap-3 sm:grid-cols-2" (submit)="$event.preventDefault(); submitOwnKyc()">
+              <label><span class="field-label">Document type</span><select class="field-control" [ngModel]="kycType()" (ngModelChange)="kycType.set($event)" name="kycType"><option>Aadhaar</option><option>PAN</option><option>Passport</option><option>Driving licence</option></select></label>
+              <label><span class="field-label">Document number</span><input class="field-control" [ngModel]="kycNumber()" (ngModelChange)="kycNumber.set($event)" name="kycNumber" required></label>
+              <label class="sm:col-span-2"><span class="field-label">Document file</span><input class="field-control" type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="handleKycFileChange($event)"><small class="mt-1 block text-xs text-slate-500">{{ kycFileName() || 'PDF or image · stored as mock UI state only' }}</small></label>
+              <div class="sm:col-span-2"><button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white">Submit eKYC update</button></div>
+            </form>
+          </article>
+        </section>
+      }
+
+      @if (section() === 'maintenance') {
+        <section class="space-y-4">
+          <div class="surface-card flex flex-wrap items-center justify-between gap-3 p-5"><div><h2 class="font-bold">Property maintenance</h2><p class="mt-1 text-sm text-slate-500">Create tickets and keep residents informed as work progresses.</p></div><button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white" (click)="showTicketModal.set(true)">+ Create ticket</button></div>
+          @for (ticket of scopedTickets(); track ticket.id) {
+            <article class="surface-card flex flex-wrap items-start justify-between gap-4 p-5">
+              <div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><h3 class="font-bold">{{ ticket.title }}</h3><span class="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700">{{ ticket.priority }}</span></div><p class="mt-1 text-sm text-slate-500">{{ ticket.category }} · Room {{ ticket.roomNumber }} · {{ ticket.raisedBy }}</p><p class="mt-2 max-w-2xl text-sm text-slate-600">{{ ticket.description || 'No additional notes.' }}</p><p class="mt-2 text-xs text-slate-400">{{ ticket.createdAt }} · Assigned to {{ ticket.assignedTo }}</p></div>
+              <select class="field-control max-w-40" [ngModel]="ticket.status" (ngModelChange)="updateTicket(ticket, $event)" [attr.aria-label]="'Update status for ' + ticket.title"><option>Open</option><option>In Progress</option><option>Resolved</option><option>Closed</option></select>
+            </article>
+          } @empty { <div class="surface-card p-8 text-center"><h3 class="font-bold">No maintenance tickets</h3><p class="mt-2 text-sm text-slate-500">New property requests will show here.</p></div> }
+        </section>
+      }
+
+      @if (section() === 'mess' && state.features().enableMess) {
+        <section class="surface-card p-5 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
+            <div><p class="text-xs font-bold uppercase tracking-[.14em] text-indigo-600">Read-only menu</p><h2 class="mt-2 text-lg font-bold">{{ selectedFoodPackage()?.name || 'Weekly menu' }}</h2><p class="mt-1 text-sm text-slate-500">{{ selectedFoodPackage()?.source === 'External' ? 'External vendor' : selectedFoodPackage()?.source === 'Own' ? 'Property-managed kitchen' : 'Menu published by Admin' }} · {{ selectedFoodPackage()?.daysPerWeek || 7 }} days per week</p></div>
+            <div class="rounded-xl bg-emerald-50 px-4 py-3 text-right"><p class="text-xs text-emerald-700">Daily meal count</p><p class="text-xl font-bold text-emerald-800">{{ activeTenants().length }}</p></div>
+          </div>
+          @if (selectedFoodPackage(); as foodPackage) {
+            <div class="mt-4 flex flex-wrap gap-2"><span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{{ foodPackage.source }} package</span><span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">₹{{ foodPackage.priceMonthly.toLocaleString('en-IN') }} / resident / month</span>@if (foodPackage.vendorName) { <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{{ foodPackage.vendorName }}</span> }</div>
+            <div class="mt-4 overflow-x-auto"><table class="w-full min-w-[700px] text-left text-sm"><thead><tr class="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500"><th class="py-3 pr-4">Day</th><th class="py-3 pr-4">Breakfast</th><th class="py-3 pr-4">Lunch</th><th class="py-3 pr-4">Snacks</th><th class="py-3">Dinner</th></tr></thead><tbody class="divide-y divide-slate-100">@for (day of foodPackage.days; track day.day) {<tr><th class="py-3 pr-4 font-semibold">{{ day.day }}</th><td class="py-3 pr-4 text-slate-600">{{ day.breakfast }}</td><td class="py-3 pr-4 text-slate-600">{{ day.lunch }}</td><td class="py-3 pr-4 text-slate-600">{{ day.snacks }}</td><td class="py-3 text-slate-600">{{ day.dinner }}</td></tr>}</tbody></table></div>
+          } @else {
+            <p class="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">No food package is assigned to this property yet. The menu below is the current shared preview.</p>
+            <div class="mt-3 divide-y divide-slate-100">@for (day of state.menu(); track day.day) {<div class="grid gap-2 py-3 sm:grid-cols-[100px_1fr_1fr_1fr]"><b class="text-sm">{{ day.day }}</b><span class="text-xs text-slate-600">Breakfast · {{ day.breakfast }}</span><span class="text-xs text-slate-600">Lunch · {{ day.lunch }}</span><span class="text-xs text-slate-600">Dinner · {{ day.dinner }}</span></div>}</div>
+          }
+          <p class="mt-4 text-xs text-slate-400">Menu controls are available to Admin only. Your access is view-only.</p>
+        </section>
+      }
+
+      @if (section() === 'gate' && state.features().enableGatePass) {
+        <section class="space-y-4">
+          <div class="surface-card flex flex-wrap items-center justify-between gap-3 p-5"><div><h2 class="font-bold">Gate pass queue & history</h2><p class="mt-1 text-sm text-slate-500">Review tenant requests, create a pass, and track every status change.</p></div><button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white" (click)="openGatePassForm()">+ Generate gate pass</button></div>
+          @if (escalatedPassCount()) { <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><b>{{ escalatedPassCount() }} escalated request(s)</b> are also visible to Admin for oversight.</div> }
+          <section class="surface-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-bold">Pass history</h3><p class="mt-1 text-xs text-slate-500">Raised, overnight, approved and declined passes for this property.</p></div><select class="field-control max-w-40" [ngModel]="passFilter()" (ngModelChange)="passFilter.set($event)"><option>Pending</option><option>Approved</option><option>Declined</option><option>Audited</option><option>All</option></select></div>
+            <div class="mt-4 space-y-3">
+              @for (pass of filteredPasses(); track pass.id) {
+                <article class="rounded-xl border border-slate-200 p-4">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div><div class="flex flex-wrap items-center gap-2"><b class="text-sm">{{ pass.tenantName }} · {{ pass.type }}</b><span class="rounded-full px-2.5 py-1 text-[10px] font-bold" [class.bg-amber-50]="pass.status === 'Pending'" [class.text-amber-700]="pass.status === 'Pending'" [class.bg-emerald-50]="pass.status === 'Approved'" [class.text-emerald-700]="pass.status === 'Approved'" [class.bg-rose-50]="pass.status === 'Declined'" [class.text-rose-700]="pass.status === 'Declined'">{{ pass.status }}</span></div><p class="mt-1 text-xs text-slate-500">Leave {{ pass.requestedDate }} at {{ pass.requestedTime || 'Time not recorded' }}@if (pass.returnDate || pass.returnTime) { · Return {{ pass.returnDate || pass.requestedDate }} {{ pass.returnTime || ''}} }</p><p class="mt-1 text-xs text-slate-500">Reason: {{ pass.reason || 'Not provided' }}</p>@if (pass.escalated && pass.status === 'Pending') { <p class="mt-2 text-xs font-bold text-rose-600">Escalated to Admin · manager action is pending</p> }</div>
+                    @if (pass.status === 'Pending') { <div class="flex gap-2"><button class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white" (click)="updatePass(pass, 'Approved')">Approve</button><button class="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700" (click)="updatePass(pass, 'Declined')">Decline</button></div> }
+                  </div>
+                  <p class="mt-3 border-t border-slate-100 pt-2 text-[10px] text-slate-400">Created {{ pass.createdAt ? (pass.createdAt | date:'medium') : 'Legacy record' }}</p>
+                </article>
+              } @empty { <p class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No passes match this filter.</p> }
+            </div>
+          </section>
+        </section>
+      }
+
+      @if (section() === 'assets' && state.features().enableAssets) {
+        <section class="surface-card overflow-hidden">
+          <div class="border-b border-slate-100 p-5"><h2 class="font-bold">Inventory assigned to {{ property.name }}</h2><p class="mt-1 text-sm text-slate-500">View-only asset details, service dates and reported issues.</p></div>
+          <div class="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3 sm:p-5">
+            @for (asset of scopedAssets(); track asset.id) {
+              <article class="rounded-xl border border-slate-200 p-4">
+                <div class="flex items-start justify-between gap-3"><div><h3 class="font-bold">{{ asset.assetName }}</h3><p class="mt-1 text-xs text-slate-500">{{ asset.category }} · Room {{ asset.roomNumber }}</p></div><span class="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold">{{ asset.status }}</span></div>
+                <dl class="mt-4 space-y-2 text-xs"><div class="flex justify-between gap-3"><dt class="text-slate-500">Serial</dt><dd class="font-semibold">{{ asset.serialNumber }}</dd></div><div class="flex justify-between gap-3"><dt class="text-slate-500">Purpose</dt><dd class="text-right">{{ asset.purpose || 'Resident use' }}</dd></div><div class="flex justify-between gap-3"><dt class="text-slate-500">Last service</dt><dd>{{ asset.lastService }}</dd></div><div class="flex justify-between gap-3"><dt class="text-slate-500">Next service</dt><dd>{{ asset.nextService }}</dd></div></dl>
+                @if (asset.issue) { <p class="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800"><b>Reported issue:</b> {{ asset.issue }}</p> }
+              </article>
+            } @empty { <p class="rounded-xl bg-slate-50 p-5 text-sm text-slate-500">No inventory assets are assigned to this property.</p> }
+          </div>
+        </section>
+      }
+
+      @if (section() === 'rules') {
+        <section class="grid gap-5 xl:grid-cols-[.8fr_1.2fr]">
+          <form class="surface-card space-y-3 p-5 sm:p-6" (submit)="$event.preventDefault(); proposeRule()">
+            <div><p class="text-xs font-bold uppercase tracking-[.14em] text-indigo-600">Manager proposal</p><h2 class="mt-2 font-bold">Suggest a PG rule</h2><p class="mt-1 text-sm text-slate-500">New rules remain pending until Admin approves them.</p></div>
+            <label><span class="field-label">Title</span><input class="field-control" [ngModel]="ruleTitle()" (ngModelChange)="ruleTitle.set($event)" name="title" required></label>
+            <label><span class="field-label">Details</span><textarea class="field-control min-h-28" [ngModel]="ruleDescription()" (ngModelChange)="ruleDescription.set($event)" name="description" required></textarea></label>
+            <button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white">Submit for approval</button>
+          </form>
+          <section class="space-y-3">
+            <div class="surface-card p-5"><h2 class="font-bold">Rules & notices</h2><p class="mt-1 text-sm text-slate-500">Approved notices are published read-only for residents.</p></div>
+            @for (rule of state.rules(); track rule.id) {
+              <article class="surface-card p-4 sm:p-5"><div class="flex flex-wrap items-start justify-between gap-3"><h3 class="font-bold">{{ rule.title }}</h3><span class="rounded-full px-3 py-1 text-[10px] font-bold" [class.bg-emerald-50]="rule.status === 'Approved'" [class.text-emerald-700]="rule.status === 'Approved'" [class.bg-amber-50]="rule.status !== 'Approved'" [class.text-amber-700]="rule.status !== 'Approved'">{{ rule.status }}</span></div><p class="mt-2 text-sm leading-6 text-slate-600">{{ rule.description }}</p><p class="mt-3 text-[10px] text-slate-400">{{ rule.createdBy === 'Manager' ? 'Proposed by a Manager' : 'Published by Admin' }}</p></article>
+            } @empty { <p class="surface-card p-5 text-sm text-slate-500">No rules or notices have been published.</p> }
+          </section>
+        </section>
+      }
+
+      @if (!isSectionEnabled(section())) {
+        <section class="surface-card p-8 text-center"><h2 class="font-bold">This module is currently unavailable</h2><p class="mt-2 text-sm text-slate-500">The Admin has disabled this module for the workspace.</p></section>
+      }
+      }
+    }
+  </div>
+
+  @if (selectedTenant(); as tenant) {
+    <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="manager-tenant-title">
+      <section class="no-scrollbar max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-7">
+        <div class="flex items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-[.14em] text-indigo-600">Resident eKYC review</p><h2 id="manager-tenant-title" class="mt-1 text-xl font-bold">{{ tenant.name }}</h2><p class="mt-1 text-sm text-slate-500">{{ tenant.email }} · {{ tenant.phone }}</p></div><button class="rounded-lg px-3 py-1 text-xl text-slate-400" aria-label="Close tenant eKYC review" (click)="closeTenantReview()">×</button></div>
+        <div class="mt-5 grid gap-3 sm:grid-cols-2">
+          <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs font-bold uppercase text-slate-400">Stay details</p><p class="mt-2 text-sm font-semibold">{{ tenant.propertyName }} · Room {{ tenant.roomNumber }} · Bed {{ tenant.bedLabel }}</p><p class="mt-1 text-xs text-slate-500">{{ tenant.status }} · Moved in {{ tenant.moveInDate }}</p></div>
+          <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs font-bold uppercase text-slate-400">Verification status</p><p class="mt-2 text-sm font-semibold">{{ tenant.kycStatus }}</p><p class="mt-1 text-xs text-slate-500">Agreement {{ tenant.agreementAccepted ? 'signed' : 'pending' }}</p></div>
+          <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs font-bold uppercase text-slate-400">Emergency contact</p><p class="mt-2 text-sm font-semibold">{{ tenant.emergencyContact }}</p><p class="mt-1 text-xs text-slate-500">{{ tenant.permanentAddress }}</p></div>
+          <div class="rounded-xl bg-slate-50 p-4"><p class="text-xs font-bold uppercase text-slate-400">Current document</p><p class="mt-2 text-sm font-semibold">{{ tenant.kycDocument?.type || 'Not provided' }} · {{ tenant.kycDocument?.number || '—' }}</p><p class="mt-1 truncate text-xs text-slate-500">{{ tenant.kycDocument?.fileName || 'No document file' }}</p></div>
+        </div>
+        <div class="mt-5 border-t border-slate-100 pt-5">
+          <h3 class="font-bold">Update eKYC document</h3><p class="mt-1 text-xs text-slate-500">Files remain mock metadata in this frontend; saving an update sets its status to Pending.</p>
+          <div class="mt-3 grid gap-3 sm:grid-cols-2">
+            <label><span class="field-label">Document type</span><select class="field-control" [ngModel]="reviewKycType()" (ngModelChange)="reviewKycType.set($event)"><option>Aadhaar</option><option>PAN</option><option>Passport</option><option>Driving licence</option><option>College / work ID</option></select></label>
+            <label><span class="field-label">Document number</span><input class="field-control" [ngModel]="reviewKycNumber()" (ngModelChange)="reviewKycNumber.set($event)"></label>
+            <label class="sm:col-span-2"><span class="field-label">Document file</span><input class="field-control" type="file" accept="image/*,.pdf" (change)="handleTenantKycFileChange($event)"><small class="mt-1 block text-xs text-slate-500">{{ reviewKycFileName() || 'Choose a PDF or image' }}</small></label>
+          </div>
+          <div class="mt-3 flex flex-wrap justify-end gap-2"><button type="button" class="min-h-10 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600" (click)="submitTenantKycUpdate()">Save document</button>@if (tenant.kycStatus !== 'Verified') {<button type="button" class="min-h-10 rounded-lg bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700" (click)="reviewTenantKyc('Rejected')">Reject eKYC</button><button type="button" class="min-h-10 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white" (click)="reviewTenantKyc('Verified')">Verify eKYC</button>}</div>
+        </div>
+      </section>
+    </div>
+  }
+
+  @if (spaceDialog(); as dialog) {
+    <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="manager-space-title">
+      <section class="w-full max-w-lg rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6">
+        <div class="flex items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-[.14em] text-indigo-600">{{ dialog === 'bed' && selectedBed()?.status === 'Available' ? 'Approved bed · direct assignment available' : 'Pending Admin Approval' }}</p><h2 id="manager-space-title" class="mt-1 text-xl font-bold">{{ dialog === 'floor' ? 'Request a new floor' : dialog === 'room' ? 'Propose room changes' : dialog === 'bed' ? 'Propose bed update' : dialog === 'new-room' ? 'Request a room & beds' : 'Request a bed' }}</h2><p class="mt-1 text-sm text-slate-500">{{ dialog === 'bed' ? 'Assign an eligible resident to an approved available bed, or submit bed changes for Admin review.' : 'Proposals are locked from resident assignment until approved.' }}</p></div><button class="rounded-lg px-3 py-1 text-xl text-slate-400" aria-label="Close dialog" (click)="closeSpaceDialog()">×</button></div>
+        @if (dialog === 'floor') {
+          <div class="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-600"><p>Request to add <b>Floor {{ (activeProperty()?.floors || 0) + 1 }}</b> to {{ activeProperty()?.name }}.</p><p class="mt-2 text-xs">The floor becomes available after Admin review.</p></div>
+          <div class="mt-5 flex justify-end gap-2"><button class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-500" (click)="closeSpaceDialog()">Cancel</button><button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white" (click)="submitFloorProposal()">Submit request</button></div>
+        }
+        @if (dialog === 'room') {
+          <div class="mt-5 space-y-4">
+            <p class="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Room {{ selectedRoom()?.number }} · Floor {{ selectedRoom()?.floor }}</p>
+            <label><span class="field-label">Floor</span><select class="field-control" [ngModel]="roomFloor()" (ngModelChange)="roomFloor.set(+$event)">@for (floor of floors(); track floor) {<option [value]="floor">Floor {{ floor }}</option>}</select></label>
+            <label><span class="field-label">Sharing type</span><select class="field-control" [ngModel]="roomType()" (ngModelChange)="roomType.set($event)"><option value="Single">Single Sharing</option><option value="Double">Double Sharing</option><option value="Triple">Triple Sharing</option><option value="Dormitory">Custom / Dormitory</option></select></label>
+            <label><span class="field-label">Monthly rent per bed (₹)</span><input class="field-control" type="number" min="1" [ngModel]="roomRent()" (ngModelChange)="roomRent.set($event)"></label>
+            <label><span class="field-label">Bed capacity</span><input class="field-control" type="number" min="1" max="12" [ngModel]="roomCapacityValue()" (ngModelChange)="roomCapacityValue.set($event)"></label>
+            <label><span class="field-label">Rent package label</span><input class="field-control" [ngModel]="roomPackageName()" (ngModelChange)="roomPackageName.set($event)"></label>
+            <label class="flex items-center gap-3 rounded-xl border border-slate-200 p-3"><input type="checkbox" class="h-4 w-4 accent-indigo-600" [ngModel]="roomEbIncluded()" (ngModelChange)="roomEbIncluded.set($event)"><span class="text-sm font-semibold">Electricity included in rent</span></label>
+            <p class="text-xs text-slate-500">Changes are applied only after Admin approval. Existing occupied beds cannot be removed.</p>
+          </div>
+          <div class="mt-5 flex justify-end gap-2"><button class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-500" (click)="closeSpaceDialog()">Cancel</button><button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white" (click)="submitRoomProposal()">Submit changes</button></div>
+        }
+        @if (dialog === 'bed') {
+          <div class="mt-5 space-y-4">
+            <p class="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Room {{ selectedBed()?.roomNumber }} · Bed {{ selectedBed()?.label }}</p>
+            @if (selectedBed()?.status === 'Available') {
+              <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                <p class="text-sm font-bold text-emerald-900">Assign to this approved bed</p>
+                <p class="mt-1 text-xs leading-5 text-emerald-800">This bed has no pending Admin changes. You can assign an active, verified resident now.</p>
+                <label class="mt-3 block"><span class="field-label">Search resident</span><input class="field-control" list="manager-approved-bed-residents" autocomplete="off" [ngModel]="bedTenantSearch()" (ngModelChange)="chooseBedTenant($event)" placeholder="Search name or email"><datalist id="manager-approved-bed-residents">@for (tenant of tenantSearchOptions(); track tenant.id) { <option [value]="tenant.name">{{ tenant.email }} · Room {{ tenant.roomNumber }}</option> }</datalist></label>
+                @if (!tenantSearchOptions().length) { <p class="mt-2 text-xs text-slate-600">{{ bedTenantSearch().trim() ? 'No eligible residents match this search.' : 'No active, verified, unassigned residents are available in this property.' }}</p> }
+                <button type="button" class="mt-3 min-h-10 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50" [disabled]="!bedTenantId()" (click)="assignTenantToActiveBed()">Assign resident</button>
+              </div>
+            }
+            <div class="grid gap-3 sm:grid-cols-2"><label><span class="field-label">Bed label</span><input class="field-control" [ngModel]="bedLabel()" (ngModelChange)="bedLabel.set($event)"></label><label><span class="field-label">Monthly rent (₹)</span><input class="field-control" type="number" min="1" [ngModel]="bedRent()" (ngModelChange)="bedRent.set($event)"></label></div>
+            <label class="flex items-center gap-3 rounded-xl border border-slate-200 p-3"><input type="checkbox" class="h-4 w-4 accent-indigo-600" [ngModel]="bedEbIncluded()" (ngModelChange)="bedEbIncluded.set($event)"><span class="text-sm font-semibold">Electricity included in rent</span></label>
+            <label><span class="field-label">Proposed status</span><select class="field-control" [ngModel]="bedStatus()" (ngModelChange)="bedStatus.set($event)"><option>Available</option><option>Occupied</option><option>Notice</option><option>Maintenance</option><option>Reserved</option></select></label>
+            @if (bedStatus() === 'Occupied') {
+              <label><span class="field-label">Assign verified resident</span><input class="field-control" list="manager-tenant-options" autocomplete="off" [ngModel]="bedTenantSearch()" (ngModelChange)="chooseBedTenant($event)" placeholder="Search by resident name or email"><datalist id="manager-tenant-options">@for (tenant of tenantSearchOptions(); track tenant.id) { <option [value]="tenant.name">{{ tenant.email }} · Room {{ tenant.roomNumber }}</option> }</datalist><small class="mt-1 block text-xs text-slate-500">Only active, eKYC-verified residents in this property can be assigned.</small></label>
+            }
+            <p class="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">Bed label, rent, electricity and status changes are Pending Admin Approval. Direct assignment is available above only for an approved, available bed and an active, verified resident who is not assigned elsewhere.</p>
+          </div>
+          <div class="mt-5 flex justify-end gap-2"><button class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-500" (click)="closeSpaceDialog()">Cancel</button><button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white" (click)="submitBedProposal()">Submit update</button></div>
+        }
+        @if (dialog === 'new-room') {
+          <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            <label><span class="field-label">Floor</span><select class="field-control" [ngModel]="newRoomFloor()" (ngModelChange)="newRoomFloor.set(+$event)">@for (floor of floors(); track floor) {<option [value]="floor">Floor {{ floor }}</option>}</select></label>
+            <label><span class="field-label">Room number</span><input class="field-control" [ngModel]="newRoomNumber()" (ngModelChange)="newRoomNumber.set($event)" placeholder="e.g. 204" required></label>
+            <label><span class="field-label">Sharing type</span><select class="field-control" [ngModel]="newRoomType()" (ngModelChange)="newRoomType.set($event)"><option value="Single">Single Sharing</option><option value="Double">Double Sharing</option><option value="Triple">Triple Sharing</option><option value="Dormitory">Custom / Dormitory</option></select></label>
+            <label><span class="field-label">Bed capacity</span><input class="field-control" type="number" min="1" max="12" [ngModel]="newRoomCapacity()" (ngModelChange)="newRoomCapacity.set(+$event)"></label>
+            <label><span class="field-label">Monthly rent per bed (₹)</span><input class="field-control" type="number" min="1" [ngModel]="newRoomRent()" (ngModelChange)="newRoomRent.set(+$event)"></label>
+            <label class="flex items-center gap-3 rounded-xl border border-slate-200 p-3"><input type="checkbox" class="h-4 w-4 accent-indigo-600" [ngModel]="newRoomEbIncluded()" (ngModelChange)="newRoomEbIncluded.set($event)"><span class="text-sm font-semibold">EB included</span></label>
+            <p class="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800 sm:col-span-2">Room and bed records will not appear as assignable inventory until Admin approves this request.</p>
+          </div>
+          <div class="mt-5 flex justify-end gap-2"><button class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-500" (click)="closeSpaceDialog()">Cancel</button><button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white" (click)="submitNewRoomProposal()">Submit for approval</button></div>
+        }
+        @if (dialog === 'new-bed') {
+          <div class="mt-5 space-y-4">
+            <p class="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Add a bed to Room {{ selectedRoom()?.number }} · Floor {{ selectedRoom()?.floor }}</p>
+            <div class="grid gap-3 sm:grid-cols-2"><label><span class="field-label">Bed label</span><input class="field-control" [ngModel]="newBedLabel()" (ngModelChange)="newBedLabel.set($event)" required></label><label><span class="field-label">Monthly rent (₹)</span><input class="field-control" type="number" min="1" [ngModel]="newBedRent()" (ngModelChange)="newBedRent.set(+$event)" required></label></div>
+            <p class="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">The new bed is Pending Admin Approval and remains unavailable for assignment until approved.</p>
+          </div>
+          <div class="mt-5 flex justify-end gap-2"><button class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-500" (click)="closeSpaceDialog()">Cancel</button><button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white" (click)="submitNewBedProposal()">Submit for approval</button></div>
+        }
+      </section>
+    </div>
+  }
+
+  @if (showTicketModal()) {
+    <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="manager-ticket-title">
+      <form class="w-full max-w-xl space-y-4 rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6" (submit)="$event.preventDefault(); submitMaintenanceTicket()">
+        <div class="flex items-start justify-between"><div><p class="text-xs font-bold uppercase tracking-[.14em] text-indigo-600">Property operations</p><h2 id="manager-ticket-title" class="mt-1 text-xl font-bold">Create maintenance ticket</h2></div><button type="button" class="rounded-lg px-3 py-1 text-xl text-slate-400" aria-label="Close" (click)="showTicketModal.set(false)">×</button></div>
+        <label><span class="field-label">Issue title</span><input class="field-control" [ngModel]="ticketTitle()" (ngModelChange)="ticketTitle.set($event)" name="title" required></label>
+        <div class="grid gap-3 sm:grid-cols-2"><label><span class="field-label">Category</span><select class="field-control" [ngModel]="ticketCategory()" (ngModelChange)="ticketCategory.set($event)" name="category"><option>Plumbing</option><option>Electrical</option><option>Wi-Fi</option><option>Food/Mess</option><option>Carpentry</option></select></label><label><span class="field-label">Priority</span><select class="field-control" [ngModel]="ticketPriority()" (ngModelChange)="ticketPriority.set($event)" name="priority"><option>Low</option><option>Medium</option><option>High</option></select></label></div>
+        <label><span class="field-label">Room or area</span><select class="field-control" [ngModel]="ticketRoomNumber()" (ngModelChange)="ticketRoomNumber.set($event)" name="room" required><option value="">Select a room / area</option>@for (room of scopedRooms(); track room.id) {<option [value]="room.number">Room {{ room.number }}</option>}<option>Common area</option></select></label>
+        <label><span class="field-label">Description</span><textarea class="field-control min-h-24" [ngModel]="ticketDescription()" (ngModelChange)="ticketDescription.set($event)" name="description" placeholder="Add helpful details for the maintenance team"></textarea></label>
+        <div class="flex justify-end gap-2"><button type="button" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-500" (click)="showTicketModal.set(false)">Cancel</button><button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white">Create ticket</button></div>
+      </form>
+    </div>
+  }
+
+  @if (showGateModal()) {
+    <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="manager-gate-title">
+      <form class="w-full max-w-xl space-y-4 rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6" (submit)="$event.preventDefault(); submitGatePass()">
+        <div class="flex items-start justify-between"><div><p class="text-xs font-bold uppercase tracking-[.14em] text-indigo-600">Verified gate pass</p><h2 id="manager-gate-title" class="mt-1 text-xl font-bold">Generate a pass</h2><p class="mt-1 text-sm text-slate-500">Choose a resident and record complete leave/return details.</p></div><button type="button" class="rounded-lg px-3 py-1 text-xl text-slate-400" aria-label="Close" (click)="showGateModal.set(false)">×</button></div>
+        <label><span class="field-label">Resident</span><select class="field-control" [ngModel]="gateTenantId()" (ngModelChange)="gateTenantId.set($event)" name="tenant" required><option value="">Select resident</option>@for (tenant of activeTenants(); track tenant.id) {<option [value]="tenant.id">{{ tenant.name }} · Room {{ tenant.roomNumber }}</option>}</select></label>
+        <div class="grid gap-3 sm:grid-cols-2"><label><span class="field-label">Pass type</span><select class="field-control" [ngModel]="gateType()" (ngModelChange)="gateType.set($event)" name="type"><option>Overnight</option><option>Day pass</option><option>Vacating</option></select></label><label><span class="field-label">Reason</span><input class="field-control" [ngModel]="gateReason()" (ngModelChange)="gateReason.set($event)" name="reason" required></label></div>
+        <div class="grid gap-3 sm:grid-cols-2"><label><span class="field-label">Leave date</span><input class="field-control" type="date" [ngModel]="gateDate()" (ngModelChange)="gateDate.set($event)" name="date" required></label><label><span class="field-label">Leave time</span><input class="field-control" type="time" [ngModel]="gateTime()" (ngModelChange)="gateTime.set($event)" name="time" required></label></div>
+        <div class="grid gap-3 sm:grid-cols-2"><label><span class="field-label">Expected return date</span><input class="field-control" type="date" [ngModel]="gateReturnDate()" (ngModelChange)="gateReturnDate.set($event)" name="returnDate"></label><label><span class="field-label">Expected return time</span><input class="field-control" type="time" [ngModel]="gateReturnTime()" (ngModelChange)="gateReturnTime.set($event)" name="returnTime"></label></div>
+        <label class="flex items-start gap-2 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-600"><input type="checkbox" class="mt-1 rounded border-slate-300 text-indigo-600" [ngModel]="gateCreateVerified()" (ngModelChange)="gateCreateVerified.set($event)" name="verified"> I verified the resident and the leave details before generating this pass.</label>
+        <div class="flex justify-end gap-2"><button type="button" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-500" (click)="showGateModal.set(false)">Cancel</button><button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50" [disabled]="!gateCreateVerified()">Create pass</button></div>
+      </form>
+    </div>
+  }
+
+  @if (selectedPass(); as pass) {
+    <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="manager-pass-title">
+      <section class="w-full max-w-lg rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6">
+        <div class="flex items-start justify-between"><div><p class="text-xs font-bold uppercase tracking-[.14em] text-indigo-600">Gate pass verification</p><h2 id="manager-pass-title" class="mt-1 text-xl font-bold">{{ pass.tenantName }}</h2></div><button class="rounded-lg px-3 py-1 text-xl text-slate-400" aria-label="Close gate pass details" (click)="closePassReview()">×</button></div>
+        <div class="mt-5 space-y-3 rounded-2xl bg-slate-50 p-4 text-sm"><p><span class="text-slate-500">Property:</span> <b>{{ pass.propertyName }}</b></p><p><span class="text-slate-500">Request:</span> <b>{{ pass.type }}</b></p><p><span class="text-slate-500">Leave:</span> <b>{{ pass.requestedDate }} · {{ pass.requestedTime || 'Time not recorded' }}</b></p><p><span class="text-slate-500">Return:</span> <b>{{ pass.returnDate || 'Not specified' }} · {{ pass.returnTime || 'Not specified' }}</b></p><p><span class="text-slate-500">Reason:</span> <b>{{ pass.reason || 'Not provided' }}</b></p>@if (pass.escalated) { <p class="rounded-lg bg-rose-50 p-2 text-xs font-bold text-rose-700">Escalated to Admin · your response will update the shared approval queue.</p> }</div>
+        <label class="mt-4 flex items-start gap-2 rounded-xl border border-slate-200 p-3 text-xs leading-5 text-slate-600"><input type="checkbox" class="mt-1 rounded border-slate-300 text-indigo-600" [ngModel]="passVerified()" (ngModelChange)="passVerified.set($event)"> I verified the tenant identity and request details before taking action.</label>
+        <div class="mt-5 flex justify-end gap-2"><button class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600" (click)="closePassReview()">Cancel</button><button class="rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50" [class.bg-rose-600]="passAction() === 'Declined'" [class.bg-emerald-600]="passAction() !== 'Declined'" [disabled]="!passVerified()" (click)="submitPassReview()">{{ passAction() === 'Declined' ? 'Confirm decline' : 'Confirm approval' }}</button></div>
+      </section>
+    </div>
+  }
+</app-portal-shell>

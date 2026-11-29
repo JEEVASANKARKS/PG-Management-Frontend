@@ -1,25 +1,56 @@
 <div class="space-y-8">
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-    <div><p class="text-sm text-slate-500">Here is what is happening across your PG network.</p><h2 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Good morning, Admin <span aria-hidden="true">👋</span></h2></div>
-    <div class="flex items-center gap-2 text-xs font-medium text-slate-500"><span class="h-2 w-2 rounded-full bg-emerald-500"></span> Last synced just now</div>
-  </div>
+  <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-900 p-6 text-white shadow-xl shadow-indigo-950/15 sm:p-8">
+    <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-indigo-400/20 blur-3xl"></div>
+    <div class="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <div><p class="text-xs font-bold uppercase tracking-[.18em] text-indigo-200">Executive overview</p><h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Your portfolio, at a glance.</h1><p class="mt-2 max-w-2xl text-sm leading-6 text-slate-300">A focused view of occupancy, cash flow, and the decisions that need your attention.</p></div>
+      <div class="flex flex-wrap gap-2"><a routerLink="/admin/finance" class="min-h-11 rounded-xl bg-white px-4 py-2.5 text-center text-sm font-bold text-indigo-950 hover:bg-indigo-50">Open finance</a><a routerLink="/admin/properties" class="min-h-11 rounded-xl border border-white/25 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-white/10">Manage properties</a></div>
+    </div>
+    <div class="relative mt-7 grid gap-3 sm:grid-cols-3">
+      <div class="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur"><p class="text-xs text-indigo-100">Bed occupancy</p><p class="mt-1 text-2xl font-bold">{{ state.occupancyRate() }}%</p></div>
+      <div class="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur"><p class="text-xs text-indigo-100">Collected invoices</p><p class="mt-1 text-2xl font-bold">₹{{ collectedTotal().toLocaleString('en-IN') }}</p></div>
+      <div class="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur"><p class="text-xs text-indigo-100">Pending dues</p><p class="mt-1 text-2xl font-bold">₹{{ pendingTotal().toLocaleString('en-IN') }}</p></div>
+    </div>
+  </section>
 
-  <app-kpi-overview />
+  <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Workspace summary">
+    <a routerLink="/admin/properties" class="surface-card group p-5 transition hover:-translate-y-0.5 hover:shadow-lg"><div class="flex items-center justify-between"><p class="text-xs font-semibold text-slate-500">Properties</p><span class="rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700">→</span></div><p class="mt-3 text-3xl font-bold">{{ state.properties().length }}</p><p class="mt-1 text-xs text-slate-500">Open property registry</p></a>
+    <a routerLink="/admin/tenants" class="surface-card group p-5 transition hover:-translate-y-0.5 hover:shadow-lg"><div class="flex items-center justify-between"><p class="text-xs font-semibold text-slate-500">Active tenants</p><span class="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">→</span></div><p class="mt-3 text-3xl font-bold">{{ state.activeTenants() }}</p><p class="mt-1 text-xs text-slate-500">Review tenant records</p></a>
+    <a routerLink="/admin/spaces" class="surface-card group p-5 transition hover:-translate-y-0.5 hover:shadow-lg"><div class="flex items-center justify-between"><p class="text-xs font-semibold text-slate-500">Bed occupancy</p><span class="rounded-lg bg-violet-50 px-2.5 py-1 text-xs font-bold text-violet-700">→</span></div><p class="mt-3 text-3xl font-bold">{{ state.occupancyRate() }}%</p><p class="mt-1 text-xs text-slate-500">{{ state.availableBeds() }} available · {{ state.totalBeds() }} total</p></a>
+    <a routerLink="/admin/finance" class="surface-card group p-5 transition hover:-translate-y-0.5 hover:shadow-lg"><div class="flex items-center justify-between"><p class="text-xs font-semibold text-slate-500">Outstanding dues</p><span class="rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700">→</span></div><p class="mt-3 text-3xl font-bold">₹{{ state.pendingRentDues().toLocaleString('en-IN') }}</p><p class="mt-1 text-xs text-slate-500">{{ unpaidBillCount() }} unpaid invoices</p></a>
+  </section>
 
-  <div class="grid gap-8 xl:grid-cols-[1.1fr_0.9fr]">
-    <section class="surface-card overflow-hidden" aria-labelledby="occupancy-heading">
-      <div class="border-b border-slate-200 p-5 sm:px-6"><div class="flex items-center justify-between"><div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand-600">Network occupancy</p><h2 id="occupancy-heading" class="mt-1 text-lg font-bold text-slate-900">Occupied vs available beds</h2><p class="mt-1 text-sm text-slate-500">A branch-wide visualizer for the current bed inventory.</p></div><span class="text-2xl font-bold text-brand-600">{{ state.occupancyRate() }}%</span></div></div>
-      <div class="p-5 sm:p-6"><div class="flex h-5 overflow-hidden rounded-full bg-slate-100"><div class="bg-brand-500 transition-all" [style.width.%]="state.totalBeds() ? (state.occupiedBeds() / state.totalBeds()) * 100 : 0"></div><div class="bg-emerald-400 transition-all" [style.width.%]="state.totalBeds() ? (state.availableBeds() / state.totalBeds()) * 100 : 0"></div><div class="bg-amber-400 transition-all" [style.width.%]="state.totalBeds() ? (state.maintenanceBeds() / state.totalBeds()) * 100 : 0"></div><div class="bg-violet-400 transition-all" [style.width.%]="state.totalBeds() ? (state.reservedBeds() / state.totalBeds()) * 100 : 0"></div></div><div class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4"><div><span class="flex items-center gap-2 text-xs text-slate-500"><i class="h-2.5 w-2.5 rounded-full bg-brand-500"></i>Occupied</span><strong class="mt-1 block text-xl text-slate-900">{{ state.occupiedBeds() }}</strong></div><div><span class="flex items-center gap-2 text-xs text-slate-500"><i class="h-2.5 w-2.5 rounded-full bg-emerald-400"></i>Available</span><strong class="mt-1 block text-xl text-slate-900">{{ state.availableBeds() }}</strong></div><div><span class="flex items-center gap-2 text-xs text-slate-500"><i class="h-2.5 w-2.5 rounded-full bg-amber-400"></i>Maintenance</span><strong class="mt-1 block text-xl text-slate-900">{{ state.maintenanceBeds() }}</strong></div><div><span class="flex items-center gap-2 text-xs text-slate-500"><i class="h-2.5 w-2.5 rounded-full bg-violet-400"></i>Reserved</span><strong class="mt-1 block text-xl text-slate-900">{{ state.reservedBeds() }}</strong></div></div></div>
-    </section>
-    <section class="surface-card overflow-hidden" aria-labelledby="activity-heading"><div class="flex items-center justify-between border-b border-slate-200 p-5 sm:px-6"><div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand-600">Audit trail</p><h2 id="activity-heading" class="mt-1 text-lg font-bold text-slate-900">Recent activity</h2></div><button class="text-xs font-bold text-brand-600 hover:text-brand-700">View all</button></div><div class="divide-y divide-slate-100">@for (activity of state.activities(); track activity.id) {<div class="flex gap-3 p-4 sm:px-6"><span class="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg" [class.bg-emerald-50]="activity.type === 'Payment'" [class.text-emerald-600]="activity.type === 'Payment'" [class.bg-brand-50]="activity.type === 'Check-in'" [class.text-brand-600]="activity.type === 'Check-in'" [class.bg-amber-50]="activity.type === 'Notice'" [class.text-amber-600]="activity.type === 'Notice'" [class.bg-rose-50]="activity.type === 'Complaint'" [class.text-rose-600]="activity.type === 'Complaint'">{{ activity.type === 'Payment' ? '₹' : activity.type === 'Check-in' ? '↗' : activity.type === 'Notice' ? '!' : '⚒' }}</span><div class="min-w-0"><p class="text-sm font-semibold text-slate-800">{{ activity.title }}</p><p class="mt-0.5 text-xs text-slate-500">{{ activity.description }}</p><p class="mt-1 text-[11px] text-slate-400">{{ activity.time }}</p></div></div>}</div></section>
-  </div>
+  <section class="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
+    <div class="surface-card p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-4"><div><p class="text-xs font-bold uppercase tracking-[0.15em] text-brand-600">Space at a glance</p><h2 class="mt-1 text-lg font-bold">Bed availability</h2></div><a routerLink="/admin/spaces" class="text-xs font-bold text-brand-700">Explore floor plan →</a></div>
+      <div class="mt-5 h-3 overflow-hidden rounded-full bg-slate-100"><div class="flex h-full"><div class="bg-brand-500" [style.width.%]="state.totalBeds() ? state.occupiedBeds() / state.totalBeds() * 100 : 0"></div><div class="bg-emerald-400" [style.width.%]="state.totalBeds() ? state.availableBeds() / state.totalBeds() * 100 : 0"></div><div class="bg-amber-400" [style.width.%]="state.totalBeds() ? state.maintenanceBeds() / state.totalBeds() * 100 : 0"></div></div></div>
+      <div class="mt-4 grid grid-cols-3 gap-3 text-xs"><div><span class="text-slate-500">Occupied</span><b class="mt-1 block text-base">{{ state.occupiedBeds() }}</b></div><div><span class="text-slate-500">Available</span><b class="mt-1 block text-base">{{ state.availableBeds() }}</b></div><div><span class="text-slate-500">Maintenance</span><b class="mt-1 block text-base">{{ state.maintenanceBeds() }}</b></div></div>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <a routerLink="/admin/tenants" class="surface-card flex items-center justify-between gap-4 p-5 transition hover:shadow-md"><div><p class="text-xs font-semibold text-slate-500">eKYC approvals</p><p class="mt-2 text-2xl font-bold">{{ pendingKycCount() }}</p><p class="mt-1 text-xs text-slate-500">Tenants awaiting review</p></div><span class="text-xl text-amber-600">→</span></a>
+      <a routerLink="/admin/maintenance" class="surface-card flex items-center justify-between gap-4 p-5 transition hover:shadow-md"><div><p class="text-xs font-semibold text-slate-500">Open maintenance</p><p class="mt-2 text-2xl font-bold">{{ state.pendingMaintenanceTickets() }}</p><p class="mt-1 text-xs text-slate-500">Tickets needing follow-up</p></div><span class="text-xl text-brand-600">→</span></a>
+      <a routerLink="/admin/settings" class="surface-card flex items-center justify-between gap-4 p-5 transition hover:shadow-md"><div><p class="text-xs font-semibold text-slate-500">Rule proposals</p><p class="mt-2 text-2xl font-bold">{{ state.pendingRules().length }}</p><p class="mt-1 text-xs text-slate-500">Awaiting Admin approval</p></div><span class="text-xl text-brand-600">→</span></a>
+      @if (state.features().enableGatePass) {<a routerLink="/admin/settings" class="surface-card flex items-center justify-between gap-4 p-5 transition hover:shadow-md"><div><p class="text-xs font-semibold text-slate-500">Escalated passes</p><p class="mt-2 text-2xl font-bold">{{ state.escalatedPasses().length }}</p><p class="mt-1 text-xs text-slate-500">Need your decision</p></div><span class="text-xl text-rose-600">→</span></a>}
+    </div>
+  </section>
 
-  <app-property-table />
+  <section class="surface-card p-5 sm:p-6">
+    <div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-[.15em] text-brand-600">Cash flow</p><h2 class="mt-1 text-lg font-bold">Monthly billing pulse</h2><p class="mt-1 text-sm text-slate-500">Paid and pending invoice values from the shared billing ledger.</p></div><a routerLink="/admin/finance" class="text-xs font-bold text-brand-700">Explore invoices →</a></div>
+    @if (financialSeries().length) {
+      <div class="mt-6 grid h-48 grid-cols-3 items-end gap-3 border-b border-slate-200 pb-2 sm:grid-cols-6 sm:gap-5">
+        @for (month of financialSeries(); track month.key) {
+          <div class="flex h-full flex-col items-center justify-end gap-2">
+            <span class="text-[10px] font-semibold text-slate-500">₹{{ (month.total / 1000).toFixed(0) }}k</span>
+            <div class="flex w-full max-w-14 flex-col justify-end overflow-hidden rounded-t-lg bg-amber-100" [style.height.%]="month.total / maxMonthlyBilling() * 100" [attr.aria-label]="month.month + ': ₹' + month.total + ' total billed'">
+              <span class="w-full bg-brand-500" [style.height.%]="month.total ? month.paid / month.total * 100 : 0"></span>
+              <span class="w-full bg-amber-400" [style.height.%]="month.total ? month.pending / month.total * 100 : 0"></span>
+            </div>
+            <span class="text-[10px] font-semibold text-slate-500">{{ month.month }}</span>
+          </div>
+        }
+      </div>
+      <div class="mt-4 flex flex-wrap gap-4 text-xs text-slate-500"><span class="inline-flex items-center gap-2"><i class="h-2.5 w-2.5 rounded-full bg-brand-500"></i>Paid</span><span class="inline-flex items-center gap-2"><i class="h-2.5 w-2.5 rounded-full bg-amber-400"></i>Pending / overdue</span></div>
+    } @else { <p class="mt-5 rounded-xl bg-slate-50 p-5 text-sm text-slate-500">Billing activity will appear here after invoices are created.</p> }
+  </section>
 
-  <div class="grid gap-8 xl:grid-cols-[1.35fr_1fr]">
-    <app-room-grid />
-    <app-bed-occupancy-grid />
-  </div>
-
-  <app-financial-ledger />
+  <section class="surface-card overflow-hidden"><div class="flex items-center justify-between border-b border-slate-200 p-5 sm:px-6"><div><p class="text-xs font-bold uppercase tracking-[0.15em] text-brand-600">Activity</p><h2 class="mt-1 text-lg font-bold">Recent updates</h2></div><a routerLink="/admin/tenants" class="text-xs font-bold text-brand-700">Open workspace →</a></div><div class="divide-y divide-slate-100">@for (activity of state.activities().slice(0, 4); track activity.id) {<div class="flex items-start gap-3 p-4 sm:px-6"><span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" [class.bg-emerald-500]="activity.type === 'Payment'" [class.bg-brand-500]="activity.type === 'Check-in'" [class.bg-amber-500]="activity.type === 'Notice'" [class.bg-rose-500]="activity.type === 'Complaint'"></span><div><p class="text-sm font-semibold text-slate-800">{{ activity.title }}</p><p class="mt-1 text-xs text-slate-500">{{ activity.description }} · {{ activity.time }}</p></div></div>} @empty {<p class="p-6 text-sm text-slate-500">No recent updates.</p>}</div></section>
 </div>
