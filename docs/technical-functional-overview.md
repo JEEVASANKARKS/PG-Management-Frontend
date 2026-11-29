@@ -1,6 +1,6 @@
 # PG Management Frontend: Technical and Functional Overview
 
-**Reviewed:** 2026-11-29  
+**Reviewed:** 2026-11-29
 **Scope:** Current repository implementation. This document describes the working frontend and mock state, not a proposed backend.
 
 ## Executive summary
@@ -220,6 +220,15 @@ Managers use the same property-scoped directory with search and an eKYC review m
 5. Notification controls mark sample notifications read, individually or all at once.
 
 **Outcome:** Theme choice persists in the browser. Mock business state and notifications do not persist across reloads.
+
+### 3.8 Invoice download and setup controls
+
+1. Tenant opens an invoice modal and selects the download action.
+2. The frontend generates an HTML invoice for the selected month and tenant, including rent, EB, GST, due date, status and payment reference.
+3. Admin registration can complete the setup wizard or skip it. Setup updates the in-memory workspace name, description and selected image filenames.
+4. The development role-preview control is available only outside production builds and changes only the mock browser session.
+
+**Outcome:** Downloaded invoices and setup selections are current mock/generated UI artifacts. They are not uploaded files or production records.
 
 ## 4. Audit and implementation gaps
 

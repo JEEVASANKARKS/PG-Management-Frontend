@@ -8,14 +8,14 @@ See [the technical and functional overview](./docs/technical-functional-overview
 
 - Separate Admin, Manager, and Tenant workspaces with role-based route guards.
 - Mock login and optional Admin PG setup; Manager accounts can switch between Manager and Tenant portals, while Tenant accounts cannot access Manager routes.
-- Responsive shared portal shell with desktop navigation, mobile bottom navigation, notification actions, editable workspace date/time, and a persisted light/dark theme.
+- Responsive shared portal shell with desktop navigation, mobile bottom navigation, notification actions, live system date/time, and a persisted light/dark theme.
 - Admin property, floor/room/bed, tenant/eKYC, finance, maintenance, mess, visitors, inventory, and staff workflows.
 - Manager property overview, floor plan, tenant/eKYC view, maintenance updates, read-only menu, gate-pass approvals, and rule proposals.
-- Tenant home summary, monthly invoices with separate rent/electricity totals, eKYC upload selection, maintenance requests, meal preferences, leave requests, and read-only rules.
+- Tenant home summary, monthly invoices with separate rent/electricity totals, eKYC file selection, maintenance requests, mess-menu viewing, gate-pass requests, and read-only rules/notices.
 - Admin module controls, rule-proposal approvals, and escalated gate-pass oversight.
 - Central mock workflow data and shared contracts in `src/app/core/`; role-specific screens stay inside `src/app/features/<role>/`.
 
-The login is a frontend mock and does not authenticate credentials against a server. Workflow mock state is in-memory and resets on a full page reload. Theme and workspace date/time preferences are stored locally in the browser. Files selected in the UI are not uploaded.
+The login is a frontend mock and does not authenticate credentials against a server. Workflow mock state is in-memory and resets on a full page reload. Theme preference is stored locally in the browser; date/time is read from the system clock. Files selected in the UI are not uploaded.
 
 ## Architecture
 
