@@ -85,7 +85,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 | Date | Session | Summary (max 2 lines) | Commit | Notes |
 |---|---|---|---|---|
-| 2026-12-12 | S0.1 | Angular/Tailwind/CDK scaffold, strict tooling, aliases, environments, folder skeleton, local ui-icon fallback | pending | Root app and placeholder smoke-tested |
+| 2026-12-12 | S0.1 | Angular/Tailwind/CDK scaffold, strict tooling, aliases, environments, folder skeleton, local ui-icon fallback | 7a862ec | Root app and placeholder smoke-tested |
 
 ## Decisions made during sessions
 
