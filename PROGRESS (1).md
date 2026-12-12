@@ -1,0 +1,100 @@
+# PG Management — Progress Tracker
+
+Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
+Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
+
+**NEXT:** S0.1
+**Last updated:** —
+**Rebuild branch:** — (set by the cleanup step)
+**Legacy branch (old code, never read):** —
+
+## Pre-flight
+
+- [ ] P-0 — Cleanup done (`docs/CLEANUP_PROMPT.md`) — date: —
+
+## Session checklist
+
+### Phase 0 — Scaffold
+- [ ] S0.1 — Scaffold Angular app, Tailwind, CDK, tooling, folder skeleton
+
+### Phase 1 — Foundation
+- [ ] S1.1 — Domain models, status unions, utils (money, dates, ids)
+- [ ] S1.2 — Mock backend core (db, persistence, interceptor, envelope)
+- [ ] S1.3 — Seed data generator and invariants
+- [ ] S1.4 — Auth, session, guards, route skeleton
+- [ ] S1.5 — Permissions, feature access, property context, error handling
+
+### Phase 2 — Design system and shell
+- [ ] S2.1 — Design tokens, light/dark theme, typography
+- [ ] S2.2 — UI primitives (button, badge, card, avatar, stat card, skeleton)
+- [ ] S2.3 — Form controls
+- [ ] S2.4 — Overlays and feedback (dialog, drawer, menu, toast)
+- [ ] S2.5 — Data display (table, pagination, filter bar, tabs, stepper, timeline)
+- [ ] S2.6 — Charts (SVG)
+- [ ] S2.7 — Responsive app shell
+- [ ] S2.8 — Page templates A (dashboard, list, detail)
+- [ ] S2.9 — Page templates B (form/wizard, occupancy, settings, states, auth) and login page
+
+### Phase 3 — Properties, features, packages
+- [ ] S3.1 — Properties list and create/edit
+- [ ] S3.2 — Property detail, feature toggles, manager assignment
+- [ ] S3.3 — Packages
+- [ ] S3.4 — Workspace settings and profile
+
+### Phase 4 — Spaces and approvals
+- [ ] S4.1 — Spaces data layer and occupancy map
+- [ ] S4.2 — Add/edit spaces (Admin direct, Manager request)
+- [ ] S4.3 — Approvals inbox and my requests
+
+### Phase 5 — Tenants and allocation
+- [ ] S5.1 — Tenant list and detail
+- [ ] S5.2 — Onboarding wizard and KYC review
+- [ ] S5.3 — Allocation lifecycle (assign, move, check-out)
+
+### Phase 6 — Billing
+- [ ] S6.1 — Billing engine (pure logic and tests)
+- [ ] S6.2 — Billing screens (Admin/Manager)
+- [ ] S6.3 — Tenant bills and invoice
+
+### Phase 7 — Complaints and notifications
+- [ ] S7.1 — Complaints
+- [ ] S7.2 — Notifications
+
+### Phase 8 — Dashboards
+- [ ] S8.1 — Admin dashboard
+- [ ] S8.2 — Manager and Tenant dashboards
+
+### Phase 9 — Extended modules (feature-flagged)
+- [ ] S9.1 — Mess
+- [ ] S9.2 — Visitors and gate pass
+- [ ] S9.3 — Announcements
+- [ ] S9.4 — Expenses
+- [ ] S9.5 — Reports and audit
+
+### Phase 10 — Hardening
+- [ ] S10.1 — Responsive and visual polish sweep
+- [ ] S10.2 — Accessibility pass
+- [ ] S10.3 — Tests and e2e smoke
+- [ ] S10.4 — Performance and state audit
+
+### Phase 11 — Handoff (the 110%)
+- [ ] S11.1 — API contract and data-model docs
+- [ ] S11.2 — README, architecture doc, demo script, release checklist
+
+## Session log
+
+| Date | Session | Summary (max 2 lines) | Commit | Notes |
+|---|---|---|---|---|
+| | | | | |
+
+## Decisions made during sessions
+
+(Agents: log small choices here as `S-id: decision — reason`. If a choice changes the plan, also append `D-xx (proposed)` to PLAN §12.)
+
+## Open questions
+
+- (none yet)
+
+## Known issues / follow-ups
+
+- (none yet)
