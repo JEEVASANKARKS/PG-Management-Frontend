@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S1.1
+**NEXT:** S1.2
 **Last updated:** 2026-12-12
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -18,7 +18,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S0.1 — Scaffold Angular app, Tailwind, CDK, tooling, folder skeleton — completed: 2026-12-12
 
 ### Phase 1 — Foundation
-- [ ] S1.1 — Domain models, status unions, utils (money, dates, ids)
+- [x] S1.1 — Domain models, status unions, utils (money, dates, ids) — completed: 2026-12-12
 - [ ] S1.2 — Mock backend core (db, persistence, interceptor, envelope)
 - [ ] S1.3 — Seed data generator and invariants
 - [ ] S1.4 — Auth, session, guards, route skeleton
@@ -86,6 +86,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | Date | Session | Summary (max 2 lines) | Commit | Notes |
 |---|---|---|---|---|
 | 2026-12-12 | S0.1 | Angular/Tailwind/CDK scaffold, strict tooling, aliases, environments, folder skeleton, local ui-icon fallback | 7a862ec | Root app and placeholder smoke-tested |
+| 2026-12-12 | S1.1 | Domain models, status unions, and tested money/date/id/list utilities | pending | Core model aliases and utility tests |
 
 ## Decisions made during sessions
 
@@ -95,4 +96,6 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 - (none yet)
 
-## Known issues / follow-ups`r`n`r`n- (none yet)
+## Known issues / follow-ups
+
+- (none yet)
