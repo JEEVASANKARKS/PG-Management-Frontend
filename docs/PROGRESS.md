@@ -15,7 +15,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ## Session checklist
 
 ### Phase 0 — Scaffold
-- [ ] S0.1 — Scaffold Angular app, Tailwind, CDK, tooling, folder skeleton
+- [!] S0.1 — Scaffold Angular app, Tailwind, CDK, tooling, folder skeleton — blocked: Angular CLI 22.3.1 requires Node >=22.22.3; environment has Node 22.18.0
 
 ### Phase 1 — Foundation
 - [ ] S1.1 — Domain models, status unions, utils (money, dates, ids)
@@ -97,4 +97,4 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ## Known issues / follow-ups
 
-- (none yet)
+- S0.1 blocked until Node.js is upgraded to >=22.22.3 for Angular CLI 22.3.1.
