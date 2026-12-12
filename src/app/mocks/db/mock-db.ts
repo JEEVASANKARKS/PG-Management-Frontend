@@ -13,6 +13,7 @@ import {
   Floor,
   GatePass,
   Notification,
+  MenuDay,
   Package,
   Payment,
   Property,
@@ -22,6 +23,7 @@ import {
   Visitor,
   Workspace,
 } from '@core/models';
+import { seedIfEmpty } from '../seed';
 
 export const MOCK_DB_KEY = 'pgm.v2.db';
 export const MOCK_DB_SCHEMA_VERSION = 1;
@@ -39,6 +41,7 @@ export interface DbCollections {
   floors: Floor[];
   gatePasses: GatePass[];
   notifications: Notification[];
+  menus: MenuDay[];
   packages: Package[];
   payments: Payment[];
   properties: Property[];
@@ -76,6 +79,7 @@ function createEmptyCollections(): DbCollections {
     floors: [],
     gatePasses: [],
     notifications: [],
+    menus: [],
     packages: [],
     payments: [],
     properties: [],
@@ -128,6 +132,15 @@ export class MockDb {
   resetDb(): void {
     this.collections = createEmptyCollections();
     this.persist();
+  }
+
+  seedIfEmpty(): void {
+    seedIfEmpty(this);
+  }
+
+  resetAndReseed(): void {
+    this.resetDb();
+    this.seedIfEmpty();
   }
 
   private load(): void {

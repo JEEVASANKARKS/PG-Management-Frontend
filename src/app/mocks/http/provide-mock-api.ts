@@ -1,14 +1,23 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 
-import { MockDb } from '@mocks/db';
+import { MOCK_STORAGE, MockDb, StorageLike } from '@mocks/db';
+import { seedIfEmpty } from '@mocks/seed';
 import { MockRouteRegistry } from './route-registry';
 import { registerCoreHandlers } from './core-handlers';
 import { mockApiInterceptor } from './mock-api.interceptor';
 
 export function provideMockApi(): EnvironmentProviders {
   const providers = makeEnvironmentProviders([
-    MockDb,
+    {
+      provide: MockDb,
+      useFactory: (storage: StorageLike) => {
+        const db = new MockDb(storage);
+        seedIfEmpty(db);
+        return db;
+      },
+      deps: [MOCK_STORAGE],
+    },
     {
       provide: MockRouteRegistry,
       useFactory: () => {
