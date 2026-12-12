@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S1.3
+**NEXT:** S1.4
 **Last updated:** 2026-12-12
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -20,7 +20,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 1 — Foundation
 - [x] S1.1 — Domain models, status unions, utils (money, dates, ids) — completed: 2026-12-12
 - [x] S1.2 — Mock backend core (db, persistence, interceptor, envelope) — completed: 2026-12-12
-- [ ] S1.3 — Seed data generator and invariants
+- [x] S1.3 â€” Seed data generator and invariants â€” completed: 2026-12-12
 - [ ] S1.4 — Auth, session, guards, route skeleton
 - [ ] S1.5 — Permissions, feature access, property context, error handling
 
@@ -88,10 +88,13 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-12 | S0.1 | Angular/Tailwind/CDK scaffold, strict tooling, aliases, environments, folder skeleton, local ui-icon fallback | 7a862ec | Root app and placeholder smoke-tested |
 | 2026-12-12 | S1.1 | Domain models, status unions, and tested money/date/id/list utilities | 052e117 | Core model aliases and utility tests |
 | 2026-12-12 | S1.2 | Typed mock DB, persistence/reset, route registry, interceptor, auth/settings handlers, envelopes and list helper | c97af7d | 16 tests cover the mock seam |
+| 2026-12-12 | S1.3 | Deterministic full demo seed, startup seeding, reset/reseed, and relational/financial invariants | c9da677 | 19 tests pass; first app load seeds the mock DB |
 
 ## Decisions made during sessions
 
 (Agents: log small choices here as `S-id: decision — reason`. If a choice changes the plan, also append `D-xx (proposed)` to PLAN §12.)
+
+- S1.3: First-load seeding is wired at the mock API provider so low-level MockDb tests and callers retain an explicit empty/reset contract.
 
 ## Open questions
 
