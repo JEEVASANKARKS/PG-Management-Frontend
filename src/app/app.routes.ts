@@ -1,22 +1,50 @@
-import { Routes } from '@angular/router';
+import { CanActivateFn, Routes } from '@angular/router';
 
 import { authGuard, guestGuard, roleGuard, roleHomeGuard } from '@core/auth';
+import { featureGuard } from '@core/features';
+import { PermissionKey, permissionGuard } from '@core/permissions';
 import { environment } from '@env/environment';
 
 const placeholder = () => import('./shared/pages/route-placeholder.component').then((module) => module.RoutePlaceholderComponent);
-const page = (title: string, session = 'S1.4') => ({ loadComponent: placeholder, data: { title, session } });
+const page = (title: string, session = 'S1.4', data: Record<string, unknown> = {}, guards: CanActivateFn[] = []) => ({ loadComponent: placeholder, canActivate: guards, data: { title, session, ...data } });
+const protectedPage = (title: string, permission: PermissionKey, session = 'S1.4') => page(title, session, { permission }, [permissionGuard]);
+const featurePage = (title: string, feature: string, permission?: PermissionKey) => page(title, 'S1.4', { feature, ...(permission ? { permission } : {}) }, [featureGuard, ...(permission ? [permissionGuard] : [])]);
 
 const adminChildren: Routes = [
   { path: 'dashboard', ...page('Admin dashboard', 'S8.1') },
-  { path: 'properties', ...page('Properties', 'S3.1') },
+  { path: 'properties', ...protectedPage('Properties', 'property.view', 'S3.1') },
   { path: 'properties/:propertyId', children: ['overview', 'spaces', 'packages', 'features', 'team'].map((path) => ({ path, ...page(path[0].toUpperCase() + path.slice(1), 'S3.2') })) },
-  ...['spaces', 'tenants', 'billing', 'complaints', 'approvals', 'notifications', 'settings', 'profile', 'mess', 'visitors', 'announcements', 'expenses', 'reports', 'audit'].map((path) => ({ path, ...page(path[0].toUpperCase() + path.slice(1)) })),
+  { path: 'spaces', ...protectedPage('Spaces', 'space.view') },
+  { path: 'tenants', ...protectedPage('Tenants', 'tenant.view') },
+  { path: 'billing', ...protectedPage('Billing', 'billing.view') },
+  { path: 'complaints', ...protectedPage('Complaints', 'complaint.view') },
+  { path: 'approvals', ...protectedPage('Approvals', 'approval.view') },
+  { path: 'notifications', ...protectedPage('Notifications', 'notification.view') },
+  { path: 'settings', ...protectedPage('Settings', 'settings.manage') },
+  { path: 'profile', ...page('Profile') },
+  { path: 'mess', ...featurePage('Mess', 'mess', 'mess.view') },
+  { path: 'visitors', ...featurePage('Visitors', 'visitors', 'visitor.manage') },
+  { path: 'announcements', ...featurePage('Announcements', 'announcements', 'announcement.view') },
+  { path: 'expenses', ...featurePage('Expenses', 'expenses', 'expense.manage') },
+  { path: 'reports', ...featurePage('Reports', 'reports', 'report.view') },
+  { path: 'audit', ...featurePage('Audit', 'audit', 'audit.view') },
   { path: 'tenants/:tenantId', ...page('Tenant detail', 'S5.1') },
   { path: 'complaints/:id', ...page('Complaint detail', 'S7.1') },
 ];
 
 const managerChildren: Routes = [
-  ...['dashboard', 'properties', 'spaces', 'requests', 'tenants', 'billing', 'complaints', 'notifications', 'profile', 'mess', 'visitors', 'announcements'].map((path) => ({ path, ...page(path[0].toUpperCase() + path.slice(1), path === 'dashboard' ? 'S8.2' : undefined) })),
+  { path: 'dashboard', ...page('Dashboard', 'S8.2') },
+  { path: 'properties', ...protectedPage('Properties', 'property.view', 'S3.1') },
+  { path: 'spaces', ...protectedPage('Spaces', 'space.view') },
+  { path: 'requests', ...protectedPage('Requests', 'approval.view') },
+  { path: 'tenants', ...protectedPage('Tenants', 'tenant.view') },
+  { path: 'billing', ...protectedPage('Billing', 'billing.view') },
+  { path: 'complaints', ...protectedPage('Complaints', 'complaint.view') },
+  { path: 'notifications', ...protectedPage('Notifications', 'notification.view') },
+  { path: 'profile', ...page('Profile') },
+  { path: 'mess', ...featurePage('Mess', 'mess', 'mess.view') },
+  { path: 'visitors', ...featurePage('Visitors', 'visitors', 'visitor.manage') },
+  { path: 'announcements', ...featurePage('Announcements', 'announcements', 'announcement.view') },
   { path: 'properties/:propertyId', ...page('Property detail', 'S3.2') },
   { path: 'tenants/:tenantId', ...page('Tenant detail', 'S5.1') },
   { path: 'complaints/:id', ...page('Complaint detail', 'S7.1') },
@@ -24,20 +52,26 @@ const managerChildren: Routes = [
 
 const tenantChildren: Routes = [
   { path: 'home', ...page('Tenant home', 'S8.2') },
-  ...['bills', 'complaints', 'notifications', 'profile', 'mess', 'gate-pass', 'announcements'].map((path) => ({ path, ...page(path[0].toUpperCase() + path.slice(1)) })),
+  { path: 'bills', ...protectedPage('Bills', 'billing.view') },
+  { path: 'complaints', ...protectedPage('Complaints', 'complaint.view') },
+  { path: 'notifications', ...protectedPage('Notifications', 'notification.view') },
+  { path: 'profile', ...page('Profile') },
+  { path: 'mess', ...featurePage('Mess', 'mess', 'mess.view') },
+  { path: 'gate-pass', ...featurePage('Gate pass', 'visitors', 'gatepass.request') },
+  { path: 'announcements', ...featurePage('Announcements', 'announcements', 'announcement.view') },
   { path: 'bills/:billId', ...page('Bill detail', 'S6.3') },
   { path: 'complaints/new', ...page('New complaint', 'S7.1') },
   { path: 'complaints/:id', ...page('Complaint detail', 'S7.1') },
 ];
 
 export const routes: Routes = [
-  { path: 'login', canActivate: [guestGuard], ...page('Sign in') },
+  { path: 'login', ...page('Sign in'), canActivate: [guestGuard] },
   { path: '403', ...page('Access denied') },
   { path: '404', ...page('Page not found') },
   { path: 'admin', canActivate: [authGuard, roleGuard], data: { role: 'admin', title: 'Admin' }, children: adminChildren },
   { path: 'manager', canActivate: [authGuard, roleGuard], data: { role: 'manager', title: 'Manager' }, children: managerChildren },
   { path: 'tenant', canActivate: [authGuard, roleGuard], data: { role: 'tenant', title: 'Tenant' }, children: tenantChildren },
   ...(environment.production ? [] : [{ path: 'dev/kit', ...page('UI kit', 'S2.2') }]),
-  { path: '', canActivate: [roleHomeGuard], ...page('Redirecting') },
+  { path: '', ...page('Redirecting'), canActivate: [roleHomeGuard] },
   { path: '**', redirectTo: '/404' },
 ];

@@ -110,7 +110,11 @@ export function createSeedData(seedDate = new Date()): DbCollections {
 }
 
 export function seedIfEmpty(target: SeedTarget, seedDate = new Date()): boolean {
-  if (target.get('workspaces').length > 0) return false;
+  const hasScenario = target.get('workspaces').length > 0
+    && target.get('properties').some((property) => property.id === 'prop_sunrise')
+    && target.get('tenants').some((tenant) => tenant.id === 'ten_001')
+    && target.get('users').some((user) => user.id === 'usr_tenant_1');
+  if (hasScenario) return false;
   const data = createSeedData(seedDate);
   target.batchApply((collections) => Object.assign(collections, data));
   return true;

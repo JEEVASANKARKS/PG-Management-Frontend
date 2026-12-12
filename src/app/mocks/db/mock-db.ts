@@ -26,7 +26,7 @@ import {
 import { seedIfEmpty } from '../seed';
 
 export const MOCK_DB_KEY = 'pgm.v2.db';
-export const MOCK_DB_SCHEMA_VERSION = 1;
+export const MOCK_DB_SCHEMA_VERSION = 2;
 
 export interface DbCollections {
   allocations: Allocation[];
