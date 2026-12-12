@@ -71,7 +71,11 @@ export const routes: Routes = [
   { path: 'admin', canActivate: [authGuard, roleGuard], data: { role: 'admin', title: 'Admin' }, children: adminChildren },
   { path: 'manager', canActivate: [authGuard, roleGuard], data: { role: 'manager', title: 'Manager' }, children: managerChildren },
   { path: 'tenant', canActivate: [authGuard, roleGuard], data: { role: 'tenant', title: 'Tenant' }, children: tenantChildren },
-  ...(environment.production ? [] : [{ path: 'dev/kit', ...page('UI kit', 'S2.2') }]),
+  ...(environment.production ? [] : [{
+    path: 'dev/kit',
+    loadComponent: () => import('./shared/pages/kit-page.component').then((module) => module.KitPageComponent),
+    data: { title: 'UI kit', session: 'S2.1' },
+  }]),
   { path: '', ...page('Redirecting'), canActivate: [roleHomeGuard] },
   { path: '**', redirectTo: '/404' },
 ];

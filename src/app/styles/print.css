@@ -1,6 +1,6 @@
 @media print {
-  :root {
-    --color-page: #ffffff;
-    --color-ink: #000000;
-  }
+  *, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }
+  html, body { background: #fff !important; color: #000 !important; }
+  a { color: #000 !important; text-decoration: underline; }
+  [data-no-print], nav, button { display: none !important; }
 }

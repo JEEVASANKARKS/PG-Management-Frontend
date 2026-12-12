@@ -1,0 +1,24 @@
+:host { display: block; min-height: 100dvh; }
+.kit-page { max-width: var(--content-max); margin: 0 auto; padding: 2rem; }
+.kit-header { display: flex; justify-content: space-between; gap: 2rem; align-items: end; margin-bottom: 3rem; }
+.kit-eyebrow { color: var(--color-brand-text); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.kit-intro { max-width: 38rem; color: var(--color-text-muted); }
+.theme-picker { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: .5rem; background: var(--color-surface); box-shadow: var(--shadow-sm); }
+.theme-options { display: flex; gap: .25rem; }
+.theme-options button { min-height: 2.75rem; border: 0; border-radius: var(--radius-sm); padding: 0 .75rem; background: transparent; color: var(--color-text-muted); cursor: pointer; text-transform: capitalize; }
+.theme-options button:hover, .theme-options .active-theme { background: var(--color-brand-soft); color: var(--color-brand-text); }
+.kit-section { margin-block: 2.5rem; }
+.swatch-grid, .surface-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.swatch-card, .surface-card { display: grid; gap: .5rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); padding: 1rem; box-shadow: var(--shadow-sm); }
+.swatch { height: 4rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.swatch-card span, .surface-card p { color: var(--color-text-muted); margin: 0; }
+.type-list { display: grid; gap: .75rem; padding: 1.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
+.type-list p { margin: 0; }
+.surface-subtle { background: var(--color-surface-subtle); }
+.brand-surface { background: var(--color-brand-soft); }
+.contrast-table { width: 100%; margin-top: 1.5rem; border-collapse: collapse; background: var(--color-surface); }
+.contrast-table caption { padding: .75rem; text-align: left; color: var(--color-text-muted); }
+.contrast-table th, .contrast-table td { border: 1px solid var(--color-border); padding: .75rem; text-align: left; }
+.contrast-table th { font-weight: 600; }
+@media (max-width: 48rem) { .kit-page { padding: 1rem; } .kit-header { display: grid; align-items: start; } .swatch-grid, .surface-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 30rem) { .swatch-grid, .surface-grid { grid-template-columns: 1fr; } .contrast-table { font-size: .75rem; } }

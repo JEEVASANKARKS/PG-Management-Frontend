@@ -1,0 +1,60 @@
+<main class="kit-page" aria-labelledby="kit-title">
+  <header class="kit-header">
+    <div>
+      <p class="type-caption kit-eyebrow">Development only</p>
+      <h1 id="kit-title" class="type-display">Design system kit</h1>
+      <p class="kit-intro">Semantic tokens, type, elevation and contrast foundations for PG Management.</p>
+    </div>
+    <fieldset class="theme-picker">
+      <legend class="type-caption">Theme</legend>
+      <div class="theme-options">
+        @for (mode of modes; track mode) {
+          <button type="button" [class.active-theme]="theme.mode() === mode" [attr.aria-pressed]="theme.mode() === mode" (click)="setMode(mode)">{{ mode }}</button>
+        }
+      </div>
+    </fieldset>
+  </header>
+
+  <section class="kit-section" aria-labelledby="swatches-title">
+    <h2 id="swatches-title" class="type-heading">Semantic swatches</h2>
+    <div class="swatch-grid">
+      @for (swatch of swatches; track swatch[0]) {
+        <article class="swatch-card">
+          <div class="swatch" [style.background]="swatch[1]"></div>
+          <strong>{{ swatch[0] }}</strong>
+          <span class="type-caption">{{ swatch[1] }}</span>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="kit-section" aria-labelledby="type-title">
+    <h2 id="type-title" class="type-heading">Type scale</h2>
+    <div class="type-list">
+      <p class="type-display">Display 36</p>
+      <p class="type-heading">Heading 24</p>
+      <p class="type-title">Title 18</p>
+      <p class="type-body">Body 14 — clear, compact, and readable.</p>
+      <p class="type-caption">Caption 12 · supporting information</p>
+      <p class="type-title tabular-nums">₹12,450.00 · 77.4% · 2026-12-12</p>
+    </div>
+  </section>
+
+  <section class="kit-section" aria-labelledby="surface-title">
+    <h2 id="surface-title" class="type-heading">Surfaces and contrast</h2>
+    <div class="surface-grid">
+      <article class="surface-card"><strong>Primary content</strong><p>Text uses the strongest semantic pair.</p></article>
+      <article class="surface-card surface-subtle"><strong>Subtle content</strong><p>Muted text remains readable in both themes.</p></article>
+      <article class="surface-card brand-surface"><strong>Brand surface</strong><p>Accent text is tuned for AA contrast.</p></article>
+    </div>
+    <table class="contrast-table">
+      <caption class="type-caption">Contrast commitments</caption>
+      <thead><tr><th scope="col">Pair</th><th scope="col">Use</th><th scope="col">Target</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Text / background</th><td>Body copy</td><td>AA 4.5:1</td></tr>
+        <tr><th scope="row">Brand / background</th><td>Links and actions</td><td>AA 4.5:1</td></tr>
+        <tr><th scope="row">Border / surface</th><td>UI boundaries</td><td>AA 3:1</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
