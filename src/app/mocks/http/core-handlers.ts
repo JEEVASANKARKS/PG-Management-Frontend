@@ -11,16 +11,20 @@ function requiredUser(context: MockHandlerContext) {
   return context.currentUser ?? null;
 }
 
-function loginUserId(request: HttpRequest<unknown>): string | undefined {
-  if (!isRecord(request.body) || typeof request.body['userId'] !== 'string') return undefined;
-  return request.body['userId'];
+function loginCredentials(request: HttpRequest<unknown>): { userId?: string; email?: string; password?: string } {
+  if (!isRecord(request.body)) return {};
+  return {
+    userId: typeof request.body['userId'] === 'string' ? request.body['userId'] : undefined,
+    email: typeof request.body['email'] === 'string' ? request.body['email'] : undefined,
+    password: typeof request.body['password'] === 'string' ? request.body['password'] : undefined,
+  };
 }
 
 export function registerCoreHandlers(registry: MockRouteRegistry): void {
   registry.register('POST', '/api/v1/auth/login', (context) => {
-    const userId = loginUserId(context.request);
-    const user = context.db.get('users').find((candidate) => candidate.id === userId);
-    if (!user) {
+    const credentials = loginCredentials(context.request);
+    const user = context.db.get('users').find((candidate) => candidate.id === credentials.userId || candidate.email === credentials.email);
+    if (!user || (credentials.password !== undefined && credentials.password !== 'demo1234')) {
       return {
         body: failure({ code: 'UNAUTHENTICATED', message: 'Invalid demo credentials.' }),
         status: 401,
