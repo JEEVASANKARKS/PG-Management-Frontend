@@ -4,13 +4,13 @@ Agents update this file at the end of every session (see `RUN_PROMPT.md`). You c
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 **NEXT:** S0.1
-**Last updated:** —
-**Rebuild branch:** — (set by the cleanup step)
-**Legacy branch (old code, never read):** —
+**Last updated:** 2026-12-12
+**Rebuild branch:** Dev
+**Legacy branch (old code, never read):** features
 
 ## Pre-flight
 
-- [ ] P-0 — Cleanup done (`docs/CLEANUP_PROMPT.md`) — date: —
+- [x] P-0 — Cleanup done (`docs/CLEANUP_PROMPT.md`) — date: 2026-12-12
 
 ## Session checklist
 
