@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S2.1
+**NEXT:** S2.2
 **Last updated:** 2026-12-12
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -25,7 +25,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S1.5 â€” Permissions, feature access, property context, error handling â€” completed: 2026-12-12
 
 ### Phase 2 — Design system and shell
-- [ ] S2.1 — Design tokens, light/dark theme, typography
+- [x] S2.1 — Design tokens, light/dark theme, typography — completed: 2026-12-12
 - [ ] S2.2 — UI primitives (button, badge, card, avatar, stat card, skeleton)
 - [ ] S2.3 — Form controls
 - [ ] S2.4 — Overlays and feedback (dialog, drawer, menu, toast)
@@ -91,6 +91,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-12 | S1.3 | Deterministic full demo seed, startup seeding, reset/reseed, and relational/financial invariants | c9da677 | 19 tests pass; first app load seeds the mock DB |
 | 2026-12-12 | S1.4 | Auth service, session restore/logout, bearer interceptor, guards, demo accounts, and lazy route skeleton | 67fc921 | 24 tests pass; role-home and unauthorized redirects covered |
 | 2026-12-12 | S1.5 | Permission matrix, feature/context access, scoped property handlers, error mapping and safe storage | 6b28035 | 32 tests pass; stale seed data is refreshed by completeness check |
+| 2026-12-12 | S2.1 | Semantic tokens, light/dark theme service, typography utilities, print/base styles, and development kit | 165e5e7 | 32 tests pass; production build includes kit as a lazy chunk |
 
 ## Decisions made during sessions
 
@@ -98,6 +99,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 - S1.3: First-load seeding is wired at the mock API provider so low-level MockDb tests and callers retain an explicit empty/reset contract.
 - S1.5: Seed completeness checks require current scenario IDs so persisted partial demo data is refreshed safely after the schema bump.
+- S2.1: Warning and dark-theme semantic values were tuned for readable text pairs; the final token pairs are demonstrated on the development kit page.
 
 ## Open questions
 
