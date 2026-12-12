@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S1.4
+**NEXT:** S1.5
 **Last updated:** 2026-12-12
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -21,7 +21,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S1.1 — Domain models, status unions, utils (money, dates, ids) — completed: 2026-12-12
 - [x] S1.2 — Mock backend core (db, persistence, interceptor, envelope) — completed: 2026-12-12
 - [x] S1.3 â€” Seed data generator and invariants â€” completed: 2026-12-12
-- [ ] S1.4 — Auth, session, guards, route skeleton
+- [x] S1.4 â€” Auth, session, guards, route skeleton â€” completed: 2026-12-12
 - [ ] S1.5 — Permissions, feature access, property context, error handling
 
 ### Phase 2 — Design system and shell
@@ -89,6 +89,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-12 | S1.1 | Domain models, status unions, and tested money/date/id/list utilities | 052e117 | Core model aliases and utility tests |
 | 2026-12-12 | S1.2 | Typed mock DB, persistence/reset, route registry, interceptor, auth/settings handlers, envelopes and list helper | c97af7d | 16 tests cover the mock seam |
 | 2026-12-12 | S1.3 | Deterministic full demo seed, startup seeding, reset/reseed, and relational/financial invariants | c9da677 | 19 tests pass; first app load seeds the mock DB |
+| 2026-12-12 | S1.4 | Auth service, session restore/logout, bearer interceptor, guards, demo accounts, and lazy route skeleton | 67fc921 | 24 tests pass; role-home and unauthorized redirects covered |
 
 ## Decisions made during sessions
 
