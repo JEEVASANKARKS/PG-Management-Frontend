@@ -14,3 +14,4 @@ export * from './ui-feedback/ui-progress.component';
 export * from './ui-feedback/ui-tooltip.component';
 export * from './ui-feedback/ui-divider.component';
 export * from './forms';
+export * from './overlays';
