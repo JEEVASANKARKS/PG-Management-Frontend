@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S1.2
+**NEXT:** S1.3
 **Last updated:** 2026-12-12
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -19,7 +19,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ### Phase 1 — Foundation
 - [x] S1.1 — Domain models, status unions, utils (money, dates, ids) — completed: 2026-12-12
-- [ ] S1.2 — Mock backend core (db, persistence, interceptor, envelope)
+- [x] S1.2 — Mock backend core (db, persistence, interceptor, envelope) — completed: 2026-12-12
 - [ ] S1.3 — Seed data generator and invariants
 - [ ] S1.4 — Auth, session, guards, route skeleton
 - [ ] S1.5 — Permissions, feature access, property context, error handling
@@ -87,6 +87,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 |---|---|---|---|---|
 | 2026-12-12 | S0.1 | Angular/Tailwind/CDK scaffold, strict tooling, aliases, environments, folder skeleton, local ui-icon fallback | 7a862ec | Root app and placeholder smoke-tested |
 | 2026-12-12 | S1.1 | Domain models, status unions, and tested money/date/id/list utilities | 052e117 | Core model aliases and utility tests |
+| 2026-12-12 | S1.2 | Typed mock DB, persistence/reset, route registry, interceptor, auth/settings handlers, envelopes and list helper | pending | 16 tests cover the mock seam |
 
 ## Decisions made during sessions
 
