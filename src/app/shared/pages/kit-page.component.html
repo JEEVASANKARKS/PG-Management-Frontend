@@ -80,4 +80,27 @@
       </ui-card>
     </div>
   </section>
+
+  <section class="kit-section" aria-labelledby="forms-title">
+    <h2 id="forms-title" class="type-heading">Form controls</h2>
+    <form class="form-demo" [formGroup]="demoForm">
+      <ui-form-field label="Full name" forId="kit-name" hint="Use the name on the tenant record." [required]="true">
+        <ui-input id="kit-name" formControlName="name" placeholder="Full name" />
+      </ui-form-field>
+      <ui-form-field label="Email" forId="kit-email" error="Enter a valid email address." [required]="true">
+        <ui-input id="kit-email" type="email" formControlName="email" placeholder="name@example.com" />
+      </ui-form-field>
+      <ui-form-field label="Property" forId="kit-property">
+        <ui-select id="kit-property" formControlName="property" [options]="propertyOptions" />
+      </ui-form-field>
+      <ui-form-field label="Notes" forId="kit-notes">
+        <ui-textarea id="kit-notes" formControlName="notes" [rows]="3" placeholder="Add context" />
+      </ui-form-field>
+      <ui-form-field label="Gender" forId="kit-gender">
+        <ui-radio-group name="kit-gender" label="Gender" formControlName="gender" [options]="genderOptions" />
+      </ui-form-field>
+      <div class="form-demo-row"><ui-checkbox id="kit-check" label="Send welcome message" formControlName="enabled" /><ui-switch id="kit-switch" label="Feature enabled" formControlName="enabled" /></div>
+      <div class="form-demo-row"><ui-search-input id="kit-search" formControlName="search" placeholder="Search tenants" /><ui-date-input id="kit-date" formControlName="date" /><ui-money-input id="kit-amount" formControlName="amount" /><ui-file-picker id="kit-file" label="Upload KYC metadata" /></div>
+    </form>
+  </section>
 </main>
