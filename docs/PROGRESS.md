@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S2.3
+**NEXT:** S2.4
 **Last updated:** 2026-12-12
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -27,7 +27,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 2 — Design system and shell
 - [x] S2.1 — Design tokens, light/dark theme, typography — completed: 2026-12-12
 - [x] S2.2 — UI primitives (button, badge, card, avatar, stat card, skeleton) — completed: 2026-12-12
-- [ ] S2.3 — Form controls
+- [x] S2.3 — Form controls — completed: 2026-12-12
 - [ ] S2.4 — Overlays and feedback (dialog, drawer, menu, toast)
 - [ ] S2.5 — Data display (table, pagination, filter bar, tabs, stepper, timeline)
 - [ ] S2.6 — Charts (SVG)
@@ -93,6 +93,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-12 | S1.5 | Permission matrix, feature/context access, scoped property handlers, error mapping and safe storage | 6b28035 | 32 tests pass; stale seed data is refreshed by completeness check |
 | 2026-12-12 | S2.1 | Semantic tokens, light/dark theme service, typography utilities, print/base styles, and development kit | 165e5e7 | 32 tests pass; production build includes kit as a lazy chunk |
 | 2026-12-12 | S2.2 | Shared button, badge, status, avatar, card, stat, loading, progress, tooltip, and divider primitives | 73017c0 | 34 tests pass; all primitive variants shown on the development kit |
+| 2026-12-12 | S2.3 | Reactive ControlValueAccessor form controls, validation messaging, INR money and file metadata inputs | 00b7099 | 36 tests pass; form states and controls shown on the development kit |
 
 ## Decisions made during sessions
 
@@ -102,6 +103,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - S1.5: Seed completeness checks require current scenario IDs so persisted partial demo data is refreshed safely after the schema bump.
 - S2.1: Warning and dark-theme semantic values were tuned for readable text pairs; the final token pairs are demonstrated on the development kit page.
 - S2.2: UI primitive variants share one token-backed stylesheet so states remain consistent across light and dark themes.
+- S2.3: File inputs intentionally expose metadata only; upload transport remains outside the frontend rebuild scope.
 
 ## Open questions
 
