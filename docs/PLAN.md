@@ -481,7 +481,7 @@ WCAG 2.1 AA: keyboard operable everywhere, visible focus, correct labels and rol
 | D-12 | Tailwind + Angular CDK, no component library, to keep a distinctive look. |
 | D-13 | Visitors and gate pass are one flagged module (`visitors`). |
 | D-14 | No bill proration in v1. |
-| D-15 | Angular, Tailwind and related versions are recorded here at S0.1: (pending). |
+| D-15 | Angular CLI 22.3.1 / Angular 22.3.3, TypeScript ~6.0.2, Tailwind CSS 4.3.5 with @tailwindcss/postcss 4.3.5, Angular CDK 22.3.3, Inter 5.3.2, angular-eslint 22.8.0, Prettier 3.10.2; lucide-angular was not compatible with Angular 22, so S0.1 uses a local SVG ui-icon fallback. |
 
 ---
 

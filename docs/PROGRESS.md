@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S0.1
+**NEXT:** S1.1
 **Last updated:** 2026-12-12
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -15,7 +15,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ## Session checklist
 
 ### Phase 0 — Scaffold
-- [!] S0.1 — Scaffold Angular app, Tailwind, CDK, tooling, folder skeleton — blocked: Angular CLI 22.3.1 requires Node >=22.22.3; environment has Node 22.18.0
+- [x] S0.1 — Scaffold Angular app, Tailwind, CDK, tooling, folder skeleton — completed: 2026-12-12
 
 ### Phase 1 — Foundation
 - [ ] S1.1 — Domain models, status unions, utils (money, dates, ids)
@@ -85,7 +85,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 | Date | Session | Summary (max 2 lines) | Commit | Notes |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-12 | S0.1 | Angular/Tailwind/CDK scaffold, strict tooling, aliases, environments, folder skeleton, local ui-icon fallback | pending | Root app and placeholder smoke-tested |
 
 ## Decisions made during sessions
 
@@ -95,6 +95,4 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 - (none yet)
 
-## Known issues / follow-ups
-
-- S0.1 blocked until Node.js is upgraded to >=22.22.3 for Angular CLI 22.3.1.
+## Known issues / follow-ups`r`n`r`n- (none yet)

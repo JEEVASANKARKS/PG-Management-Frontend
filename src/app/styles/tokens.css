@@ -1,0 +1,21 @@
+:root {
+  --color-page: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-ink: #17202a;
+  --color-muted: #64748b;
+  --color-accent: #2563eb;
+  --color-border: #e2e8f0;
+  --space-page: 1.5rem;
+  --radius-card: 1rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #101827;
+    --color-surface: #182235;
+    --color-ink: #f8fafc;
+    --color-muted: #a6b3c5;
+    --color-accent: #93c5fd;
+    --color-border: #334155;
+  }
+}
