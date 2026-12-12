@@ -20,5 +20,13 @@
 .contrast-table caption { padding: .75rem; text-align: left; color: var(--color-text-muted); }
 .contrast-table th, .contrast-table td { border: 1px solid var(--color-border); padding: .75rem; text-align: left; }
 .contrast-table th { font-weight: 600; }
+.component-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.component-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+.kit-card-heading { display: flex; align-items: center; justify-content: space-between; }
+.kit-link { border: 0; padding: 0; background: transparent; color: var(--color-brand-text); text-decoration: underline; cursor: pointer; }
+.feedback-stack { display: grid; gap: 1rem; }
+.feedback-stack .ui-stat-card { box-shadow: none; }
+.feedback-stack .ui-skeleton--block { min-height: 3rem; }
 @media (max-width: 48rem) { .kit-page { padding: 1rem; } .kit-header { display: grid; align-items: start; } .swatch-grid, .surface-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 48rem) { .component-grid { grid-template-columns: 1fr; } }
 @media (max-width: 30rem) { .swatch-grid, .surface-grid { grid-template-columns: 1fr; } .contrast-table { font-size: .75rem; } }

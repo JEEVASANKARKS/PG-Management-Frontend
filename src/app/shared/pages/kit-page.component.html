@@ -57,4 +57,27 @@
       </tbody>
     </table>
   </section>
+
+  <section class="kit-section" aria-labelledby="components-title">
+    <h2 id="components-title" class="type-heading">UI primitives</h2>
+    <div class="component-grid">
+      <ui-card>
+        <div uiCardHeader class="kit-card-heading"><strong>Actions</strong><ui-badge tone="brand">New</ui-badge></div>
+        <div class="component-row"><ui-button>Primary</ui-button><ui-button variant="secondary">Secondary</ui-button><ui-button variant="ghost">Ghost</ui-button><ui-button variant="danger">Danger</ui-button></div>
+        <div class="component-row"><ui-button size="sm">Small</ui-button><ui-button size="lg">Large</ui-button><ui-button [loading]="true">Saving</ui-button><ui-icon-button icon="menu" label="Open menu" /></div>
+        <div uiCardFooter><ui-tooltip text="Keyboard-friendly help"><button type="button" class="kit-link">Hover for help</button></ui-tooltip></div>
+      </ui-card>
+      <ui-card>
+        <div uiCardHeader><strong>People and status</strong></div>
+        <div class="component-row"><ui-avatar name="Asha Kumar" size="sm" /><ui-avatar name="Ravi Singh" /><ui-avatar name="Maya Patel" size="lg" /></div>
+        <ui-avatar-group [extra]="4"><ui-avatar name="Asha Kumar" size="sm" /><ui-avatar name="Ravi Singh" size="sm" /></ui-avatar-group>
+        <div class="component-row"><ui-status-chip status="active" label="Active" /><ui-status-chip status="pending" label="Pending" /><ui-status-chip status="overdue" label="Overdue" /></div>
+      </ui-card>
+      <ui-card>
+        <div uiCardHeader><strong>Feedback</strong></div>
+        <div class="feedback-stack"><ui-stat-card label="Occupancy" value="77.4%" delta="+4.2% this month" trend="up" /><ui-progress [value]="72" label="Occupancy progress" /><ui-spinner /><ui-skeleton shape="block" /></div>
+        <div uiCardFooter><ui-divider /><span class="type-caption">Loading and progress states</span></div>
+      </ui-card>
+    </div>
+  </section>
 </main>
