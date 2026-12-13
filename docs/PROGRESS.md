@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S10.2
+**NEXT:** S10.3
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -73,7 +73,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ### Phase 10 — Hardening
 - [x] S10.1 — Responsive and visual polish sweep — completed: 2026-12-13
-- [ ] S10.2 — Accessibility pass
+- [x] S10.2 — Accessibility pass — completed: 2026-12-13
 - [ ] S10.3 — Tests and e2e smoke
 - [ ] S10.4 — Performance and state audit
 
@@ -143,6 +143,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - S9.4: Implemented GET /api/v1/expenses/export on the mock API alongside Blob download — ensures CSV export obeys expenses feature-flag and filter scope.
 - S9.5: Added GET /api/v1/reports/hub, GET /api/v1/reports/export, and GET /api/v1/audit with independent reports/audit flag gates — removed unused featurePage helper from app.routes.ts now that all feature routes are wired.
 - S10.1: Enforced 2.75rem (44px) mobile touch targets across ui-button--sm, pagination, filters, table actions, tabs, and bottom nav, centered .app-main at 1440px, and added docs/QA-responsive.md.
+- S10.2: Removed nested <main> landmarks in templates/features, labeled all <nav> regions, added drawer focus capture/restore in UiDrawerService, and documented docs/QA-a11y.md.
 
 ## Open questions
 
