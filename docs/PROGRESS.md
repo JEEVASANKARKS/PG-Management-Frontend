@@ -115,6 +115,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S6.3 | Tenant current bill/history, scoped bill detail, payment history, Blob HTML invoice and print stylesheet | b3b7588 | 104 tests pass; cross-tenant bill access is blocked |
 | 2026-12-13 | S7.1 | Complaint creation, scoped lists/detail, status transitions, reopen/close, assignment, comments and notifications | e7b7765 | 108 tests pass; tenant-manager complaint loop covered |
 | 2026-12-13 | S7.2 | Notification API/store, bell panel, read/read-all actions, unread/type filters, deep links and recipient tests | 1580ef1 | 111 tests pass; notification recipient and read-state flows covered |
+| 2026-12-13 | S8.1 | Admin dashboard on `tpl-dashboard-page` with `reports/summary` API, property-context reactivity, deferred charts, and tables | 8bd5535 | 115 tests pass; touched features/dashboard, mocks/handlers, core/models, shared/ui |
 
 ## Decisions made during sessions
 
