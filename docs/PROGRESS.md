@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S4.3
+**NEXT:** S5.1
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -44,7 +44,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 4 — Spaces and approvals
 - [x] S4.1 — Spaces data layer and occupancy map — completed: 2026-12-13
 - [x] S4.2 — Add/edit spaces (Admin direct, Manager request) — completed: 2026-12-13
-- [~] S4.3 — Approvals inbox and my requests — started: 2026-12-13
+- [x] S4.3 — Approvals inbox and my requests — completed: 2026-12-13
 
 ### Phase 5 — Tenants and allocation
 - [ ] S5.1 — Tenant list and detail
@@ -106,6 +106,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S3.4 | Workspace settings, feature master switches, confirmed demo reset, and role-wide profile/theme pages | 927ac60 | 64 tests pass; workspace feature switches update FeatureAccessService |
 | 2026-12-13 | S4.1 | Spaces API/store, filtered occupancy handlers, floor-room-bed map, bed drawer, tenant/history details | 4197e7d | 67 tests pass; seeded occupancy totals verified |
 | 2026-12-13 | S4.2 | Admin/Manager space mutations, pending entities and change requests, maintenance, room/bed/floor deactivation guards | cdaafc0 | 71 tests pass; Manager requests appear pending on the map |
+| 2026-12-13 | S4.3 | Approval inbox/my-requests, approve/reject/withdraw state machine, package selection, request notifications and pending nav badge | 1a7edbb | 74 tests pass; pending, decided, and requester flows covered |
 
 ## Decisions made during sessions
 
