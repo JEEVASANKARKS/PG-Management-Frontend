@@ -518,4 +518,50 @@ describe('property mock handlers', () => {
       expect((error as { status: number }).status).toBeGreaterThanOrEqual(409);
     }
   });
+
+  it('lists only the signed-in user notifications and supports unread filters', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('tenant1@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const list = await firstValueFrom(http.get<ApiResponse<{ recipientUserId: string; readAt?: string }[]>>('/api/v1/notifications', { params: { latency: '0', pageSize: '50' } }));
+    expect(list.data.every((item) => item.recipientUserId === 'usr_tenant_1')).toBe(true);
+    const unread = await firstValueFrom(http.get<ApiResponse<{ readAt?: string }[]>>('/api/v1/notifications', { params: { latency: '0', pageSize: '50', 'filter.unread': 'true' } }));
+    expect(unread.data.every((item) => !item.readAt)).toBe(true);
+  });
+
+  it('marks notifications read individually and all at once', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('tenant1@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const list = await firstValueFrom(http.get<ApiResponse<{ id: string }[]>>('/api/v1/notifications', { params: { latency: '0', pageSize: '50' } }));
+    if (list.data[0]) {
+      const read = await firstValueFrom(http.patch<ApiResponse<{ readAt?: string }>>(`/api/v1/notifications/${list.data[0].id}/read`, {}, { params: { latency: '0' } }));
+      expect(read.data.readAt).toBeTruthy();
+    }
+    await firstValueFrom(http.post<ApiResponse<{ count: number }>>('/api/v1/notifications/read-all', {}, { params: { latency: '0' } }));
+    const unread = await firstValueFrom(http.get<ApiResponse<{ readAt?: string }[]>>('/api/v1/notifications', { params: { latency: '0', pageSize: '50', 'filter.unread': 'true' } }));
+    expect(unread.data).toEqual([]);
+  });
+
+  it('creates complaint notifications for managers and urgent Admins', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('tenant1@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    await firstValueFrom(http.post('/api/v1/complaints', {
+      title: 'Urgent notification test',
+      description: 'Urgent complaint',
+      category: 'electrical',
+      priority: 'urgent',
+    }, { params: { latency: '0' } }));
+
+    auth.logout();
+    await firstValueFrom(auth.login('manager@demo.pg', 'demo1234'));
+    const managerList = await firstValueFrom(http.get<ApiResponse<{ type: string }[]>>('/api/v1/notifications', { params: { latency: '0', pageSize: '50' } }));
+    expect(managerList.data.some((item) => item.type === 'complaint.created')).toBe(true);
+
+    auth.logout();
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const adminList = await firstValueFrom(http.get<ApiResponse<{ type: string }[]>>('/api/v1/notifications', { params: { latency: '0', pageSize: '50' } }));
+    expect(adminList.data.some((item) => item.type === 'complaint.created')).toBe(true);
+  });
 });

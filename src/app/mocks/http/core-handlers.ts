@@ -373,6 +373,42 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
       : { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
   });
 
+  registry.register('GET', '/api/v1/notifications', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    let notifications = context.db.get('notifications')
+      .filter((item) => item.recipientUserId === user.id)
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+    if (context.query.filters['unread'] === 'true') notifications = notifications.filter((item) => !item.readAt);
+    if (context.query.filters['type']) notifications = notifications.filter((item) => item.type === context.query.filters['type']);
+    const page = applyListQuery(notifications, context.query);
+    return { body: success(page.data, page.meta), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/notifications/:notificationId/read', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    const notification = context.db.get('notifications').find((item) => item.id === context.params['notificationId'] && item.recipientUserId === user.id);
+    if (!notification) return { body: failure({ code: 'NOT_FOUND', message: 'Notification not found.' }), status: 404 };
+    const updated = notification.readAt ? notification : { ...notification, readAt: new Date().toISOString() };
+    context.db.replace('notifications', context.db.get('notifications').map((item) => item.id === updated.id ? updated : item));
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('POST', '/api/v1/notifications/read-all', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    const now = new Date().toISOString();
+    let count = 0;
+    const notifications = context.db.get('notifications').map((item) => {
+      if (item.recipientUserId !== user.id || item.readAt) return item;
+      count += 1;
+      return { ...item, readAt: now };
+    });
+    context.db.replace('notifications', notifications);
+    return { body: success({ count }), status: 200 };
+  });
+
   registry.register('GET', '/api/v1/settings', (context) => {
     const user = requiredUser(context);
     if (!user) {

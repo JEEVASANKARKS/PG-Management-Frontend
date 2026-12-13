@@ -8,7 +8,6 @@ import { AppShellComponent } from '@shared/layout';
 
 const placeholder = () => import('./shared/pages/route-placeholder.component').then((module) => module.RoutePlaceholderComponent);
 const page = (title: string, session = 'S1.4', data: Record<string, unknown> = {}, guards: CanActivateFn[] = []) => ({ loadComponent: placeholder, canActivate: guards, data: { title, session, ...data } });
-const protectedPage = (title: string, permission: PermissionKey, session = 'S1.4') => page(title, session, { permission }, [permissionGuard]);
 const featurePage = (title: string, feature: string, permission?: PermissionKey) => page(title, 'S1.4', { feature, ...(permission ? { permission } : {}) }, [featureGuard, ...(permission ? [permissionGuard] : [])]);
 
 const adminChildren: Routes = [
@@ -21,7 +20,7 @@ const adminChildren: Routes = [
   { path: 'billing', loadComponent: () => import('./features/billing').then((module) => module.BillingPageComponent), canActivate: [permissionGuard], data: { title: 'Billing', permission: 'billing.view', session: 'S6.2' } },
   { path: 'complaints', loadComponent: () => import('./features/complaints').then((module) => module.ComplaintsPageComponent), canActivate: [permissionGuard], data: { title: 'Complaints', permission: 'complaint.view', session: 'S7.1' } },
   { path: 'approvals', loadComponent: () => import('./features/approvals').then((module) => module.ApprovalsPageComponent), canActivate: [permissionGuard], data: { title: 'Approvals', permission: 'approval.view', session: 'S4.3' } },
-  { path: 'notifications', ...protectedPage('Notifications', 'notification.view') },
+  { path: 'notifications', loadComponent: () => import('./features/notifications').then((module) => module.NotificationsPageComponent), canActivate: [permissionGuard], data: { title: 'Notifications', permission: 'notification.view', session: 'S7.2' } },
   { path: 'settings', loadComponent: () => import('./features/settings').then((module) => module.SettingsPageComponent), canActivate: [permissionGuard], data: { title: 'Settings', permission: 'settings.manage', session: 'S3.4' } },
   { path: 'profile', loadComponent: () => import('./features/settings').then((module) => module.ProfilePageComponent), data: { title: 'Profile', session: 'S3.4' } },
   { path: 'mess', ...featurePage('Mess', 'mess', 'mess.view') },
@@ -42,7 +41,7 @@ const managerChildren: Routes = [
   { path: 'tenants', loadComponent: () => import('./features/tenants').then((module) => module.TenantsPageComponent), canActivate: [permissionGuard], data: { title: 'Tenants', permission: 'tenant.view', session: 'S5.1' } },
   { path: 'billing', loadComponent: () => import('./features/billing').then((module) => module.BillingPageComponent), canActivate: [permissionGuard], data: { title: 'Billing', permission: 'billing.view', session: 'S6.2' } },
   { path: 'complaints', loadComponent: () => import('./features/complaints').then((module) => module.ComplaintsPageComponent), canActivate: [permissionGuard], data: { title: 'Complaints', permission: 'complaint.view', session: 'S7.1' } },
-  { path: 'notifications', ...protectedPage('Notifications', 'notification.view') },
+  { path: 'notifications', loadComponent: () => import('./features/notifications').then((module) => module.NotificationsPageComponent), canActivate: [permissionGuard], data: { title: 'Notifications', permission: 'notification.view', session: 'S7.2' } },
   { path: 'profile', loadComponent: () => import('./features/settings').then((module) => module.ProfilePageComponent), data: { title: 'Profile', session: 'S3.4' } },
   { path: 'mess', ...featurePage('Mess', 'mess', 'mess.view') },
   { path: 'visitors', ...featurePage('Visitors', 'visitors', 'visitor.manage') },
@@ -56,7 +55,7 @@ const tenantChildren: Routes = [
   { path: 'home', ...page('Tenant home', 'S8.2') },
   { path: 'bills', loadComponent: () => import('./features/billing').then((module) => module.TenantBillsPageComponent), canActivate: [permissionGuard], data: { title: 'My bills', permission: 'billing.view', session: 'S6.3' } },
   { path: 'complaints', loadComponent: () => import('./features/complaints').then((module) => module.ComplaintsPageComponent), canActivate: [permissionGuard], data: { title: 'Complaints', permission: 'complaint.view', session: 'S7.1' } },
-  { path: 'notifications', ...protectedPage('Notifications', 'notification.view') },
+  { path: 'notifications', loadComponent: () => import('./features/notifications').then((module) => module.NotificationsPageComponent), canActivate: [permissionGuard], data: { title: 'Notifications', permission: 'notification.view', session: 'S7.2' } },
   { path: 'profile', loadComponent: () => import('./features/settings').then((module) => module.ProfilePageComponent), data: { title: 'Profile', session: 'S3.4' } },
   { path: 'mess', ...featurePage('Mess', 'mess', 'mess.view') },
   { path: 'gate-pass', ...featurePage('Gate pass', 'visitors', 'gatepass.request') },

@@ -50,9 +50,16 @@
         <button type="button" class="app-icon-button" (click)="toggleTheme()" [attr.aria-label]="theme.isDark() ? 'Use light theme' : 'Use dark theme'" [title]="theme.isDark() ? 'Light theme' : 'Dark theme'">
           <ui-icon [name]="theme.isDark() ? 'sun' : 'moon'" />
         </button>
-        <a class="app-icon-button app-notification" [routerLink]="navPath('notifications')" aria-label="Notifications">
-          <ui-icon name="bell" />@if (unreadCount() > 0) { <span>{{ unreadCount() }}</span> }
-        </a>
+        <details class="app-notification-menu">
+          <summary class="app-icon-button app-notification" aria-label="Notifications"><ui-icon name="bell" />@if (notifications.unreadCount() > 0) { <span>{{ notifications.unreadCount() }}</span> }</summary>
+          <div class="app-notification-panel">
+            <header><strong>Notifications</strong><a [routerLink]="navPath('notifications')">View all</a></header>
+            @for (item of notifications.latest().slice(0, 10); track item.id) {
+              <article [class.unread]="!item.readAt"><strong>{{ item.title }}</strong><p>{{ item.body }}</p><time>{{ item.createdAt }}</time></article>
+            } @empty { <p class="app-notification-empty">No notifications</p> }
+            <button type="button" (click)="notifications.markAllRead()">Mark all read</button>
+          </div>
+        </details>
         <details class="app-user-menu">
           <summary><ui-avatar [name]="auth.user()?.name ?? 'User'" size="sm" /><span>{{ auth.user()?.name }}</span></summary>
           <div>

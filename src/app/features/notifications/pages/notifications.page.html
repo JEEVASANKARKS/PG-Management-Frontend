@@ -1,0 +1,10 @@
+<app-tpl-list-page [loading]="store.loading()" [empty]="!store.loading() && !store.error() && store.data().length === 0" [error]="!!store.error()">
+  <h1 title>Notifications</h1>
+  <div actions><ui-button size="sm" variant="secondary" (click)="markAll()">Mark all read</ui-button></div>
+  <div filters class="notification-filter-row">
+    <label><input type="checkbox" (change)="filterUnread($event)" /> Unread only</label>
+    <label>Type<select (change)="filterType($event)"><option value="">All types</option><option value="welcome">Welcome</option><option value="bill.generated">Bill generated</option><option value="bill.paid">Bill paid</option><option value="complaint.created">Complaint created</option><option value="complaint.status_changed">Complaint status</option><option value="change_request.submitted">Change request</option></select></label>
+  </div>
+  <ui-data-table [columns]="columns" [rows]="store.data()" [loading]="store.loading()" rowId="id" [actionLabel]="'Open'" (action)="open($event)" />
+  <ui-pagination pagination [page]="store.query().page" [pageSize]="store.query().pageSize" [total]="store.total()" (pageChange)="setPage($event)" />
+</app-tpl-list-page>

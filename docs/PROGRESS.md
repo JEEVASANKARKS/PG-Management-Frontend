@@ -58,7 +58,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ### Phase 7 — Complaints and notifications
 - [x] S7.1 — Complaints — completed: 2026-12-13
-- [ ] S7.2 — Notifications
+- [~] S7.2 — Notifications — started: 2026-12-13
 
 ### Phase 8 — Dashboards
 - [ ] S8.1 — Admin dashboard
