@@ -1,7 +1,7 @@
 import { HttpRequest } from '@angular/common/http';
 
 import { failure, success } from '@core/http';
-import { Bed, ChangeRequest, FeatureKey, Floor, Inclusion, Package, Property, Room, Tenant } from '@core/models';
+import { Bed, ChangeRequest, FeatureKey, Floor, Inclusion, KycDocument, Package, Property, Room, Tenant } from '@core/models';
 import { MockRouteRegistry, MockHandlerContext } from './route-registry';
 import { applyListQuery } from './list-helper';
 import { formatInr } from '@core/utils';
@@ -788,6 +788,104 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
       .filter((complaint) => complaint.tenantId === tenant.id)
       .map((complaint) => ({ id: complaint.id, title: complaint.title, status: complaint.status, priority: complaint.priority }));
     return { body: success({ tenant: tenantListItem(context, tenant), allocations, bills, complaints }), status: 200 };
+  });
+
+  registry.register('POST', '/api/v1/tenants', (context) => {
+    const user = requiredUser(context);
+    if (!user || (user.role !== 'admin' && user.role !== 'manager')) return { body: failure({ code: 'FORBIDDEN', message: 'Tenant onboarding access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const fullName = typeof body['fullName'] === 'string' ? body['fullName'].trim() : '';
+    const email = typeof body['email'] === 'string' ? body['email'].trim() : '';
+    const phone = typeof body['phone'] === 'string' ? body['phone'].replace(/\s/g, '').trim() : '';
+    const propertyId = typeof body['propertyId'] === 'string' ? body['propertyId'] : '';
+    const fields: Record<string, string> = {};
+    if (!fullName) fields['fullName'] = 'Full name is required.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields['email'] = 'Enter a valid email address.';
+    if (!/^\+?\d{10,13}$/.test(phone)) fields['phone'] = 'Enter a valid phone number.';
+    if (context.db.get('tenants').some((tenant) => tenant.phone.replace(/\s/g, '') === phone)) fields['phone'] = 'Phone number already exists.';
+    if (!scopedProperties(context).some((property) => property.id === propertyId)) fields['propertyId'] = 'Select an accessible property.';
+    if (Object.keys(fields).length) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Check tenant fields.', fields }), status: 422 };
+    const tenant: Tenant = {
+      id: `ten_${Date.now().toString(36)}`,
+      propertyId,
+      fullName,
+      phone,
+      email,
+      gender: typeof body['gender'] === 'string' ? body['gender'] : undefined,
+      dob: typeof body['dob'] === 'string' ? body['dob'] : undefined,
+      occupation: typeof body['occupation'] === 'string' ? body['occupation'] : undefined,
+      emergencyContact: {
+        name: typeof body['emergencyName'] === 'string' ? body['emergencyName'] : '',
+        phone: typeof body['emergencyPhone'] === 'string' ? body['emergencyPhone'] : '',
+        relation: typeof body['relation'] === 'string' ? body['relation'] : '',
+      },
+      status: 'onboarding',
+      kycStatus: 'not_submitted',
+      documents: [],
+    };
+    context.db.insert('tenants', tenant);
+    context.db.insert('users', {
+      id: `usr_${tenant.id}`,
+      role: 'tenant',
+      name: tenant.fullName,
+      email: tenant.email,
+      phone: tenant.phone,
+      tenantId: tenant.id,
+    });
+    return { body: success(tenant), status: 201 };
+  });
+
+  registry.register('POST', '/api/v1/tenants/:tenantId/kyc', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    if (user.role === 'manager' && !context.db.get('properties').some((property) => property.managerIds.includes(user.id) && property.id === context.db.get('tenants').find((tenant) => tenant.id === context.params['tenantId'])?.propertyId)) {
+      return { body: failure({ code: 'FORBIDDEN', message: 'Tenant is outside your scope.' }), status: 403 };
+    }
+    const tenant = context.db.get('tenants').find((item) => item.id === context.params['tenantId']);
+    if (!tenant) return { body: failure({ code: 'NOT_FOUND', message: 'Tenant not found.' }), status: 404 };
+    if (user.role === 'tenant' && user.tenantId !== tenant.id) return { body: failure({ code: 'FORBIDDEN', message: 'You can submit documents only for your own tenant profile.' }), status: 403 };
+    if (user.role === 'manager' || user.role === 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Use document review endpoints.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const type = typeof body['type'] === 'string' ? body['type'] : '';
+    const fileName = typeof body['fileName'] === 'string' ? body['fileName'] : '';
+    if (!['id_proof', 'address_proof', 'photo', 'institution_or_employer_id'].includes(type) || !fileName) {
+      return { body: failure({ code: 'VALIDATION_FAILED', message: 'Document metadata is required.', fields: { document: 'Choose a document type and file.' } }), status: 422 };
+    }
+    const document = { id: `kyc_${Date.now().toString(36)}`, type: type as KycDocument['type'], fileName, status: 'pending' as const };
+    const updated: Tenant = { ...tenant, documents: [...tenant.documents, document], kycStatus: 'pending' };
+    context.db.replace('tenants', context.db.get('tenants').map((item) => item.id === updated.id ? updated : item));
+    context.db.insert('notifications', { id: `notif_kyc_${updated.id}_${Date.now()}`, recipientUserId: user.id, type: 'tenant.kyc_submitted', title: 'KYC documents submitted', body: `${updated.fullName} submitted ${fileName}.`, entityRef: { kind: 'tenant', id: updated.id }, createdAt: new Date().toISOString() });
+    return { body: success(updated), status: 201 };
+  });
+
+  registry.register('PATCH', '/api/v1/tenants/:tenantId/kyc/:documentId', (context) => {
+    const user = requiredUser(context);
+    if (!user || (user.role !== 'admin' && user.role !== 'manager')) return { body: failure({ code: 'FORBIDDEN', message: 'KYC review access is required.' }), status: 403 };
+    const tenant = context.db.get('tenants').find((item) => item.id === context.params['tenantId']);
+    if (!tenant) return { body: failure({ code: 'NOT_FOUND', message: 'Tenant not found.' }), status: 404 };
+    if (user.role === 'manager' && !context.db.get('properties').some((property) => property.managerIds.includes(user.id) && property.id === tenant.propertyId)) {
+      return { body: failure({ code: 'FORBIDDEN', message: 'Tenant is outside your scope.' }), status: 403 };
+    }
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const status = body['status'];
+    if (status !== 'verified' && status !== 'rejected') return { body: failure({ code: 'VALIDATION_FAILED', message: 'Invalid document status.', fields: { status: 'Verify or reject the document.' } }), status: 422 };
+    const note = typeof body['note'] === 'string' ? body['note'].trim() : '';
+    if (status === 'rejected' && !note) return { body: failure({ code: 'VALIDATION_FAILED', message: 'A rejection note is required.', fields: { note: 'Explain why the document was rejected.' } }), status: 422 };
+    const documents = tenant.documents.map((document) => document.id === context.params['documentId']
+      ? { ...document, status: status as KycDocument['status'], reviewedBy: user.id, reviewNote: note || undefined }
+      : document);
+    if (!documents.some((document) => document.id === context.params['documentId'])) return { body: failure({ code: 'NOT_FOUND', message: 'KYC document not found.' }), status: 404 };
+    let kycStatus: Tenant['kycStatus'] = 'not_submitted';
+    if (documents.length) {
+      if (documents.some((document) => document.status === 'rejected')) kycStatus = 'rejected';
+      else if (documents.every((document) => document.status === 'verified')) kycStatus = 'verified';
+      else kycStatus = 'pending';
+    }
+    const updated: Tenant = { ...tenant, documents, kycStatus };
+    context.db.replace('tenants', context.db.get('tenants').map((item) => item.id === updated.id ? updated : item));
+    const tenantUser = context.db.get('users').find((candidate) => candidate.tenantId === updated.id);
+    if (tenantUser) context.db.insert('notifications', { id: `notif_kyc_review_${updated.id}_${Date.now()}`, recipientUserId: tenantUser.id, type: 'tenant.kyc_reviewed', title: `KYC ${status}`, body: status === 'verified' ? 'A KYC document was verified.' : `A KYC document was rejected: ${note}`, entityRef: { kind: 'tenant', id: updated.id }, createdAt: new Date().toISOString() });
+    return { body: success(updated), status: 200 };
   });
 
   registry.register('GET', '/api/v1/change-requests', (context) => {

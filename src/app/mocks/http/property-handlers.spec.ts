@@ -289,4 +289,58 @@ describe('property mock handlers', () => {
     }));
     expect(response.data.length).toBeGreaterThan(0);
   });
+
+  it('onboards a tenant uniquely and derives KYC status', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const created = await firstValueFrom(http.post<ApiResponse<{ id: string; status: string; kycStatus: string }>>('/api/v1/tenants', {
+      fullName: 'Test Resident',
+      email: 'test.resident@example.test',
+      phone: '+919999999999',
+      dob: '2000-01-01',
+      gender: 'female',
+      occupation: 'Student',
+      emergencyName: 'Parent',
+      emergencyPhone: '+919888888888',
+      relation: 'Parent',
+      propertyId: 'prop_sunrise',
+    }, { params: { latency: '0' } }));
+    expect(created.data.status).toBe('onboarding');
+    expect(created.data.kycStatus).toBe('not_submitted');
+
+    try {
+      await firstValueFrom(http.post('/api/v1/tenants', {
+        fullName: 'Duplicate Resident',
+        email: 'duplicate@example.test',
+        phone: '+919999999999',
+        dob: '2000-01-01',
+        emergencyName: 'Parent',
+        emergencyPhone: '+919888888888',
+        relation: 'Parent',
+        propertyId: 'prop_sunrise',
+      }, { params: { latency: '0' } }));
+      throw new Error('Expected duplicate phone to fail');
+    } catch (error) {
+      expect((error as { status: number }).status).toBe(422);
+    }
+  });
+
+  it('submits and reviews KYC documents', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('tenant1@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const submitted = await firstValueFrom(http.post<ApiResponse<{ kycStatus: string; documents: { id: string }[] }>>('/api/v1/tenants/ten_001/kyc', {
+      type: 'id_proof',
+      fileName: 'aadhaar.pdf',
+    }, { params: { latency: '0' } }));
+    expect(submitted.data.kycStatus).toBe('pending');
+    const documentId = submitted.data.documents.at(-1)?.id;
+    expect(documentId).toBeTruthy();
+
+    auth.logout();
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const reviewed = await firstValueFrom(http.patch<ApiResponse<{ kycStatus: string }>>(`/api/v1/tenants/ten_001/kyc/${documentId}`, { status: 'verified', note: '' }, { params: { latency: '0' } }));
+    expect(reviewed.data.kycStatus).toBe('verified');
+  });
 });

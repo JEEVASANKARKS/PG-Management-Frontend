@@ -4,3 +4,5 @@
 .tenant-list-rows article:first-child { border-top: 0; }
 .tenant-list-rows span, .tenant-document span { color: var(--color-text-muted); font-size: .75rem; }
 .tenant-document { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--color-border); padding: .75rem 0; }
+.tenant-document div { display: grid; }.tenant-kyc-actions { display: flex !important; grid-auto-flow: column; }.tenant-review-note { color: var(--color-danger); font-size: .75rem; }
+.tenant-review-input { min-height: 2.75rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); padding: .5rem .75rem; }

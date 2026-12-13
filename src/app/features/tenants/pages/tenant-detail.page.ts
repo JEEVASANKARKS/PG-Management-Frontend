@@ -23,6 +23,7 @@ export class TenantDetailPageComponent {
   readonly tenantId = toSignal(this.route.paramMap.pipe(map((params: ParamMap) => params.get('tenantId') ?? '')), { initialValue: '' });
   readonly tab = computed(() => this.route.snapshot.firstChild?.url[0]?.path ?? 'profile');
   readonly isAdmin = computed(() => this.auth.user()?.role === 'admin');
+  readonly isManager = computed(() => this.auth.user()?.role === 'manager');
   readonly tabs: UiTabItem[] = [
     { label: 'Profile', value: 'profile' },
     { label: 'Stay', value: 'stay' },
@@ -30,6 +31,7 @@ export class TenantDetailPageComponent {
     { label: 'Billing', value: 'billing' },
     { label: 'Complaints', value: 'complaints' },
   ];
+  readonly reviewNote = new Map<string, string>();
   readonly profileValues = computed<UiKeyValue[]>(() => {
     const tenant = this.store.detail()?.tenant;
     return tenant ? [
@@ -49,4 +51,15 @@ export class TenantDetailPageComponent {
   }
 
   money(amount: number): string { return formatInr(amount); }
+  async verifyDocument(documentId: string): Promise<void> {
+    const tenantId = this.store.detail()?.tenant.id;
+    if (tenantId) await this.store.reviewDocument(tenantId, documentId, 'verified', '');
+  }
+  async rejectDocument(documentId: string): Promise<void> {
+    const tenantId = this.store.detail()?.tenant.id;
+    if (tenantId) await this.store.reviewDocument(tenantId, documentId, 'rejected', this.reviewNote.get(documentId) ?? '');
+  }
+  setReviewNote(documentId: string, event: Event): void {
+    this.reviewNote.set(documentId, (event.target as HTMLInputElement).value);
+  }
 }

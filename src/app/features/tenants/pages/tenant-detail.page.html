@@ -21,7 +21,14 @@
       </ui-card>
     } @else if (tab() === 'kyc') {
       <ui-card><div uiCardHeader><strong>KYC review</strong></div>
-        @for (document of detail.tenant.documents; track document.id) { <article class="tenant-document"><strong>{{ document.fileName }}</strong><span>{{ document.status }}</span></article> } @empty { <p>No documents submitted.</p> }
+        @for (document of detail.tenant.documents; track document.id) {
+          <article class="tenant-document"><div><strong>{{ document.fileName }}</strong><span>{{ document.status }}</span></div>
+            @if ((isAdmin() || isManager()) && document.status === 'pending') {
+              <div class="tenant-kyc-actions"><ui-button size="sm" (click)="verifyDocument(document.id)">Verify</ui-button><input class="tenant-review-input" [value]="reviewNote.get(document.id) ?? ''" (input)="setReviewNote(document.id, $event)" placeholder="Rejection reason" /><ui-button size="sm" variant="danger" (click)="rejectDocument(document.id)">Reject</ui-button></div>
+            }
+            @if (document.reviewNote) { <p class="tenant-review-note">{{ document.reviewNote }}</p> }
+          </article>
+        } @empty { <p>No documents submitted.</p> }
       </ui-card>
     } @else if (tab() === 'billing') {
       <ui-card><div uiCardHeader><strong>Bills</strong></div>

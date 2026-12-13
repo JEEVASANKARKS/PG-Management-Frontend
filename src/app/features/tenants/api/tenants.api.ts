@@ -4,6 +4,8 @@ import { map, Observable } from 'rxjs';
 
 import { ApiResponse, ListMeta, ListQuery } from '@core/http';
 import { TenantDetailView, TenantListItem } from '../models/tenant-list-item';
+import { OnboardingValue } from '../models/tenant.validators';
+import { KycDocument, KycDocumentStatus, Tenant } from '@core/models';
 
 @Injectable({ providedIn: 'root' })
 export class TenantsApi {
@@ -19,5 +21,17 @@ export class TenantsApi {
 
   get(id: string): Observable<TenantDetailView> {
     return this.http.get<ApiResponse<TenantDetailView>>(`/api/v1/tenants/${id}`, { params: { latency: '0' } }).pipe(map((response) => response.data));
+  }
+
+  onboard(value: OnboardingValue): Observable<Tenant> {
+    return this.http.post<ApiResponse<Tenant>>('/api/v1/tenants', value, { params: { latency: '0' } }).pipe(map((response) => response.data));
+  }
+
+  reviewDocument(tenantId: string, documentId: string, status: KycDocumentStatus, note: string): Observable<Tenant> {
+    return this.http.patch<ApiResponse<Tenant>>(`/api/v1/tenants/${tenantId}/kyc/${documentId}`, { status, note }, { params: { latency: '0' } }).pipe(map((response) => response.data));
+  }
+
+  submitDocument(tenantId: string, document: KycDocument): Observable<Tenant> {
+    return this.http.post<ApiResponse<Tenant>>(`/api/v1/tenants/${tenantId}/kyc`, document, { params: { latency: '0' } }).pipe(map((response) => response.data));
   }
 }

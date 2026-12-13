@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import { DEFAULT_LIST_QUERY, ListQuery } from '@core/http';
 import { TenantsApi } from '../api/tenants.api';
 import { TenantDetailView, TenantListItem } from '../models/tenant-list-item';
+import { OnboardingValue } from '../models/tenant.validators';
+import { KycDocument, KycDocumentStatus } from '@core/models';
 
 @Injectable({ providedIn: 'root' })
 export class TenantsStore {
@@ -43,4 +45,34 @@ export class TenantsStore {
   setPage(page: number): void { void this.load({ page }); }
   setFilter(key: string, value: string): void { void this.load({ page: 1, filters: { ...this.state().query.filters, [key]: value } }); }
   clearFilters(): void { void this.load({ page: 1, q: undefined, filters: {} }); }
+  async onboard(value: OnboardingValue): Promise<boolean> {
+    try {
+      await firstValueFrom(this.api.onboard(value));
+      await this.load();
+      return true;
+    } catch {
+      this.state.update((state) => ({ ...state, error: 'Could not onboard tenant.' }));
+      return false;
+    }
+  }
+  async reviewDocument(tenantId: string, documentId: string, status: KycDocumentStatus, note: string): Promise<boolean> {
+    try {
+      await firstValueFrom(this.api.reviewDocument(tenantId, documentId, status, note));
+      await this.loadDetail(tenantId);
+      return true;
+    } catch {
+      this.state.update((state) => ({ ...state, error: 'Could not review document.' }));
+      return false;
+    }
+  }
+  async submitDocument(tenantId: string, document: KycDocument): Promise<boolean> {
+    try {
+      await firstValueFrom(this.api.submitDocument(tenantId, document));
+      await this.loadDetail(tenantId);
+      return true;
+    } catch {
+      this.state.update((state) => ({ ...state, error: 'Could not submit document.' }));
+      return false;
+    }
+  }
 }

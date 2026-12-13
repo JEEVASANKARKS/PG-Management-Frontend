@@ -17,7 +17,7 @@ import { TenantsStore } from '../store/tenants.store';
 })
 export class TenantsPageComponent {
   readonly store = inject(TenantsStore);
-  private readonly router = inject(Router);
+  readonly router = inject(Router);
   readonly tenantStatuses = TENANT_STATUS_VALUES;
   readonly tenantStatusLabels = TENANT_STATUS_LABELS;
   readonly kycStatuses = KYC_STATUS_VALUES;

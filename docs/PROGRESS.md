@@ -48,7 +48,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ### Phase 5 — Tenants and allocation
 - [x] S5.1 — Tenant list and detail — completed: 2026-12-13
-- [ ] S5.2 — Onboarding wizard and KYC review
+- [~] S5.2 — Onboarding wizard and KYC review — started: 2026-12-13
 - [ ] S5.3 — Allocation lifecycle (assign, move, check-out)
 
 ### Phase 6 — Billing

@@ -1,0 +1,41 @@
+<app-tpl-form-page [wizard]="true">
+  <h1 title>Onboard tenant</h1>
+  <ui-stepper stepper [items]="steps" />
+  <form [formGroup]="form" novalidate>
+    @if (step() === 0) {
+      <section class="onboarding-section"><h2>Personal</h2>
+        <ui-form-field label="Full name" forId="tenant-full-name" [required]="true" [error]="errors()['fullName']"><ui-input id="tenant-full-name" formControlName="fullName" /></ui-form-field>
+        <ui-form-field label="Email" forId="tenant-email" [required]="true" [error]="errors()['email']"><ui-input id="tenant-email" type="email" formControlName="email" /></ui-form-field>
+        <ui-form-field label="Phone" forId="tenant-phone" [required]="true" [error]="errors()['phone']"><ui-input id="tenant-phone" type="tel" formControlName="phone" /></ui-form-field>
+        <ui-form-field label="Date of birth" forId="tenant-dob" [required]="true" [error]="errors()['dob']"><ui-date-input id="tenant-dob" formControlName="dob" /></ui-form-field>
+        <ui-select id="tenant-gender" formControlName="gender" [options]="genderOptions" />
+        <ui-form-field label="Occupation" forId="tenant-occupation"><ui-input id="tenant-occupation" formControlName="occupation" /></ui-form-field>
+      </section>
+    } @else if (step() === 1) {
+      <section class="onboarding-section"><h2>Emergency contact</h2>
+        <ui-form-field label="Contact name" forId="tenant-emergency-name" [required]="true" [error]="errors()['emergencyName']"><ui-input id="tenant-emergency-name" formControlName="emergencyName" /></ui-form-field>
+        <ui-form-field label="Contact phone" forId="tenant-emergency-phone" [required]="true" [error]="errors()['emergencyPhone']"><ui-input id="tenant-emergency-phone" type="tel" formControlName="emergencyPhone" /></ui-form-field>
+        <ui-form-field label="Relationship" forId="tenant-relation" [required]="true" [error]="errors()['relation']"><ui-input id="tenant-relation" formControlName="relation" /></ui-form-field>
+      </section>
+    } @else if (step() === 2) {
+      <section class="onboarding-section"><h2>Stay</h2>
+        <ui-form-field label="Property" forId="tenant-property" [required]="true" [error]="errors()['propertyId']"><ui-select id="tenant-property" formControlName="propertyId" [options]="propertyOptions" /></ui-form-field>
+        <ui-form-field label="Bed (optional)" forId="tenant-bed"><ui-input id="tenant-bed" formControlName="bedId" placeholder="Available bed ID" /></ui-form-field>
+      </section>
+    } @else if (step() === 3) {
+      <section class="onboarding-section"><h2>KYC metadata</h2>
+        <ui-file-picker id="tenant-kyc-id" label="ID proof metadata" accept=".pdf,.jpg,.jpeg,.png" />
+        <ui-file-picker id="tenant-kyc-address" label="Address proof metadata" accept=".pdf,.jpg,.jpeg,.png" />
+        <ui-file-picker id="tenant-kyc-photo" label="Photo metadata" accept=".jpg,.jpeg,.png" />
+      </section>
+    } @else {
+      <section class="onboarding-section"><h2>Review</h2>
+        <dl class="onboarding-review"><div><dt>Name</dt><dd>{{ form.controls.fullName.value }}</dd></div><div><dt>Phone</dt><dd>{{ form.controls.phone.value }}</dd></div><div><dt>Property</dt><dd>{{ form.controls.propertyId.value }}</dd></div><div><dt>Emergency</dt><dd>{{ form.controls.emergencyName.value }}</dd></div></dl>
+      </section>
+    }
+  </form>
+  <div actions>
+    @if (step() > 0) { <ui-button size="sm" variant="secondary" type="button" (click)="back()">Back</ui-button> }
+    @if (step() < 4) { <ui-button size="sm" type="button" (click)="next()">Continue</ui-button> } @else { <ui-button size="sm" type="button" (click)="create()">Create tenant</ui-button> }
+  </div>
+</app-tpl-form-page>

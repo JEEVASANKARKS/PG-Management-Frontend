@@ -9,6 +9,7 @@
     <aside>
       <section class="profile-card"><h2>Appearance</h2><div class="profile-theme-actions"><ui-button size="sm" variant="secondary" (click)="theme.setMode('light')">Light</ui-button><ui-button size="sm" variant="secondary" (click)="theme.setMode('dark')">Dark</ui-button><ui-button size="sm" variant="secondary" (click)="theme.setMode('system')">System</ui-button></div></section>
       @if (isTenant()) { <section class="profile-card"><h2>Stay summary</h2><ui-key-value [items]="stay()" /></section> }
+      @if (isTenant()) { <section class="profile-card"><h2>Submit KYC</h2><ui-file-picker id="profile-kyc" label="ID proof metadata" accept=".pdf,.jpg,.jpeg,.png" [(ngModel)]="kycFile" /><ui-button size="sm" (click)="submitKyc()">Submit document</ui-button></section> }
     </aside>
   </section>
 </main>

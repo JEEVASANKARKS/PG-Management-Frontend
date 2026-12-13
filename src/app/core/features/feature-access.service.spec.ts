@@ -4,9 +4,14 @@ import { AuthService } from '@core/auth';
 import { PropertyContextService } from '@core/context';
 import { provideMockApi } from '@mocks/http';
 import { FeatureAccessService } from './feature-access.service';
+import { MockDb } from '@mocks/db';
 
 describe('FeatureAccessService', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: [provideMockApi()] }));
+  beforeEach(() => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideMockApi()] });
+    TestBed.inject(MockDb).resetAndReseed();
+  });
 
   it('resolves workspace and property flags as an AND', () => {
     const auth = TestBed.inject(AuthService);

@@ -1,6 +1,6 @@
 <app-tpl-list-page [loading]="store.loading()" [empty]="!store.loading() && !store.error() && store.data().length === 0" [error]="!!store.error()">
   <h1 title>Tenants</h1>
-  <div actions><ui-button size="sm">Add tenant</ui-button></div>
+  <div actions><ui-button size="sm" (click)="router.navigate(['/admin/tenants/new'])">Add tenant</ui-button></div>
   <div filters>
     <ui-filter-bar [search]="store.query().q ?? ''" (searchChange)="search($event)" (clear)="clearFilters()" />
     <div class="tenant-filter-row">
