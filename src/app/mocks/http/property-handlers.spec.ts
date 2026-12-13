@@ -165,4 +165,32 @@ describe('property mock handlers', () => {
     const reset = await firstValueFrom(http.post<ApiResponse<{ featureCatalog: Record<string, boolean> }>>('/api/v1/settings/demo/reset', {}, { params: { latency: '0' } }));
     expect(reset.data.featureCatalog['mess']).toBe(true);
   });
+
+  it('returns seeded occupancy floors, rooms, beds and tenant history', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const response = await firstValueFrom(http.get<ApiResponse<{ floors: { rooms: { beds: { status: string; tenantName?: string }[] }[] }[]; stats: { total: number; occupied: number } }>>('/api/v1/spaces', {
+      params: { latency: '0', propertyId: 'prop_sunrise' },
+    }));
+    expect(response.data.floors.length).toBe(4);
+    expect(response.data.stats.total).toBe(64);
+    expect(response.data.stats.occupied).toBeGreaterThan(0);
+    expect(response.data.floors[0].rooms[0].beds.length).toBeGreaterThan(0);
+  });
+
+  it('filters occupancy by room type and tenant search', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const byType = await firstValueFrom(http.get<ApiResponse<{ floors: { rooms: { type: string }[] }[] }>>('/api/v1/spaces', {
+      params: { latency: '0', propertyId: 'prop_sunrise', 'filter.roomType': 'double' },
+    }));
+    expect(byType.data.floors.flatMap((floor) => floor.rooms).every((room) => room.type === 'double')).toBe(true);
+
+    const byTenant = await firstValueFrom(http.get<ApiResponse<{ floors: unknown[] }>>('/api/v1/spaces', {
+      params: { latency: '0', propertyId: 'prop_sunrise', 'filter.tenant': 'aarav' },
+    }));
+    expect(byTenant.data.floors.length).toBeGreaterThan(0);
+  });
 });

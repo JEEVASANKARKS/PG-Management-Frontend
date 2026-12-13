@@ -1,0 +1,28 @@
+.occupancy-filter-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; }
+.occupancy-filter-row label { display: grid; gap: .375rem; color: var(--color-text-muted); font-size: .75rem; }
+.occupancy-filter-row select, .occupancy-filter-row input { min-height: 2.75rem; width: 100%; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); padding: .625rem .75rem; }
+.occupancy-legend { display: flex; flex-wrap: wrap; gap: .75rem; color: var(--color-text-muted); font-size: .75rem; }
+.occupancy-legend span { display: inline-flex; align-items: center; gap: .375rem; }
+.occupancy-legend i { width: .625rem; height: .625rem; border-radius: 50%; }
+.occupancy-summary { display: flex; flex-wrap: wrap; gap: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); margin-bottom: 1rem; padding: 1rem; color: var(--color-text-muted); }
+.occupancy-summary strong { margin-right: auto; color: var(--color-text); }
+.occupancy-floor { border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); margin-top: .75rem; overflow: hidden; }
+.occupancy-floor-heading { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.5rem; border: 0; border-bottom: 1px solid var(--color-border); background: var(--color-surface-subtle); color: var(--color-text); padding: .75rem 1rem; font-weight: 700; cursor: pointer; }
+.occupancy-floor-heading span:last-child { color: var(--color-text-muted); font-size: .75rem; font-weight: 400; }
+.occupancy-room-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; padding: 1rem; }
+.occupancy-room { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: .75rem; }
+.occupancy-room header { display: grid; margin-bottom: .75rem; }
+.occupancy-room header span { color: var(--color-text-muted); font-size: .75rem; text-transform: capitalize; }
+.occupancy-beds { display: grid; grid-template-columns: repeat(3, minmax(3.25rem, 1fr)); gap: .5rem; }
+.occupancy-bed { display: grid; place-items: center; min-height: 4rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-subtle); color: var(--color-text); cursor: pointer; }
+.occupancy-bed strong { font-size: .75rem; }
+.occupancy-bed span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: .625rem; white-space: nowrap; }
+.bed-status--available, .occupancy-legend i.bed-status--available { background: var(--color-success-soft); color: var(--color-success); }
+.bed-status--occupied, .occupancy-legend i.bed-status--occupied { background: var(--color-brand-soft); color: var(--color-brand-text); border-color: var(--color-brand); }
+.bed-status--pending-approval, .bed-status--pending_approval, .occupancy-legend i.bed-status--pending-approval { background: var(--color-warning-soft); color: var(--color-warning); border: 2px dashed var(--color-warning); }
+.bed-status--maintenance, .occupancy-legend i.bed-status--maintenance { background: var(--color-warning-soft); color: var(--color-warning); }
+.bed-status--inactive, .occupancy-legend i.bed-status--inactive { background: var(--color-surface-subtle); color: var(--color-text-muted); }
+.bed-status--rejected { background: var(--color-danger-soft); color: var(--color-danger); }
+.occupancy-state { display: grid; min-height: 12rem; place-items: center; color: var(--color-text-muted); }
+@media (max-width: 63.999rem) { .occupancy-filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .occupancy-room-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 47.999rem) { .occupancy-filter-row { grid-template-columns: 1fr; } .occupancy-room-grid { grid-template-columns: 1fr; } .occupancy-beds { grid-template-columns: repeat(3, minmax(3.25rem, 1fr)); } }

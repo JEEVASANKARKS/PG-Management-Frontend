@@ -7,6 +7,7 @@ import { provideMockApi } from '@mocks/http';
 
 describe('errorInterceptor', () => {
   it('maps API envelopes to ApiError', async () => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({ providers: [provideMockApi(true)] });
     try {
       await firstValueFrom(TestBed.inject(HttpClient).get('/api/v1/settings', { params: { latency: '0' } }));

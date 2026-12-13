@@ -17,7 +17,7 @@
       <ui-card><div uiCardHeader><strong>Quick actions</strong></div><div class="property-actions"><a [routerLink]="'../spaces'">View spaces</a><a [routerLink]="'../packages'">View packages</a></div></ui-card>
     </div>
   } @else if (tab() === 'spaces') {
-    <ui-card><div uiCardHeader><strong>Spaces</strong></div><p>Occupancy map arrives in S4.1.</p></ui-card>
+    <app-occupancy-page [propertyId]="propertyId()" />
   } @else if (tab() === 'packages') {
     @if (isAdmin()) {
       <app-property-packages [propertyId]="propertyId()" />

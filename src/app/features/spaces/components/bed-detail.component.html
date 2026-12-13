@@ -1,0 +1,17 @@
+<aside class="bed-detail" role="dialog" aria-modal="true" aria-label="Bed details">
+  <header><div><p>Bed</p><h2>{{ bed()?.label }}</h2></div><button type="button" (click)="close()" aria-label="Close">×</button></header>
+  <div class="bed-detail-content">
+    <ui-key-value [items]="details()" />
+    <section><h3>Allocation history</h3>
+      @if (!bed() || bed()?.history.length === 0) { <p class="bed-detail-muted">No allocation history.</p> }
+      @else {
+        <ol class="bed-history">
+          @for (item of bed()?.history ?? []; track item.id) {
+            <li><span [class]="'bed-history-dot bed-history-dot--' + item.status"></span><div><strong>{{ item.tenantName }}</strong><time>{{ item.startDate }}@if (item.endDate) { — {{ item.endDate }} }</time></div></li>
+          }
+        </ol>
+      }
+    </section>
+  </div>
+  <footer><ui-button variant="secondary" (click)="close()">Close</ui-button></footer>
+</aside>

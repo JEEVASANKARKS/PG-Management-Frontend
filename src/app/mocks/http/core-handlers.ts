@@ -414,6 +414,83 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
     return { body: success(context.db.get('workspaces')[0]), status: 200 };
   });
 
+  registry.register('GET', '/api/v1/spaces', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    const propertyId = context.query.propertyId;
+    if (!propertyId) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Property is required.', fields: { propertyId: 'Select a property.' } }), status: 422 };
+    const property = scopedProperties(context).find((candidate) => candidate.id === propertyId);
+    if (!property) return { body: failure({ code: 'NOT_FOUND', message: 'Property not found.' }), status: 404 };
+
+    const floorFilter = context.query.filters['floor'];
+    const typeFilter = context.query.filters['roomType'];
+    const statusFilter = context.query.filters['status'];
+    const tenantSearch = context.query.filters['tenant']?.toLocaleLowerCase();
+
+    const floors = context.db.get('floors')
+      .filter((floor) => floor.propertyId === propertyId && (!floorFilter || floor.id === floorFilter))
+      .sort((left, right) => left.level - right.level)
+      .map((floor) => {
+        const rooms = context.db.get('rooms')
+          .filter((room) => room.floorId === floor.id && (!typeFilter || room.type === typeFilter))
+          .map((room) => {
+            let beds = context.db.get('beds').filter((bed) => bed.roomId === room.id);
+            if (statusFilter) beds = beds.filter((bed) => bed.status === statusFilter);
+            const bedsView = beds.map((bed) => {
+              const allocation = bed.status === 'occupied'
+                ? context.db.get('allocations').find((item) => item.bedId === bed.id && item.status === 'active')
+                : undefined;
+              const tenant = allocation
+                ? context.db.get('tenants').find((item) => item.id === allocation.tenantId)
+                : undefined;
+              if (tenantSearch && !tenant?.fullName.toLocaleLowerCase().includes(tenantSearch)) return null;
+              const packageItem = bed.packageId ? context.db.get('packages').find((item) => item.id === bed.packageId) : undefined;
+              const history = context.db.get('allocations')
+                .filter((item) => item.bedId === bed.id)
+                .map((item) => {
+                  const historyTenant = context.db.get('tenants').find((candidate) => candidate.id === item.tenantId);
+                  return { id: item.id, tenantName: historyTenant?.fullName ?? 'Unknown tenant', startDate: item.startDate, endDate: item.endDate, status: item.status };
+                });
+              return {
+                id: bed.id,
+                label: bed.label,
+                status: bed.status,
+                packageId: bed.packageId,
+                packageName: packageItem?.name,
+                tenantId: tenant?.id,
+                tenantName: tenant?.fullName,
+                allocationId: allocation?.id,
+                history,
+              };
+            }).filter((bed): bed is NonNullable<typeof bed> => bed !== null);
+            return {
+              id: room.id,
+              name: room.name,
+              type: room.type,
+              amenities: room.amenities,
+              status: room.status,
+              beds: bedsView,
+            };
+          })
+          .filter((room) => room.beds.length > 0);
+        return { id: floor.id, label: floor.label, level: floor.level, status: floor.status, rooms };
+      })
+      .filter((floor) => floor.rooms.length > 0);
+
+    const allBeds = context.db.get('beds').filter((bed) => bed.propertyId === propertyId);
+    const occupied = allBeds.filter((bed) => bed.status === 'occupied').length;
+    const stats = {
+      total: allBeds.length,
+      occupied,
+      available: allBeds.filter((bed) => bed.status === 'available').length,
+      maintenance: allBeds.filter((bed) => bed.status === 'maintenance').length,
+      pendingApproval: allBeds.filter((bed) => bed.status === 'pending_approval').length,
+      inactive: allBeds.filter((bed) => bed.status === 'inactive').length,
+      occupancyPercent: allBeds.length === 0 ? 0 : Math.round((occupied / allBeds.length) * 100),
+    };
+    return { body: success({ floors, stats }), status: 200 };
+  });
+
   registry.register('PATCH', '/api/v1/auth/profile', (context) => {
     const user = requiredUser(context);
     if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };

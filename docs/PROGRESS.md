@@ -42,7 +42,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S3.4 — Workspace settings and profile — completed: 2026-12-13
 
 ### Phase 4 — Spaces and approvals
-- [ ] S4.1 — Spaces data layer and occupancy map
+- [~] S4.1 — Spaces data layer and occupancy map — started: 2026-12-13
 - [ ] S4.2 — Add/edit spaces (Admin direct, Manager request)
 - [ ] S4.3 — Approvals inbox and my requests
 

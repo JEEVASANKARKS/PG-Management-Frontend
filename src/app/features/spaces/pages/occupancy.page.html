@@ -1,0 +1,82 @@
+<app-tpl-occupancy-page>
+  <h1 title>Occupancy</h1>
+  <div filters class="occupancy-filter-row">
+    @if (!propertyId()) {
+      <label>Property
+        <select [value]="selectedPropertyId()" (change)="setProperty($event)">
+          @for (property of context.accessibleProperties(); track property.id) { <option [value]="property.id">{{ property.name }}</option> }
+        </select>
+      </label>
+    }
+    <label>Floor
+      <select (change)="setFilter('floor', $event)">
+        <option value="">All floors</option>
+        @for (floor of store.floors(); track floor.id) { <option [value]="floor.id">{{ floor.label }}</option> }
+      </select>
+    </label>
+    <label>Room type
+      <select (change)="setFilter('roomType', $event)">
+        <option value="">All types</option>
+        @for (type of roomTypes; track type) { <option [value]="type">{{ type }}</option> }
+      </select>
+    </label>
+    <label>Status
+      <select (change)="setFilter('status', $event)">
+        <option value="">All statuses</option>
+        <option value="available">Available</option>
+        <option value="occupied">Occupied</option>
+        <option value="maintenance">Maintenance</option>
+        <option value="pending_approval">Pending approval</option>
+        <option value="inactive">Inactive</option>
+        <option value="rejected">Rejected</option>
+      </select>
+    </label>
+    <label class="tenant-search">Tenant
+      <input type="search" placeholder="Search tenant" (input)="tenantSearch($event)" />
+    </label>
+  </div>
+  <div legend class="occupancy-legend" aria-label="Bed status legend">
+    <span><i class="bed-status--available"></i>Available</span>
+    <span><i class="bed-status--occupied"></i>Occupied</span>
+    <span><i class="bed-status--pending-approval"></i>Pending</span>
+    <span><i class="bed-status--maintenance"></i>Maintenance</span>
+    <span><i class="bed-status--inactive"></i>Inactive</span>
+  </div>
+
+  @if (store.loading()) {
+    <p class="occupancy-state" role="status">Loading occupancy...</p>
+  } @else if (store.error()) {
+    <p class="occupancy-state" role="alert">{{ store.error() }}</p>
+  } @else {
+    <section class="occupancy-summary" aria-label="Occupancy summary">
+      <strong>{{ store.stats().occupancyPercent }}% occupied</strong>
+      <span>{{ store.stats().occupied }} occupied</span>
+      <span>{{ store.stats().available }} available</span>
+      <span>{{ store.stats().maintenance }} maintenance</span>
+    </section>
+    @for (floor of store.floors(); track floor.id) {
+      <section class="occupancy-floor">
+        <button type="button" class="occupancy-floor-heading" (click)="toggleFloor(floor.id)" [attr.aria-expanded]="!collapsedFloors().has(floor.id)">
+          <span>{{ floor.label }}</span><span>{{ floor.rooms.length }} rooms</span>
+        </button>
+        @if (!collapsedFloors().has(floor.id)) {
+          <div class="occupancy-room-grid">
+            @for (room of floor.rooms; track room.id) {
+              <article class="occupancy-room">
+                <header><strong>{{ room.name }}</strong><span>{{ room.type }} · {{ room.beds.length }} beds</span></header>
+                <div class="occupancy-beds">
+                  @for (bed of room.beds; track bed.id) {
+                    <button type="button" class="occupancy-bed" [class]="statusClass(bed.status)" [attr.title]="bed.tenantName ? bed.label + ' · ' + bed.tenantName : bed.label" (click)="openBed(bed)">
+                      <strong>{{ bed.label.split('-').at(-1) }}</strong>
+                      <span>{{ bed.status === 'occupied' ? 'Occupied' : bed.status.replace('_', ' ') }}</span>
+                    </button>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    } @empty { <p class="occupancy-state">No beds match the selected filters.</p> }
+  }
+</app-tpl-occupancy-page>
