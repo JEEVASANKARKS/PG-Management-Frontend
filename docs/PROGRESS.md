@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S3.3
+**NEXT:** S3.4
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -38,7 +38,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 3 — Properties, features, packages
 - [x] S3.1 — Properties list and create/edit — completed: 2026-12-13
 - [x] S3.2 — Property detail, feature toggles, manager assignment — completed: 2026-12-13
-- [~] S3.3 — Packages — started: 2026-12-13
+- [x] S3.3 — Packages — completed: 2026-12-13
 - [ ] S3.4 — Workspace settings and profile
 
 ### Phase 4 — Spaces and approvals
@@ -102,6 +102,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S2.9 | Form, occupancy, settings, state, auth templates, real login and 403/404 pages | a105421 | 52 tests pass; login works for Admin, Manager and Tenant demo accounts |
 | 2026-12-13 | S3.1 | Properties API/store, scoped mock list/create/update/status handlers, responsive list page, typed edit/create drawer | 9ccd7de | 56 tests pass; Admin can manage properties and Manager sees assigned properties |
 | 2026-12-13 | S3.2 | Property detail tabs, feature toggles, manager assignment, feature-change notifications, workspace-aware feature access | c32ac50 | 58 tests pass; property feature changes update Manager and Tenant access |
+| 2026-12-13 | S3.3 | Property package API/store, create/edit drawers, archive/restore status, bed usage counts, and Mess-dependent food validation | 9ecf830 | 61 tests pass; existing allocation snapshots remain separate |
 
 ## Decisions made during sessions
 
