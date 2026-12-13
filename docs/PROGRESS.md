@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S2.8
+**NEXT:** S2.9
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -32,7 +32,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S2.5 — Data display (table, pagination, filter bar, tabs, stepper, timeline) — completed: 2026-12-13
 - [x] S2.6 — Charts (SVG) — completed: 2026-12-13
 - [x] S2.7 — Responsive app shell — completed: 2026-12-13
-- [~] S2.8 — Page templates A (dashboard, list, detail) — started: 2026-12-13
+- [x] S2.8 — Page templates A (dashboard, list, detail) — completed: 2026-12-13
 - [ ] S2.9 — Page templates B (form/wizard, occupancy, settings, states, auth) and login page
 
 ### Phase 3 — Properties, features, packages
@@ -98,6 +98,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S2.5 | Data table, pagination, filter bar, states, tabs, stepper, timeline, breadcrumb, key-value list, and page templates | 749b8ff | 41 tests pass; initial bundle warning is 16.65 kB above the 500 kB warning budget |
 | 2026-12-13 | S2.6 | Themable SVG sparkline, grouped/stacked bar, donut, multi-series line, occupancy bar, and accessible fallbacks | 8e22196 | 45 tests pass; initial bundle warning is 27.13 kB above the 500 kB warning budget |
 | 2026-12-13 | S2.7 | Responsive role-aware sidebar, tablet rail, mobile tabs and More drawer, command palette, property context, and top-bar actions | 357fec4 | 48 tests pass; build warns for 500 kB initial and 4 kB component CSS budgets |
+| 2026-12-13 | S2.8 | Dashboard, list, and detail page templates with loading/empty/error/bulk states, slot docs, and responsive kit demos | 88f8982 | 50 tests pass; build has existing bundle and CSS budget warnings |
 
 ## Decisions made during sessions
 
