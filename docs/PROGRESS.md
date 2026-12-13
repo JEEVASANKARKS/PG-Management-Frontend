@@ -120,6 +120,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S9.1 | Feature-flagged Mess weekly menu grid and meal timings (`mess` routes, drawers, mock handlers, Tenant home timings, flag-off tests) | 0231353 | 124 tests pass; touched features/mess, mocks/handlers, core/models, features/dashboard |
 | 2026-12-13 | S9.2 | Feature-flagged Visitors log and Tenant gate-pass workflow (drawers, notifications, status transitions, flag-off tests) | 20beabd | 128 tests pass; touched features/visitors, mocks/handlers, app.routes.ts |
 | 2026-12-13 | S9.3 | Feature-flagged Announcements feed, create/edit drawer with multi-property & expiry, notifications, pinned-first tenant feed, flag-off tests | 0ae4b8a | 132 tests pass; touched features/announcements, mocks/handlers, app.routes.ts |
+| 2026-12-13 | S9.4 | Feature-flagged Admin Expenses log with category/month filters, collections summary, create drawer, CSV export, flag-off tests | de3df58 | 135 tests pass; touched features/expenses, mocks/handlers, app.routes.ts |
 
 ## Decisions made during sessions
 
