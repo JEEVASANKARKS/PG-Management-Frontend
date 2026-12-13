@@ -1,0 +1,40 @@
+<aside class="expense-drawer" role="dialog" aria-modal="true" aria-label="Log expense">
+  <header>
+    <div>
+      <h2 class="type-h3">Log expense</h2>
+      <p class="type-caption">Record operating expenses by property and category</p>
+    </div>
+    <ui-icon-button icon="x" label="Close" (click)="close()" />
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ui-form-field label="Property" forId="exp-property" [required]="true" [error]="errors()['propertyId']">
+      <ui-select id="exp-property" formControlName="propertyId" [options]="propertyOptions()" />
+    </ui-form-field>
+
+    <ui-form-field label="Category" forId="exp-category" [required]="true" [error]="errors()['category']">
+      <ui-select id="exp-category" formControlName="category" [options]="categoryOptions" />
+    </ui-form-field>
+
+    <ui-form-field label="Amount" forId="exp-amount" [required]="true" [error]="errors()['amount']">
+      <ui-money-input id="exp-amount" label="Expense amount" formControlName="amount" />
+    </ui-form-field>
+
+    <ui-form-field label="Date" forId="exp-date" [required]="true" [error]="errors()['date']">
+      <ui-date-input id="exp-date" label="Expense date" formControlName="date" />
+    </ui-form-field>
+
+    <ui-form-field label="Vendor (optional)" forId="exp-vendor">
+      <ui-input id="exp-vendor" formControlName="vendor" placeholder="Vendor or utility provider" />
+    </ui-form-field>
+
+    <ui-form-field label="Note (optional)" forId="exp-note">
+      <ui-textarea id="exp-note" formControlName="note" placeholder="Invoice reference or details" />
+    </ui-form-field>
+
+    <footer>
+      <ui-button variant="secondary" type="button" (click)="close()">Cancel</ui-button>
+      <ui-button type="submit" [loading]="store.saving()" [disabled]="store.saving()">Save expense</ui-button>
+    </footer>
+  </form>
+</aside>

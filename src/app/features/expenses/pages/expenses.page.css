@@ -1,0 +1,57 @@
+.expenses-subtitle {
+  margin: .25rem 0 0;
+}
+
+.expenses-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.expenses-top {
+  display: grid;
+  gap: .875rem;
+}
+
+.expenses-scope-hint {
+  margin: 0;
+  padding: .625rem .875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  font-size: .8125rem;
+}
+
+.expenses-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.expenses-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+}
+
+.expenses-filter-row ui-filter-bar {
+  flex: 1 1 18rem;
+}
+
+.expenses-select {
+  min-height: 2.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 0 .75rem;
+  font-size: .875rem;
+}
+
+@media (max-width: 47.999rem) {
+  .expenses-summary {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,90 @@
+@if (!expensesEnabled()) {
+  <ui-empty-state
+    title="Expenses is turned off"
+    description="Enable Expenses for this workspace or property to log and review operating expenses."
+  />
+} @else {
+  <app-tpl-list-page
+    [loading]="store.loading()"
+    [empty]="isEmpty()"
+    [error]="!!store.error()"
+    (retry)="reload()"
+  >
+    <div title>
+      <h1 class="type-h1">Expenses</h1>
+      <p class="type-caption expenses-subtitle">Track operating expenses against monthly collections.</p>
+    </div>
+
+    <div actions class="expenses-actions">
+      <ui-button variant="secondary" size="sm" data-testid="export-expenses-btn" (click)="exportCsv()">Export CSV</ui-button>
+      <ui-button size="sm" data-testid="log-expense-btn" (click)="openCreate()">Log expense</ui-button>
+    </div>
+
+    <div filterBar class="expenses-top">
+      @if (store.excludedCount() > 0) {
+        <p class="expenses-scope-hint" role="note">
+          Showing properties with Expenses enabled: {{ store.enabledPropertyNames().join(', ') }}.
+        </p>
+      }
+
+      @if (store.monthlySummary(); as summary) {
+        <section class="expenses-summary" aria-label="Monthly summary against collections">
+          <ui-stat-card
+            [label]="'Collections (' + summary.period + ')'"
+            [value]="money(summary.collections)"
+            delta="Paid rent & charges"
+            tone="success"
+          />
+          <ui-stat-card
+            [label]="'Expenses (' + summary.period + ')'"
+            [value]="money(summary.expenses)"
+            delta="Logged operating costs"
+            tone="warning"
+          />
+          <ui-stat-card
+            [label]="'Net (' + summary.period + ')'"
+            [value]="money(summary.net)"
+            delta="Collections minus expenses"
+            [tone]="summary.net >= 0 ? 'brand' : 'danger'"
+          />
+        </section>
+      }
+
+      <div class="expenses-filter-row">
+        <ui-filter-bar (searchChange)="search($event)" (clear)="clearFilters()" />
+        <select class="expenses-select" aria-label="Filter by category" (change)="setCategory($event)">
+          <option value="">All categories</option>
+          @for (category of store.categories(); track category) {
+            <option [value]="category">{{ category }}</option>
+          }
+        </select>
+        <input
+          type="month"
+          class="expenses-select"
+          aria-label="Filter by month"
+          [value]="store.query().filters['period'] ?? ''"
+          (change)="setPeriod($event)"
+        />
+      </div>
+    </div>
+
+    <ui-data-table
+      [columns]="columns"
+      [rows]="store.items()"
+      rowId="id"
+    />
+
+    <ui-pagination
+      pagination
+      [total]="store.total()"
+      [page]="store.query().page"
+      [pageSize]="store.query().pageSize"
+      (pageChange)="setPage($event)"
+    />
+
+    <div emptyState>
+      <strong>No expenses found</strong>
+      <p>Try adjusting your filters or log a new expense.</p>
+    </div>
+  </app-tpl-list-page>
+}

@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S9.4
+**NEXT:** S9.5
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -68,7 +68,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S9.1 — Mess — completed: 2026-12-13
 - [x] S9.2 — Visitors and gate pass — completed: 2026-12-13
 - [x] S9.3 — Announcements — completed: 2026-12-13
-- [ ] S9.4 — Expenses
+- [x] S9.4 — Expenses — completed: 2026-12-13
 - [ ] S9.5 — Reports and audit
 
 ### Phase 10 — Hardening
@@ -137,6 +137,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - S9.1: Added optional messTimings on Property with DEFAULT_MESS_TIMINGS fallback — keeps existing seed data compatible while persisting per-property meal timings in MockDb.
 - S9.2: VisitorsPageComponent serves /admin/visitors, /manager/visitors, and /tenant/gate-pass via PermissionService — shares table, filter, and drawer flows while enforcing role and feature-flag rules.
 - S9.3: AnnouncementsPageComponent serves Admin, Manager, and Tenant with pinned-first ordering and tenant expiry filtering — enforces manager assigned-property scope in AnnouncementDrawerComponent and mock handlers.
+- S9.4: Implemented GET /api/v1/expenses/export on the mock API alongside Blob download — ensures CSV export obeys expenses feature-flag and filter scope.
 
 ## Open questions
 
