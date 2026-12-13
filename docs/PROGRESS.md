@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S3.1
+**NEXT:** S3.2
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -36,7 +36,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S2.9 — Page templates B (form/wizard, occupancy, settings, states, auth) and login page — completed: 2026-12-13
 
 ### Phase 3 — Properties, features, packages
-- [~] S3.1 — Properties list and create/edit — started: 2026-12-13
+- [x] S3.1 — Properties list and create/edit — completed: 2026-12-13
 - [ ] S3.2 — Property detail, feature toggles, manager assignment
 - [ ] S3.3 — Packages
 - [ ] S3.4 — Workspace settings and profile
@@ -100,6 +100,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S2.7 | Responsive role-aware sidebar, tablet rail, mobile tabs and More drawer, command palette, property context, and top-bar actions | 357fec4 | 48 tests pass; build warns for 500 kB initial and 4 kB component CSS budgets |
 | 2026-12-13 | S2.8 | Dashboard, list, and detail page templates with loading/empty/error/bulk states, slot docs, and responsive kit demos | 88f8982 | 50 tests pass; build has existing bundle and CSS budget warnings |
 | 2026-12-13 | S2.9 | Form, occupancy, settings, state, auth templates, real login and 403/404 pages | a105421 | 52 tests pass; login works for Admin, Manager and Tenant demo accounts |
+| 2026-12-13 | S3.1 | Properties API/store, scoped mock list/create/update/status handlers, responsive list page, typed edit/create drawer | 9ccd7de | 56 tests pass; Admin can manage properties and Manager sees assigned properties |
 
 ## Decisions made during sessions
 
