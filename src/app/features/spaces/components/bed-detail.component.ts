@@ -4,6 +4,7 @@ import { OverlayRef } from '@angular/cdk/overlay';
 import { AuthService } from '@core/auth';
 import { UI_DRAWER_REF, UiButtonComponent, UiKeyValueComponent, UiKeyValue } from '@shared/ui';
 import { SpacesStore } from '../store/spaces.store';
+import { TenantsStore } from '@features/tenants';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -15,7 +16,9 @@ import { SpacesStore } from '../store/spaces.store';
 export class BedDetailComponent {
   readonly auth = inject(AuthService);
   readonly store = inject(SpacesStore);
+  readonly tenants = inject(TenantsStore);
   readonly bed = this.store.selectedBed;
+  readonly tenantId = '';
   private readonly ref = inject<OverlayRef>(UI_DRAWER_REF);
   readonly isManager = this.auth.user()?.role === 'manager';
 

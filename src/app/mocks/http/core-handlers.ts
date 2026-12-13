@@ -1,7 +1,7 @@
 import { HttpRequest } from '@angular/common/http';
 
 import { failure, success } from '@core/http';
-import { Bed, ChangeRequest, FeatureKey, Floor, Inclusion, KycDocument, Package, Property, Room, Tenant } from '@core/models';
+import { Allocation, Bed, ChangeRequest, FeatureKey, Floor, Inclusion, KycDocument, Package, Property, Room, Tenant } from '@core/models';
 import { MockRouteRegistry, MockHandlerContext } from './route-registry';
 import { applyListQuery } from './list-helper';
 import { formatInr } from '@core/utils';
@@ -885,6 +885,124 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
     context.db.replace('tenants', context.db.get('tenants').map((item) => item.id === updated.id ? updated : item));
     const tenantUser = context.db.get('users').find((candidate) => candidate.tenantId === updated.id);
     if (tenantUser) context.db.insert('notifications', { id: `notif_kyc_review_${updated.id}_${Date.now()}`, recipientUserId: tenantUser.id, type: 'tenant.kyc_reviewed', title: `KYC ${status}`, body: status === 'verified' ? 'A KYC document was verified.' : `A KYC document was rejected: ${note}`, entityRef: { kind: 'tenant', id: updated.id }, createdAt: new Date().toISOString() });
+    return { body: success(updated), status: 200 };
+  });
+
+  function allocationTenantAndBed(context: MockHandlerContext, tenantId: string, bedId: string) {
+    const tenant = context.db.get('tenants').find((item) => item.id === tenantId);
+    const bed = context.db.get('beds').find((item) => item.id === bedId);
+    const room = bed ? context.db.get('rooms').find((item) => item.id === bed.roomId) : undefined;
+    const floor = room ? context.db.get('floors').find((item) => item.id === room.floorId) : undefined;
+    return { tenant, bed, room, floor };
+  }
+
+  registry.register('POST', '/api/v1/tenants/:tenantId/allocations', (context) => {
+    const user = requiredUser(context);
+    if (!user || (user.role !== 'admin' && user.role !== 'manager')) return { body: failure({ code: 'FORBIDDEN', message: 'Allocation access is required.' }), status: 403 };
+    const tenantId = context.params['tenantId'];
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const bedId = typeof body['bedId'] === 'string' ? body['bedId'] : '';
+    const { tenant, bed, room, floor } = allocationTenantAndBed(context, tenantId, bedId);
+    if (!tenant) return { body: failure({ code: 'NOT_FOUND', message: 'Tenant not found.' }), status: 404 };
+    if (user.role === 'manager' && !context.db.get('properties').some((property) => property.managerIds.includes(user.id) && property.id === tenant.propertyId)) {
+      return { body: failure({ code: 'FORBIDDEN', message: 'Tenant is outside your scope.' }), status: 403 };
+    }
+    const fields: Record<string, string> = {};
+    if (!bed) fields['bedId'] = 'Select a bed.';
+    if (bed && bed.status !== 'available') fields['bedStatus'] = 'Bed must be available.';
+    if (bed && bed.propertyId !== tenant.propertyId) fields['propertyId'] = 'Bed and tenant properties must match.';
+    if (tenant.status === 'checked_out') fields['tenantStatus'] = 'Checked-out tenants cannot be assigned.';
+    if (tenant.kycStatus !== 'verified') fields['kycStatus'] = 'Tenant KYC must be verified.';
+    if (context.db.get('allocations').some((allocation) => allocation.tenantId === tenant.id && allocation.status === 'active')) fields['allocation'] = 'Tenant already has an active allocation.';
+    if (room?.status !== 'active') fields['roomStatus'] = 'Bed room must be active.';
+    if (floor?.status !== 'active') fields['floorStatus'] = 'Bed floor must be active.';
+    if (Object.keys(fields).length) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Check allocation fields.', fields }), status: 422 };
+    const pkg = bed?.packageId ? context.db.get('packages').find((item) => item.id === bed.packageId) : undefined;
+    if (!pkg) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Select a bed with a package.', fields: { packageId: 'Bed package is required.' } }), status: 422 };
+    const allocation: Allocation = {
+      id: `alloc_${Date.now().toString(36)}_${tenant.id}`,
+      tenantId: tenant.id,
+      propertyId: tenant.propertyId,
+      bedId: bed!.id,
+      startDate: new Date().toISOString(),
+      status: 'active',
+      packageSnapshot: {
+        packageId: pkg.id,
+        name: pkg.name,
+        monthlyRent: pkg.monthlyRent,
+        deposit: pkg.deposit,
+        inclusions: [...pkg.inclusions],
+        gstApplicable: pkg.gstApplicable,
+      },
+      deposit: { amount: pkg.deposit, status: body['depositPaid'] === true ? 'paid' : 'pending' },
+    };
+    context.db.insert('allocations', allocation);
+    context.db.replace('beds', context.db.get('beds').map((item) => item.id === bed!.id ? { ...item, status: 'occupied' as const } : item));
+    context.db.replace('tenants', context.db.get('tenants').map((item) => item.id === tenant.id ? { ...item, status: 'active' as const } : item));
+    const tenantUser = context.db.get('users').find((item) => item.tenantId === tenant.id);
+    if (tenantUser) context.db.insert('notifications', { id: `notif_assign_${allocation.id}`, recipientUserId: tenantUser.id, type: 'allocation.assigned', title: 'Bed assigned', body: `Your bed ${bed!.label} is now allocated.`, entityRef: { kind: 'allocation', id: allocation.id }, createdAt: allocation.startDate });
+    return { body: success(allocation), status: 201 };
+  });
+
+  registry.register('PATCH', '/api/v1/tenants/:tenantId/allocations/current', (context) => {
+    const user = requiredUser(context);
+    if (!user || (user.role !== 'admin' && user.role !== 'manager')) return { body: failure({ code: 'FORBIDDEN', message: 'Allocation access is required.' }), status: 403 };
+    const tenantId = context.params['tenantId'];
+    const tenant = context.db.get('tenants').find((item) => item.id === tenantId);
+    if (!tenant) return { body: failure({ code: 'NOT_FOUND', message: 'Tenant not found.' }), status: 404 };
+    const current = context.db.get('allocations').find((allocation) => allocation.tenantId === tenantId && allocation.status === 'active');
+    if (!current) return { body: failure({ code: 'CONFLICT', message: 'Tenant has no active allocation.', fields: { allocation: 'Only an active allocation can be moved.' } }), status: 409 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const targetId = typeof body['bedId'] === 'string' ? body['bedId'] : '';
+    const target = context.db.get('beds').find((bed) => bed.id === targetId);
+    if (!target) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Select a target bed.', fields: { bedId: 'Target bed is required.' } }), status: 422 };
+    if (target.status !== 'available') return { body: failure({ code: 'VALIDATION_FAILED', message: 'Target bed is not available.', fields: { bedStatus: 'Target bed must be available.' } }), status: 422 };
+    if (target.propertyId !== tenant.propertyId) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Target bed is outside the tenant property.', fields: { propertyId: 'Bed and tenant properties must match.' } }), status: 422 };
+    const now = new Date().toISOString();
+    const transferred: Allocation = { ...current, status: 'transferred', endDate: now };
+    const next: Allocation = { ...current, id: `alloc_${Date.now().toString(36)}_${tenant.id}`, bedId: target.id, startDate: now, status: 'active', endDate: undefined };
+    context.db.replace('allocations', context.db.get('allocations').map((allocation) => allocation.id === current.id ? transferred : allocation).concat(next));
+    context.db.replace('beds', context.db.get('beds').map((bed) => bed.id === current.bedId ? { ...bed, status: 'available' as const } : bed.id === target.id ? { ...bed, status: 'occupied' as const } : bed));
+    const tenantUser = context.db.get('users').find((item) => item.tenantId === tenant.id);
+    if (tenantUser) context.db.insert('notifications', { id: `notif_move_${next.id}`, recipientUserId: tenantUser.id, type: 'allocation.moved', title: 'Bed moved', body: `Your allocation moved to bed ${target.label}.`, entityRef: { kind: 'allocation', id: next.id }, createdAt: now });
+    return { body: success(next), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/tenants/:tenantId/allocations/checkout', (context) => {
+    const user = requiredUser(context);
+    if (!user || (user.role !== 'admin' && user.role !== 'manager')) return { body: failure({ code: 'FORBIDDEN', message: 'Allocation access is required.' }), status: 403 };
+    const tenantId = context.params['tenantId'];
+    const tenant = context.db.get('tenants').find((item) => item.id === tenantId);
+    if (!tenant) return { body: failure({ code: 'NOT_FOUND', message: 'Tenant not found.' }), status: 404 };
+    const current = context.db.get('allocations').find((allocation) => allocation.tenantId === tenantId && allocation.status === 'active');
+    if (!current) return { body: failure({ code: 'CONFLICT', message: 'Tenant has no active allocation.', fields: { allocation: 'Only an active allocation can be checked out.' } }), status: 409 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const dues = context.db.get('bills').filter((bill) => bill.tenantId === tenantId).reduce((total, bill) => total + Math.max(0, bill.total - bill.paid), 0);
+    const fields: Record<string, string> = {};
+    if (dues > 0 && body['confirmDues'] !== true) fields['dues'] = 'Confirm that dues have been handled before check-out.';
+    if (current.deposit.status === 'pending') fields['depositStatus'] = 'Deposit status must be updated before check-out.';
+    if (Object.keys(fields).length) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Check-out requires confirmation.', fields }), status: 422 };
+    const now = new Date().toISOString();
+    const ended: Allocation = { ...current, status: 'ended', endDate: now };
+    context.db.replace('allocations', context.db.get('allocations').map((allocation) => allocation.id === current.id ? ended : allocation));
+    context.db.replace('beds', context.db.get('beds').map((bed) => bed.id === current.bedId ? { ...bed, status: body['moveToMaintenance'] === true ? 'maintenance' as const : 'available' as const } : bed));
+    context.db.replace('tenants', context.db.get('tenants').map((item) => item.id === tenant.id ? { ...item, status: 'checked_out' as const } : item));
+    const tenantUser = context.db.get('users').find((item) => item.tenantId === tenant.id);
+    if (tenantUser) context.db.insert('notifications', { id: `notif_checkout_${ended.id}`, recipientUserId: tenantUser.id, type: 'allocation.checked_out', title: 'Checked out', body: 'Your allocation has ended.', entityRef: { kind: 'allocation', id: ended.id }, createdAt: now });
+    return { body: success(ended), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/tenants/:tenantId/allocations/deposit', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const tenantId = context.params['tenantId'];
+    const current = context.db.get('allocations').find((allocation) => allocation.tenantId === tenantId && allocation.status === 'active');
+    if (!current) return { body: failure({ code: 'CONFLICT', message: 'Tenant has no active allocation.' }), status: 409 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const status = body['status'];
+    if (status !== 'pending' && status !== 'paid' && status !== 'refunded') return { body: failure({ code: 'VALIDATION_FAILED', message: 'Invalid deposit status.', fields: { status: 'Use pending, paid or refunded.' } }), status: 422 };
+    const updated: Allocation = { ...current, deposit: { ...current.deposit, status } };
+    context.db.replace('allocations', context.db.get('allocations').map((allocation) => allocation.id === current.id ? updated : allocation));
     return { body: success(updated), status: 200 };
   });
 

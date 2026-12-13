@@ -7,6 +7,7 @@ import { Package, Property } from '@core/models';
 import { AuthService } from '@core/auth';
 import { FeatureAccessService } from '@core/features';
 import { provideMockApi } from './provide-mock-api';
+import { MockDb } from '@mocks/db';
 
 describe('property mock handlers', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideMockApi()] }));
@@ -342,5 +343,51 @@ describe('property mock handlers', () => {
     await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
     const reviewed = await firstValueFrom(http.patch<ApiResponse<{ kycStatus: string }>>(`/api/v1/tenants/ten_001/kyc/${documentId}`, { status: 'verified', note: '' }, { params: { latency: '0' } }));
     expect(reviewed.data.kycStatus).toBe('verified');
+  });
+
+  it('rejects invalid bed assignments with field-level errors', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    try {
+      await firstValueFrom(http.post('/api/v1/tenants/ten_106/allocations', { bedId: 'bed_sun_1_1_A' }, { params: { latency: '0' } }));
+      throw new Error('Expected invalid assignment to fail');
+    } catch (error) {
+      expect((error as { status: number }).status).toBe(422);
+    }
+  });
+
+  it('assigns a bed, moves it, updates deposit and checks out', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const db = TestBed.inject(MockDb);
+    const available = db.get('beds').filter((bed) => bed.propertyId === 'prop_sunrise' && bed.status === 'available');
+    const target = available[0];
+    const moveTarget = available.find((bed) => bed.id !== target.id);
+    if (!target || !moveTarget) throw new Error('Expected available Sunrise beds');
+    db.replace('beds', db.get('beds').map((bed) =>
+      bed.id === target.id || bed.id === moveTarget.id
+        ? { ...bed, packageId: 'pkg_sun_1' }
+        : bed));
+    db.replace('tenants', db.get('tenants').map((tenant) => tenant.id === 'ten_106'
+      ? { ...tenant, propertyId: 'prop_sunrise', status: 'active', kycStatus: 'verified' }
+      : tenant));
+    const assigned = await firstValueFrom(http.post<ApiResponse<{ id: string; bedId: string; packageSnapshot: { name: string } }>>('/api/v1/tenants/ten_106/allocations', {
+      bedId: target.id,
+      depositPaid: true,
+    }, { params: { latency: '0' } }));
+    expect(assigned.data.bedId).toBe(target.id);
+    expect(assigned.data.packageSnapshot.name).toBeTruthy();
+
+    const deposit = await firstValueFrom(http.patch<ApiResponse<{ deposit: { status: string } }>>('/api/v1/tenants/ten_106/allocations/deposit', { status: 'paid' }, { params: { latency: '0' } }));
+    expect(deposit.data.deposit.status).toBe('paid');
+
+    const moved = await firstValueFrom(http.patch<ApiResponse<{ bedId: string; status: string }>>('/api/v1/tenants/ten_106/allocations/current', { bedId: moveTarget.id }, { params: { latency: '0' } }));
+    expect(moved.data.bedId).toBe(moveTarget.id);
+    expect(moved.data.status).toBe('active');
+
+    const checkedOut = await firstValueFrom(http.patch<ApiResponse<{ status: string }>>('/api/v1/tenants/ten_106/allocations/checkout', { bedId: moveTarget.id, confirmDues: true, moveToMaintenance: true }, { params: { latency: '0' } }));
+    expect(checkedOut.data.status).toBe('ended');
   });
 });

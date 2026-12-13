@@ -16,6 +16,19 @@
       <ui-card><div uiCardHeader><strong>Profile</strong></div><ui-key-value [items]="profileValues()" /></ui-card>
     } @else if (tab() === 'stay') {
       <ui-card><div uiCardHeader><strong>Allocation history</strong></div>
+        @if (isAdmin() || isManager()) {
+          <div class="allocation-actions">
+            <label>Bed ID <input class="tenant-review-input" [value]="actionBedId()" (input)="actionBedId.set($any($event.target).value)" placeholder="e.g. bed_sun_1_1_A" /></label>
+            <ui-button size="sm" (click)="assignOrMove()">{{ store.detail()?.tenant.allocation ? 'Move bed' : 'Assign bed' }}</ui-button>
+            @if (!store.detail()?.tenant.allocation) { <label>Deposit status<select [value]="depositStatus()" (change)="depositStatus.set($any($event.target).value)"><option value="pending">Pending</option><option value="paid">Paid</option><option value="refunded">Refunded</option></select></label> }
+            @if (store.detail()?.tenant.allocation) {
+              <label><input type="checkbox" [checked]="confirmDues()" (change)="confirmDues.set($any($event.target).checked)" /> Dues handled</label>
+              <label><input type="checkbox" [checked]="moveToMaintenance()" (change)="moveToMaintenance.set($any($event.target).checked)" /> Move bed to maintenance</label>
+              @if (isAdmin()) { <label>Deposit<select [value]="store.detail()?.tenant.allocation?.deposit.status ?? 'pending'" (change)="updateDeposit($any($event.target).value)"><option value="pending">Pending</option><option value="paid">Paid</option><option value="refunded">Refunded</option></select></label> }
+              <ui-button size="sm" variant="danger" (click)="checkout()">Check out</ui-button>
+            }
+          </div>
+        }
         @if (detail.allocations.length === 0) { <p>No allocations.</p> }
         @else { <div class="tenant-list-rows">@for (allocation of detail.allocations; track allocation.id) { <article><strong>{{ allocation.packageSnapshot.name }}</strong><span>{{ allocation.startDate }} · {{ allocation.status }}</span></article> }</div> }
       </ui-card>

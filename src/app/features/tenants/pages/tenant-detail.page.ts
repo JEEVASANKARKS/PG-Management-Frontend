@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, ParamMap } from '@angular/router';
 import { map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -24,6 +24,10 @@ export class TenantDetailPageComponent {
   readonly tab = computed(() => this.route.snapshot.firstChild?.url[0]?.path ?? 'profile');
   readonly isAdmin = computed(() => this.auth.user()?.role === 'admin');
   readonly isManager = computed(() => this.auth.user()?.role === 'manager');
+  readonly actionBedId = signal('');
+  readonly confirmDues = signal(false);
+  readonly moveToMaintenance = signal(false);
+  readonly depositStatus = signal<'pending' | 'paid' | 'refunded'>('pending');
   readonly tabs: UiTabItem[] = [
     { label: 'Profile', value: 'profile' },
     { label: 'Stay', value: 'stay' },
@@ -61,5 +65,22 @@ export class TenantDetailPageComponent {
   }
   setReviewNote(documentId: string, event: Event): void {
     this.reviewNote.set(documentId, (event.target as HTMLInputElement).value);
+  }
+  assignOrMove(): void {
+    const tenantId = this.store.detail()?.tenant.id;
+    if (!tenantId || !this.actionBedId()) return;
+    const current = this.store.detail()?.allocations.find((allocation) => allocation.status === 'active');
+    void (current
+      ? this.store.move(tenantId, { bedId: this.actionBedId(), confirmDues: this.confirmDues() })
+      : this.store.assign(tenantId, { bedId: this.actionBedId(), depositPaid: this.depositStatus() === 'paid' }));
+  }
+  checkout(): void {
+    const tenantId = this.store.detail()?.tenant.id;
+    if (!tenantId) return;
+    void this.store.checkout(tenantId, { bedId: this.store.detail()?.tenant.allocation?.bedId ?? '', confirmDues: this.confirmDues(), moveToMaintenance: this.moveToMaintenance() });
+  }
+  updateDeposit(status: 'pending' | 'paid' | 'refunded'): void {
+    const tenantId = this.store.detail()?.tenant.id;
+    if (tenantId) void this.store.updateDeposit(tenantId, status);
   }
 }

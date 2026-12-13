@@ -6,10 +6,12 @@ import { TenantsApi } from '../api/tenants.api';
 import { TenantDetailView, TenantListItem } from '../models/tenant-list-item';
 import { OnboardingValue } from '../models/tenant.validators';
 import { KycDocument, KycDocumentStatus } from '@core/models';
+import { AllocationApi, AllocationActionValue } from '../api/allocation.api';
 
 @Injectable({ providedIn: 'root' })
 export class TenantsStore {
   private readonly api = inject(TenantsApi);
+  private readonly allocationApi = inject(AllocationApi);
   private readonly state = signal<{ data: TenantListItem[]; detail: TenantDetailView | null; loading: boolean; error: string | null; total: number; query: ListQuery }>({
     data: [], detail: null, loading: false, error: null, total: 0, query: { ...DEFAULT_LIST_QUERY, pageSize: 10 },
   });
@@ -72,6 +74,46 @@ export class TenantsStore {
       return true;
     } catch {
       this.state.update((state) => ({ ...state, error: 'Could not submit document.' }));
+      return false;
+    }
+  }
+  async assign(tenantId: string, value: AllocationActionValue): Promise<boolean> {
+    try {
+      await firstValueFrom(this.allocationApi.assign(tenantId, value));
+      await this.loadDetail(tenantId);
+      return true;
+    } catch {
+      this.state.update((state) => ({ ...state, error: 'Could not assign bed.' }));
+      return false;
+    }
+  }
+  async move(tenantId: string, value: AllocationActionValue): Promise<boolean> {
+    try {
+      await firstValueFrom(this.allocationApi.move(tenantId, value));
+      await this.loadDetail(tenantId);
+      return true;
+    } catch {
+      this.state.update((state) => ({ ...state, error: 'Could not move bed.' }));
+      return false;
+    }
+  }
+  async checkout(tenantId: string, value: AllocationActionValue): Promise<boolean> {
+    try {
+      await firstValueFrom(this.allocationApi.checkout(tenantId, value));
+      await this.loadDetail(tenantId);
+      return true;
+    } catch {
+      this.state.update((state) => ({ ...state, error: 'Could not check out tenant.' }));
+      return false;
+    }
+  }
+  async updateDeposit(tenantId: string, status: 'pending' | 'paid' | 'refunded'): Promise<boolean> {
+    try {
+      await firstValueFrom(this.allocationApi.deposit(tenantId, status));
+      await this.loadDetail(tenantId);
+      return true;
+    } catch {
+      this.state.update((state) => ({ ...state, error: 'Could not update deposit.' }));
       return false;
     }
   }
