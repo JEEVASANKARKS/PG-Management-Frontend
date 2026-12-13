@@ -16,3 +16,4 @@ export * from './ui-feedback/ui-divider.component';
 export * from './forms';
 export * from './overlays';
 export * from './data';
+export * from './charts';

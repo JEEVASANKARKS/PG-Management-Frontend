@@ -139,4 +139,16 @@
       <ui-key-value [items]="keyValues" />
     </div>
   </section>
+
+  <section class="kit-section" aria-labelledby="charts-title">
+    <h2 id="charts-title" class="type-heading">Charts</h2>
+    <div class="chart-grid">
+      <ui-card><div uiCardHeader><strong>Sparkline</strong></div><ui-sparkline [values]="sparklineValues" ariaLabel="Occupancy trend" /></ui-card>
+      <ui-card><div uiCardHeader><strong>Grouped bar chart</strong></div><ui-bar-chart [items]="barItems" ariaLabel="Monthly occupancy and collections" /></ui-card>
+      <ui-card><div uiCardHeader><strong>Stacked bar chart</strong></div><ui-bar-chart [items]="barItems" [stacked]="true" ariaLabel="Stacked occupancy chart" /></ui-card>
+      <ui-card><div uiCardHeader><strong>Occupancy</strong></div><ui-donut [items]="donutItems" ariaLabel="Bed occupancy split" /></ui-card>
+      <ui-card class="chart-wide"><div uiCardHeader><strong>Collections</strong></div><ui-line-chart [series]="lineSeries" ariaLabel="Collected and billed over six months" /></ui-card>
+      <ui-card><div uiCardHeader><strong>Bed occupancy</strong></div><ui-occupancy-bar [occupied]="77" ariaLabel="Bed occupancy" /></ui-card>
+    </div>
+  </section>
 </main>

@@ -53,6 +53,14 @@ import {
   UiBreadcrumbComponent,
   UiKeyValueComponent,
   UiKeyValue,
+  UiSparklineComponent,
+  UiBarChartComponent,
+  UiDonutComponent,
+  UiLineChartComponent,
+  UiOccupancyBarComponent,
+  ChartBarItem,
+  ChartPoint,
+  ChartSeries,
 } from '@shared/ui';
 
 interface KitTenantRow {
@@ -64,7 +72,7 @@ interface KitTenantRow {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, UiAvatarComponent, UiAvatarGroupComponent, UiBadgeComponent, UiButtonComponent, UiCardComponent, UiDividerComponent, UiIconButtonComponent, UiProgressComponent, UiSkeletonComponent, UiSpinnerComponent, UiStatCardComponent, UiStatusChipComponent, UiTooltipComponent, UiCheckboxComponent, UiDateInputComponent, UiFilePickerComponent, UiFormFieldComponent, UiInputComponent, UiMoneyInputComponent, UiRadioGroupComponent, UiSearchInputComponent, UiSelectComponent, UiSwitchComponent, UiTextareaComponent, UiMenuComponent, UiMenuItemComponent, UiPopoverComponent, UiDataTableComponent, UiFilterBarComponent, UiPaginationComponent, UiEmptyStateComponent, UiErrorStateComponent, UiTabsComponent, UiStepperComponent, UiTimelineComponent, UiBreadcrumbComponent, UiKeyValueComponent],
+  imports: [ReactiveFormsModule, UiAvatarComponent, UiAvatarGroupComponent, UiBadgeComponent, UiButtonComponent, UiCardComponent, UiDividerComponent, UiIconButtonComponent, UiProgressComponent, UiSkeletonComponent, UiSpinnerComponent, UiStatCardComponent, UiStatusChipComponent, UiTooltipComponent, UiCheckboxComponent, UiDateInputComponent, UiFilePickerComponent, UiFormFieldComponent, UiInputComponent, UiMoneyInputComponent, UiRadioGroupComponent, UiSearchInputComponent, UiSelectComponent, UiSwitchComponent, UiTextareaComponent, UiMenuComponent, UiMenuItemComponent, UiPopoverComponent, UiDataTableComponent, UiFilterBarComponent, UiPaginationComponent, UiEmptyStateComponent, UiErrorStateComponent, UiTabsComponent, UiStepperComponent, UiTimelineComponent, UiBreadcrumbComponent, UiKeyValueComponent, UiSparklineComponent, UiBarChartComponent, UiDonutComponent, UiLineChartComponent, UiOccupancyBarComponent],
   selector: 'app-kit-page',
   templateUrl: './kit-page.component.html',
   styleUrl: './kit-page.component.css',
@@ -121,6 +129,22 @@ export class KitPageComponent {
   readonly keyValues: UiKeyValue[] = [
     { label: 'Property', value: 'Sunrise Residency' },
     { label: 'Room', value: 'A-12' },
+  ];
+  readonly sparklineValues = [18, 24, 21, 32, 29, 38, 42];
+  readonly barItems: ChartBarItem[] = [
+    { label: 'Jul', values: [32, 18] },
+    { label: 'Aug', values: [38, 22] },
+    { label: 'Sep', values: [44, 28] },
+    { label: 'Oct', values: [52, 24] },
+  ];
+  readonly donutItems: ChartPoint[] = [
+    { label: 'Occupied', value: 77 },
+    { label: 'Vacant', value: 18 },
+    { label: 'Maintenance', value: 5 },
+  ];
+  readonly lineSeries: ChartSeries[] = [
+    { label: 'Collected', values: [42, 55, 48, 68, 74, 82], tone: 'brand' },
+    { label: 'Billed', values: [58, 62, 66, 72, 78, 88], tone: 'teal' },
   ];
   readonly modes: ThemeMode[] = ['light', 'dark', 'system'];
   readonly swatches = [

@@ -36,3 +36,6 @@
 @media (max-width: 30rem) { .swatch-grid, .surface-grid { grid-template-columns: 1fr; } .contrast-table { font-size: .75rem; } }
 .data-state-grid, .navigation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
 @media (max-width: 48rem) { .navigation-grid { grid-template-columns: 1fr; } .data-state-grid { grid-template-columns: 1fr 1fr; } }
+.chart-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.chart-wide { grid-column: span 2; }
+@media (max-width: 48rem) { .chart-grid { grid-template-columns: 1fr; } .chart-wide { grid-column: auto; } }

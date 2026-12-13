@@ -200,3 +200,29 @@
 .tpl-state { display: grid; place-items: center; min-height: 20rem; }
 @media (max-width: 64rem) { .tpl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tpl-detail-grid { grid-template-columns: 1fr; } .tpl-detail-grid aside { order: 2; } }
 @media (max-width: 48rem) { .tpl-kpis { grid-template-columns: 1fr 1fr; } .tpl-settings { grid-template-columns: 1fr; } .tpl-dashboard header, .tpl-list header, .tpl-detail header, .tpl-form header { align-items: flex-start; } }
+.ui-chart { min-width: 0; margin: 0; }
+.ui-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ui-sparkline-line { fill: none; stroke: var(--color-brand); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ui-sparkline-area { fill: var(--color-brand-soft); }
+.ui-sparkline-point { fill: var(--color-brand); stroke: var(--color-surface); stroke-width: 2; }
+.ui-chart-tone-brand { fill: var(--color-chart-indigo); stroke: var(--color-chart-indigo); }
+.ui-chart-tone-teal { fill: var(--color-chart-teal); stroke: var(--color-chart-teal); }
+.ui-chart-tone-amber { fill: var(--color-chart-amber); stroke: var(--color-chart-amber); }
+.ui-chart-tone-pink { fill: var(--color-chart-pink); stroke: var(--color-chart-pink); }
+.ui-chart-tone-sky { fill: var(--color-chart-sky); stroke: var(--color-chart-sky); }
+.ui-chart-tone-lime { fill: var(--color-chart-lime); stroke: var(--color-chart-lime); }
+.ui-bar-chart rect { stroke: var(--color-surface); stroke-width: 1; }
+.ui-chart-label { fill: var(--color-text-muted); font-size: 10px; }
+.ui-donut-track { fill: none; stroke: var(--color-surface-subtle); stroke-width: 18; }
+.ui-donut-segment { fill: none; stroke-width: 18; transform: rotate(-90deg); transform-origin: 90px 90px; }
+.ui-donut-value { fill: var(--color-text); font-size: 24px; font-weight: 700; }
+.ui-donut-label { fill: var(--color-text-muted); font-size: 11px; }
+.ui-chart-legend { display: flex; flex-wrap: wrap; gap: .75rem; color: var(--color-text-muted); font-size: .75rem; }
+.ui-chart-legend span { display: inline-flex; align-items: center; gap: .375rem; }
+.ui-chart-legend i { width: .625rem; height: .625rem; border-radius: 50%; }
+.ui-chart-legend i.ui-chart-tone-brand { background: var(--color-chart-indigo); }
+.ui-chart-legend i.ui-chart-tone-teal { background: var(--color-chart-teal); }
+.ui-occupancy-track { overflow: hidden; height: .75rem; border-radius: 999px; background: var(--color-surface-subtle); }
+.ui-occupancy-filled { display: block; height: 100%; border-radius: inherit; background: var(--color-brand); transition: width var(--motion-normal) ease-out; }
+.ui-occupancy figcaption { display: flex; justify-content: space-between; margin-top: .625rem; font-size: .75rem; }
+.ui-occupancy figcaption span { color: var(--color-text-muted); }
