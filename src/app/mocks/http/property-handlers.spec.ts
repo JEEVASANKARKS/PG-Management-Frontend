@@ -468,4 +468,54 @@ describe('property mock handlers', () => {
       }
     }
   });
+
+  it('creates, transitions, assigns and comments a complaint', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('tenant1@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const created = await firstValueFrom(http.post<ApiResponse<{ id: string; status: string }>>('/api/v1/complaints', {
+      title: 'Test complaint',
+      description: 'Test issue',
+      category: 'plumbing',
+      priority: 'high',
+    }, { params: { latency: '0' } }));
+    expect(created.data.status).toBe('open');
+
+    auth.logout();
+    await firstValueFrom(auth.login('manager@demo.pg', 'demo1234'));
+    const inProgress = await firstValueFrom(http.patch<ApiResponse<{ status: string }>>(`/api/v1/complaints/${created.data.id}/status`, { status: 'in_progress' }, { params: { latency: '0' } }));
+    expect(inProgress.data.status).toBe('in_progress');
+    await firstValueFrom(http.patch<ApiResponse<{ assignee: { name: string } }>>(`/api/v1/complaints/${created.data.id}/assign`, { assigneeName: 'Arjun Malhotra', assigneeUserId: 'usr_manager_a' }, { params: { latency: '0' } }));
+    await firstValueFrom(http.post<ApiResponse<{ timeline: { kind: string }[] }>>(`/api/v1/complaints/${created.data.id}/comments`, { text: 'Technician notified' }, { params: { latency: '0' } }));
+    const resolved = await firstValueFrom(http.patch<ApiResponse<{ status: string }>>(`/api/v1/complaints/${created.data.id}/status`, { status: 'resolved' }, { params: { latency: '0' } }));
+    expect(resolved.data.status).toBe('resolved');
+  });
+
+  it('supports reopen once and blocks invalid transitions', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('tenant1@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const created = await firstValueFrom(http.post<ApiResponse<{ id: string }>>('/api/v1/complaints', {
+      title: 'Reopen test',
+      description: 'Test reopen',
+      category: 'wifi',
+      priority: 'medium',
+    }, { params: { latency: '0' } }));
+
+    auth.logout();
+    await firstValueFrom(auth.login('manager@demo.pg', 'demo1234'));
+    await firstValueFrom(http.patch(`/api/v1/complaints/${created.data.id}/status`, { status: 'in_progress' }, { params: { latency: '0' } }));
+    await firstValueFrom(http.patch(`/api/v1/complaints/${created.data.id}/status`, { status: 'resolved' }, { params: { latency: '0' } }));
+
+    auth.logout();
+    await firstValueFrom(auth.login('tenant1@demo.pg', 'demo1234'));
+    await firstValueFrom(http.patch<ApiResponse<{ status: string }>>(`/api/v1/complaints/${created.data.id}/status`, { status: 'in_progress' }, { params: { latency: '0' } }));
+    try {
+      await firstValueFrom(http.patch(`/api/v1/complaints/${created.data.id}/status`, { status: 'resolved' }, { params: { latency: '0' } }));
+      await firstValueFrom(http.patch(`/api/v1/complaints/${created.data.id}/status`, { status: 'in_progress' }, { params: { latency: '0' } }));
+      throw new Error('Expected reopen to be blocked after first reopen');
+    } catch (error) {
+      expect((error as { status: number }).status).toBeGreaterThanOrEqual(409);
+    }
+  });
 });

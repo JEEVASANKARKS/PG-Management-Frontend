@@ -1,0 +1,7 @@
+:host { display: block; }
+.complaint-timeline { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.complaint-timeline li { display: grid; gap: .125rem; border-left: 2px solid var(--color-brand); padding-left: .75rem; }
+.complaint-timeline time { color: var(--color-text-muted); font-size: .75rem; }
+.complaint-timeline p { margin: 0; }
+.complaint-comment, .complaint-assignment { display: flex; align-items: end; gap: .75rem; }
+.complaint-comment ui-input, .complaint-assignment ui-input { flex: 1; }

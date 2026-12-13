@@ -1,0 +1,25 @@
+<app-tpl-list-page [loading]="store.loading()" [empty]="!store.loading() && !store.error() && store.data().length === 0" [error]="!!store.error()">
+  <h1 title>Complaints</h1>
+  <div actions></div>
+  <div filters>
+    <ui-filter-bar [search]="store.query().q ?? ''" (searchChange)="search($event)" (clear)="clearFilters()" />
+    <div class="complaint-filter-row">
+      <label>Status<select (change)="setFilter('status', $event)"><option value="">All statuses</option>@for (status of statuses; track status) { <option [value]="status">{{ statusLabels[status] }}</option> }</select></label>
+      <label>Priority<select (change)="setFilter('priority', $event)"><option value="">All priorities</option>@for (priority of priorities; track priority) { <option [value]="priority">{{ priority }}</option> }</select></label>
+      <label>Category<select (change)="setFilter('category', $event)"><option value="">All categories</option>@for (category of categories; track category) { <option [value]="category">{{ category }}</option> }</select></label>
+    </div>
+  </div>
+  @if (isTenant) {
+    <form class="complaint-create" [formGroup]="form" (ngSubmit)="create()" novalidate>
+      <h2>Raise a complaint</h2>
+      <ui-form-field label="Title" forId="complaint-title" [required]="true"><ui-input id="complaint-title" formControlName="title" /></ui-form-field>
+      <ui-form-field label="Description" forId="complaint-description" [required]="true"><ui-input id="complaint-description" formControlName="description" /></ui-form-field>
+      <ui-form-field label="Category" forId="complaint-category"><ui-select id="complaint-category" formControlName="category" [options]="categoryOptions" /></ui-form-field>
+      <ui-form-field label="Priority" forId="complaint-priority"><ui-select id="complaint-priority" formControlName="priority" [options]="priorityOptions" /></ui-form-field>
+      <ui-form-field label="Attachment name" forId="complaint-attachment"><ui-input id="complaint-attachment" formControlName="attachmentName" /></ui-form-field>
+      <ui-button type="submit">Submit complaint</ui-button>
+    </form>
+  }
+  <ui-data-table [columns]="columns" [rows]="store.data()" [loading]="store.loading()" rowId="id" [actionLabel]="'View'" (action)="openDetail($event)" />
+  <ui-pagination pagination [page]="store.query().page" [pageSize]="store.query().pageSize" [total]="store.total()" (pageChange)="setPage($event)" />
+</app-tpl-list-page>

@@ -57,7 +57,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S6.3 — Tenant bills and invoice — completed: 2026-12-13
 
 ### Phase 7 — Complaints and notifications
-- [ ] S7.1 — Complaints
+- [~] S7.1 — Complaints — started: 2026-12-13
 - [ ] S7.2 — Notifications
 
 ### Phase 8 — Dashboards

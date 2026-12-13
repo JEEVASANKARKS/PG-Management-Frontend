@@ -1,0 +1,6 @@
+.complaint-filter-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-top: .75rem; }
+.complaint-filter-row label { display: grid; gap: .375rem; color: var(--color-text-muted); font-size: .75rem; }
+.complaint-filter-row select { min-height: 2.75rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); padding: .625rem .75rem; }
+.complaint-create { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); margin-bottom: 1rem; padding: 1.25rem; }
+.complaint-create h2 { grid-column: 1 / -1; margin: 0; font-size: 1.125rem; }
+@media (max-width: 47.999rem) { .complaint-filter-row, .complaint-create { grid-template-columns: 1fr; } .complaint-create h2 { grid-column: auto; } }

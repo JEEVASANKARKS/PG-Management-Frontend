@@ -1,7 +1,7 @@
 import { HttpRequest } from '@angular/common/http';
 
 import { ApiResponse, failure, success } from '@core/http';
-import { Allocation, Bed, Bill, BillLine, BillStatus, ChangeRequest, ElectricityEntry, FeatureKey, Floor, Inclusion, KycDocument, Package, Payment, Period, Property, Room, Tenant } from '@core/models';
+import { Allocation, Bed, Bill, BillLine, BillStatus, ChangeRequest, Complaint, ElectricityEntry, FeatureKey, Floor, Inclusion, KycDocument, Package, Payment, Period, Property, Room, Tenant } from '@core/models';
 import { MockRouteRegistry, MockHandlerContext } from './route-registry';
 import { applyListQuery } from './list-helper';
 import { formatInr } from '@core/utils';
@@ -921,6 +921,176 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
     const remainder = eligible.length ? total - base * eligible.length : 0;
     const split = eligible.map((allocation, index) => ({ tenantId: allocation.tenantId, allocationId: allocation.id, amount: base + (index < remainder ? 1 : 0) }));
     return { body: success({ entry, eligibleCount: eligible.length, split }), status: 200 };
+  });
+
+  function complaintListItem(context: MockHandlerContext, complaint: Complaint) {
+    const tenant = context.db.get('tenants').find((item) => item.id === complaint.tenantId);
+    const property = context.db.get('properties').find((item) => item.id === complaint.propertyId);
+    const reopenEntries = complaint.timeline.filter((entry) => entry.kind === 'status' && entry.text.toLocaleLowerCase().includes('reopened'));
+    return {
+      ...complaint,
+      tenantName: tenant?.fullName,
+      propertyName: property?.name,
+      reopenedCount: reopenEntries.length,
+    };
+  }
+
+  function scopedComplaints(context: MockHandlerContext): Complaint[] {
+    const user = requiredUser(context);
+    if (!user) return [];
+    if (user.role === 'admin') return context.db.get('complaints');
+    if (user.role === 'manager') {
+      const propertyIds = new Set(context.db.get('properties').filter((property) => property.managerIds.includes(user.id)).map((property) => property.id));
+      return context.db.get('complaints').filter((complaint) => propertyIds.has(complaint.propertyId));
+    }
+    return user.tenantId
+      ? context.db.get('complaints').filter((complaint) => context.db.get('tenants').some((tenant) => tenant.id === user.tenantId && tenant.id === complaint.tenantId))
+      : [];
+  }
+
+  function addComplaintNotification(context: MockHandlerContext, recipientId: string, type: string, title: string, body: string, complaint: Complaint): void {
+    context.db.insert('notifications', {
+      id: `notif_${type}_${complaint.id}_${recipientId}_${Date.now()}`,
+      recipientUserId: recipientId,
+      type,
+      title,
+      body,
+      entityRef: { kind: 'complaint', id: complaint.id },
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  registry.register('GET', '/api/v1/complaints', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    let complaints = scopedComplaints(context);
+    const propertyFilter = context.query.filters['property'];
+    const statusFilter = context.query.filters['status'];
+    const priorityFilter = context.query.filters['priority'];
+    const categoryFilter = context.query.filters['category'];
+    if (propertyFilter) complaints = complaints.filter((complaint) => complaint.propertyId === propertyFilter);
+    if (statusFilter) complaints = complaints.filter((complaint) => complaint.status === statusFilter);
+    if (priorityFilter) complaints = complaints.filter((complaint) => complaint.priority === priorityFilter);
+    if (categoryFilter) complaints = complaints.filter((complaint) => complaint.category === categoryFilter);
+    if (context.query.q) {
+      const query = context.query.q.toLocaleLowerCase();
+      complaints = complaints.filter((complaint) => `${complaint.title} ${complaint.description}`.toLocaleLowerCase().includes(query));
+    }
+    const page = applyListQuery(complaints, context.query);
+    return { body: success(page.data.map((complaint) => complaintListItem(context, complaint)), page.meta), status: 200 };
+  });
+
+  registry.register('GET', '/api/v1/complaints/:complaintId', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    const complaint = scopedComplaints(context).find((item) => item.id === context.params['complaintId']);
+    return complaint ? { body: success(complaintListItem(context, complaint)), status: 200 } : { body: failure({ code: 'NOT_FOUND', message: 'Complaint not found.' }), status: 404 };
+  });
+
+  registry.register('POST', '/api/v1/complaints', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'tenant' || !user.tenantId) return { body: failure({ code: 'FORBIDDEN', message: 'Tenant complaint access is required.' }), status: 403 };
+    const tenant = context.db.get('tenants').find((item) => item.id === user.tenantId);
+    if (!tenant) return { body: failure({ code: 'NOT_FOUND', message: 'Tenant not found.' }), status: 404 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const title = typeof body['title'] === 'string' ? body['title'].trim() : '';
+    const description = typeof body['description'] === 'string' ? body['description'].trim() : '';
+    const category = body['category'];
+    const priority = body['priority'];
+    const fields: Record<string, string> = {};
+    if (!title) fields['title'] = 'Title is required.';
+    if (!description) fields['description'] = 'Description is required.';
+    if (!['plumbing', 'electrical', 'wifi', 'food', 'carpentry', 'housekeeping', 'other'].includes(String(category))) fields['category'] = 'Choose a valid category.';
+    if (!['low', 'medium', 'high', 'urgent'].includes(String(priority))) fields['priority'] = 'Choose a valid priority.';
+    if (Object.keys(fields).length) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Check complaint fields.', fields }), status: 422 };
+    const now = new Date().toISOString();
+    const complaint: Complaint = {
+      id: `cmp_${Date.now().toString(36)}_${context.db.get('complaints').length + 1}`,
+      propertyId: tenant.propertyId,
+      tenantId: tenant.id,
+      category: category as Complaint['category'],
+      priority: priority as Complaint['priority'],
+      status: 'open',
+      title,
+      description,
+      attachmentName: typeof body['attachmentName'] === 'string' ? body['attachmentName'] : undefined,
+      timeline: [{ at: now, actorId: user.id, kind: 'created', text: 'Complaint created' }],
+    };
+    context.db.insert('complaints', complaint);
+    context.db.get('properties').find((property) => property.id === tenant.propertyId)?.managerIds.forEach((managerId) => {
+      addComplaintNotification(context, managerId, 'complaint.created', 'Complaint created', `${tenant.fullName} created ${title}.`, complaint);
+    });
+    if (complaint.priority === 'urgent') context.db.get('users').filter((candidate) => candidate.role === 'admin').forEach((admin) => {
+      addComplaintNotification(context, admin.id, 'complaint.created', 'Urgent complaint', `${tenant.fullName} created urgent complaint ${title}.`, complaint);
+    });
+    return { body: success(complaint), status: 201 };
+  });
+
+  registry.register('PATCH', '/api/v1/complaints/:complaintId/status', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    const complaint = scopedComplaints(context).find((item) => item.id === context.params['complaintId']);
+    if (!complaint) return { body: failure({ code: 'NOT_FOUND', message: 'Complaint not found.' }), status: 404 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const status = body['status'];
+    const isStaff = user.role === 'admin' || user.role === 'manager';
+    const isAuthor = user.role === 'tenant' && user.tenantId === complaint.tenantId;
+    if (!isStaff && !isAuthor) return { body: failure({ code: 'FORBIDDEN', message: 'Complaint access is required.' }), status: 403 };
+    const allowed = (complaint.status === 'open' && status === 'in_progress')
+      || (complaint.status === 'in_progress' && status === 'resolved')
+      || (complaint.status === 'resolved' && status === 'closed');
+    if (!allowed) {
+      if (complaint.status === 'resolved' && status === 'in_progress') {
+        const reopenedCount = complaint.timeline.filter((entry) => entry.kind === 'status' && entry.text.toLocaleLowerCase().includes('reopened')).length;
+        if (reopenedCount >= 1) return { body: failure({ code: 'CONFLICT', message: 'Complaint was already reopened once.' }), status: 409 };
+      } else return { body: failure({ code: 'CONFLICT', message: 'Invalid complaint status transition.' }), status: 409 };
+    }
+    const now = new Date().toISOString();
+    const reopened = complaint.status === 'resolved' && status === 'in_progress';
+    const text = reopened ? 'Complaint reopened by tenant' : `Status changed to ${String(status).replace('_', ' ')}`;
+    const updated: Complaint = {
+      ...complaint,
+      status: reopened ? 'in_progress' : status as Complaint['status'],
+      timeline: [...complaint.timeline, { at: now, actorId: user.id, kind: 'status', text }],
+    };
+    context.db.replace('complaints', context.db.get('complaints').map((item) => item.id === updated.id ? updated : item));
+    const author = context.db.get('users').find((candidate) => candidate.tenantId === updated.tenantId);
+    if (author) addComplaintNotification(context, author.id, 'complaint.status_changed', 'Complaint updated', `${updated.title} is now ${updated.status.replace('_', ' ')}.`, updated);
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/complaints/:complaintId/assign', (context) => {
+    const user = requiredUser(context);
+    if (!user || (user.role !== 'admin' && user.role !== 'manager')) return { body: failure({ code: 'FORBIDDEN', message: 'Complaint staff access is required.' }), status: 403 };
+    const complaint = scopedComplaints(context).find((item) => item.id === context.params['complaintId']);
+    if (!complaint) return { body: failure({ code: 'NOT_FOUND', message: 'Complaint not found.' }), status: 404 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const assigneeName = typeof body['assigneeName'] === 'string' ? body['assigneeName'].trim() : '';
+    if (!assigneeName) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Assignee name is required.', fields: { assigneeName: 'Select or enter an assignee.' } }), status: 422 };
+    const assigneeUserId = typeof body['assigneeUserId'] === 'string' ? body['assigneeUserId'] : undefined;
+    const updated: Complaint = {
+      ...complaint,
+      assignee: { name: assigneeName, ...(assigneeUserId ? { userId: assigneeUserId } : {}) },
+      timeline: [...complaint.timeline, { at: new Date().toISOString(), actorId: user.id, kind: 'assigned', text: `Assigned to ${assigneeName}` }],
+    };
+    context.db.replace('complaints', context.db.get('complaints').map((item) => item.id === updated.id ? updated : item));
+    if (assigneeUserId) addComplaintNotification(context, assigneeUserId, 'complaint.assigned', 'Complaint assigned', `${updated.title} was assigned to you.`, updated);
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('POST', '/api/v1/complaints/:complaintId/comments', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    const complaint = scopedComplaints(context).find((item) => item.id === context.params['complaintId']);
+    if (!complaint) return { body: failure({ code: 'NOT_FOUND', message: 'Complaint not found.' }), status: 404 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const text = typeof body['text'] === 'string' ? body['text'].trim() : '';
+    if (!text) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Comment is required.', fields: { text: 'Enter a comment.' } }), status: 422 };
+    const updated: Complaint = { ...complaint, timeline: [...complaint.timeline, { at: new Date().toISOString(), actorId: user.id, kind: 'comment', text }] };
+    context.db.replace('complaints', context.db.get('complaints').map((item) => item.id === updated.id ? updated : item));
+    const author = context.db.get('users').find((candidate) => candidate.tenantId === updated.tenantId);
+    if (author && author.id !== user.id) addComplaintNotification(context, author.id, 'complaint.commented', 'Complaint comment', `A comment was added to ${updated.title}.`, updated);
+    return { body: success(updated), status: 200 };
   });
 
   function scopedTenants(context: MockHandlerContext): Tenant[] {
