@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S6.1
+**NEXT:** S6.2
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -52,7 +52,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S5.3 — Allocation lifecycle (assign, move, check-out) — completed: 2026-12-13
 
 ### Phase 6 — Billing
-- [~] S6.1 — Billing engine (pure logic and tests) — started: 2026-12-13
+- [x] S6.1 — Billing engine (pure logic and tests) — completed: 2026-12-13
 - [ ] S6.2 — Billing screens (Admin/Manager)
 - [ ] S6.3 — Tenant bills and invoice
 
@@ -110,6 +110,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S5.1 | Tenant scoped list/detail API, location and dues summary, allocation/bill/complaint tabs, filters and pagination | 5690e8e | 78 tests pass; Admin and Manager tenant scope covered |
 | 2026-12-13 | S5.2 | Tenant onboarding wizard, phone uniqueness, KYC metadata submission/review, derived KYC status and notifications | 8a1519c | 82 tests pass; onboard and verify/reject flows covered |
 | 2026-12-13 | S5.3 | Allocation assign/move/check-out API, field-level guards, package snapshots, deposit updates and tenant notifications | 08c711a | 87 tests pass; lifecycle consistency and snapshot coverage verified |
+| 2026-12-13 | S6.1 | Pure billing engine: bill building, electricity splitting, GST modes, overdue status and unpaid-first ordering | 145d3d7 | 101 tests pass; engine 100% line and function coverage |
 
 ## Decisions made during sessions
 
