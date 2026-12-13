@@ -1,0 +1,32 @@
+<aside class="visitors-drawer" role="dialog" aria-modal="true" aria-label="Request gate pass">
+  <header>
+    <div>
+      <h2 class="type-h3">Request gate pass</h2>
+      <p class="type-caption">Submit late entry, overnight out, or guest stay</p>
+    </div>
+    <ui-icon-button icon="x" label="Close" (click)="close()" />
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ui-form-field label="Pass type" forId="gatepass-type" [required]="true" [error]="errors()['type']">
+      <ui-select id="gatepass-type" formControlName="type" [options]="typeOptions" />
+    </ui-form-field>
+
+    <ui-form-field label="From date" forId="gatepass-from" [required]="true" [error]="errors()['from']">
+      <ui-date-input id="gatepass-from" label="From date" formControlName="from" />
+    </ui-form-field>
+
+    <ui-form-field label="To date" forId="gatepass-to" [required]="true" [error]="errors()['to']">
+      <ui-date-input id="gatepass-to" label="To date" formControlName="to" />
+    </ui-form-field>
+
+    <ui-form-field label="Reason" forId="gatepass-reason" [required]="true" [error]="errors()['reason']">
+      <ui-textarea id="gatepass-reason" formControlName="reason" placeholder="Share reason for your request" />
+    </ui-form-field>
+
+    <footer>
+      <ui-button variant="secondary" type="button" (click)="close()">Cancel</ui-button>
+      <ui-button type="submit" [loading]="store.saving()" [disabled]="store.saving()">Submit request</ui-button>
+    </footer>
+  </form>
+</aside>

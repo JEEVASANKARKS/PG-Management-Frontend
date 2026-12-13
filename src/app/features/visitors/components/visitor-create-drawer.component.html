@@ -1,0 +1,36 @@
+<aside class="visitors-drawer" role="dialog" aria-modal="true" aria-label="Log visitor">
+  <header>
+    <div>
+      <h2 class="type-h3">Log visitor</h2>
+      <p class="type-caption">Register an expected or arriving guest</p>
+    </div>
+    <ui-icon-button icon="x" label="Close" (click)="close()" />
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ui-form-field label="Property" forId="visitor-property" [required]="true" [error]="errors()['propertyId']">
+      <ui-select id="visitor-property" formControlName="propertyId" [options]="propertyOptions()" />
+    </ui-form-field>
+
+    <ui-form-field label="Visiting resident" forId="visitor-tenant" [required]="true" [error]="errors()['tenantId']">
+      <ui-select id="visitor-tenant" formControlName="tenantId" [options]="tenantOptions()" />
+    </ui-form-field>
+
+    <ui-form-field label="Visitor name" forId="visitor-name" [required]="true" [error]="errors()['name']">
+      <ui-input id="visitor-name" formControlName="name" />
+    </ui-form-field>
+
+    <ui-form-field label="Phone" forId="visitor-phone" [required]="true" [error]="errors()['phone']">
+      <ui-input id="visitor-phone" type="tel" formControlName="phone" placeholder="+919800000000" />
+    </ui-form-field>
+
+    <ui-form-field label="Purpose" forId="visitor-purpose" [required]="true" [error]="errors()['purpose']">
+      <ui-input id="visitor-purpose" formControlName="purpose" placeholder="Family visit, delivery, etc." />
+    </ui-form-field>
+
+    <footer>
+      <ui-button variant="secondary" type="button" (click)="close()">Cancel</ui-button>
+      <ui-button type="submit" [loading]="store.saving()" [disabled]="store.saving()">Log visitor</ui-button>
+    </footer>
+  </form>
+</aside>

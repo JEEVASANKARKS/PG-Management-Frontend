@@ -1,0 +1,128 @@
+@if (!visitorsEnabled()) {
+  <ui-empty-state
+    title="Visitors & gate pass is turned off"
+    description="Enable the Visitors feature for this workspace or property to access logs and gate passes."
+  />
+} @else {
+  <app-tpl-list-page
+    [loading]="store.loading()"
+    [empty]="isEmpty()"
+    [error]="!!store.error()"
+    (retry)="reload()"
+  >
+    <div title>
+      <h1 class="type-h1">{{ isTeam() ? 'Visitors & gate pass' : 'Gate pass' }}</h1>
+      <p class="type-caption visitors-subtitle">
+        @if (isTeam()) {
+          Track visitor arrivals and review resident gate pass requests.
+        } @else {
+          Request late entry, overnight out, or guest stay passes and track approvals.
+        }
+      </p>
+    </div>
+
+    <div actions class="visitors-actions">
+      @if (isTeam()) {
+        <div class="visitors-tabs" role="tablist" aria-label="Visitors sections">
+          <button
+            type="button"
+            role="tab"
+            class="visitors-tab"
+            [class.visitors-tab--active]="activeTab() === 'visitors'"
+            [attr.aria-selected]="activeTab() === 'visitors'"
+            (click)="switchTab('visitors')"
+          >
+            Visitor log
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="visitors-tab"
+            [class.visitors-tab--active]="activeTab() === 'gate_passes'"
+            [attr.aria-selected]="activeTab() === 'gate_passes'"
+            (click)="switchTab('gate_passes')"
+          >
+            Gate passes
+          </button>
+        </div>
+        <ui-button size="sm" data-testid="log-visitor-btn" (click)="openLogVisitor()">Log visitor</ui-button>
+      } @else if (canRequestGatePass()) {
+        <ui-button size="sm" data-testid="request-gatepass-btn" (click)="openRequestGatePass()">Request gate pass</ui-button>
+      }
+    </div>
+
+    <div filterBar class="visitors-filters">
+      @if (store.excludedCount() > 0 && isTeam()) {
+        <p class="visitors-scope-hint" role="note">
+          Showing properties with Visitors enabled: {{ store.enabledPropertyNames().join(', ') }}.
+        </p>
+      }
+      <div class="visitors-filter-row">
+        <ui-filter-bar
+          (searchChange)="search($event)"
+          (clear)="clearFilters()"
+        />
+        @if (isTeam() && activeTab() === 'visitors') {
+          <select class="visitors-select" aria-label="Filter by visitor status" (change)="setStatusFilter($event)">
+            <option value="">All statuses</option>
+            @for (status of visitorStatuses; track status) {
+              <option [value]="status">{{ visitorStatusLabels[status] }}</option>
+            }
+          </select>
+        } @else {
+          <select class="visitors-select" aria-label="Filter by gate pass status" (change)="setStatusFilter($event)">
+            <option value="">All statuses</option>
+            @for (status of gatePassStatuses; track status) {
+              <option [value]="status">{{ gatePassStatusLabels[status] }}</option>
+            }
+          </select>
+        }
+      </div>
+    </div>
+
+    @if (isTeam() && activeTab() === 'visitors') {
+      <ui-data-table
+        [columns]="visitorColumns"
+        [rows]="store.visitors()"
+        rowId="id"
+        actionLabel="Check in / out"
+        secondaryActionLabel="Deny"
+        (action)="advanceVisitor($event)"
+        (secondaryAction)="denyVisitor($event)"
+      />
+    } @else {
+      <ui-data-table
+        [columns]="gatePassColumns"
+        [rows]="store.gatePasses()"
+        rowId="id"
+        [actionLabel]="isTeam() ? 'Approve' : ''"
+        [secondaryActionLabel]="isTeam() ? 'Reject' : 'Cancel'"
+        (action)="approveGatePass($event)"
+        (secondaryAction)="rejectOrCancelGatePass($event)"
+      />
+    }
+
+    <ng-container pagination>
+      @if (isTeam() && activeTab() === 'visitors') {
+        <ui-pagination
+          [total]="store.visitorsTotal()"
+          [page]="store.visitorsQuery().page"
+          [pageSize]="store.visitorsQuery().pageSize"
+          (pageChange)="setPage($event)"
+        />
+      } @else {
+        <ui-pagination
+          [total]="store.gatePassesTotal()"
+          [page]="store.gatePassesQuery().page"
+          [pageSize]="store.gatePassesQuery().pageSize"
+          (pageChange)="setPage($event)"
+        />
+      }
+    </ng-container>
+
+    <div emptyState>
+      <strong>No records found</strong>
+      <p>Try adjusting your search or status filter.</p>
+    </div>
+  </app-tpl-list-page>
+}

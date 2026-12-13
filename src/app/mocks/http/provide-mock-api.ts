@@ -7,7 +7,7 @@ import { authInterceptor } from '@core/auth';
 import { errorInterceptor } from '@core/errors';
 import { MockRouteRegistry } from './route-registry';
 import { registerCoreHandlers } from './core-handlers';
-import { registerMessHandlers, registerReportHandlers } from '../handlers';
+import { registerMessHandlers, registerReportHandlers, registerVisitorsHandlers } from '../handlers';
 import { mockApiInterceptor } from './mock-api.interceptor';
 
 export function provideMockApi(mapErrors = false): EnvironmentProviders {
@@ -28,6 +28,7 @@ export function provideMockApi(mapErrors = false): EnvironmentProviders {
         registerCoreHandlers(registry);
         registerMessHandlers(registry);
         registerReportHandlers(registry);
+        registerVisitorsHandlers(registry);
         return registry;
       },
     },
