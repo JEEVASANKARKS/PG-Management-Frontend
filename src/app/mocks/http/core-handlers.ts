@@ -383,4 +383,47 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
     }
     return { body: success(context.db.get('workspaces')[0] ?? null), status: 200 };
   });
+
+  registry.register('PATCH', '/api/v1/settings', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const existing = context.db.get('workspaces')[0];
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Workspace not found.' }), status: 404 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const name = typeof body['name'] === 'string' && body['name'].trim() ? body['name'].trim() : existing.name;
+    const currency = typeof body['currency'] === 'string' && body['currency'].trim() ? body['currency'].trim().toUpperCase() : existing.currency;
+    const featureCatalog = isRecord(body['featureCatalog'])
+      ? { ...existing.featureCatalog, ...Object.fromEntries(Object.entries(body['featureCatalog']).filter(([key, value]) => ['mess', 'visitors', 'announcements', 'expenses', 'reports', 'audit'].includes(key) && typeof value === 'boolean')) }
+      : existing.featureCatalog;
+    const billingBody = isRecord(body['billing']) ? body['billing'] : {};
+    const dueDay = typeof billingBody['dueDay'] === 'number' && billingBody['dueDay'] >= 1 && billingBody['dueDay'] <= 28
+      ? billingBody['dueDay']
+      : existing.billing.dueDay;
+    if (dueDay !== existing.billing.dueDay && (dueDay < 1 || dueDay > 28)) {
+      return { body: failure({ code: 'VALIDATION_FAILED', message: 'Invalid billing due day.', fields: { dueDay: 'Use a day from 1 to 28.' } }), status: 422 };
+    }
+    const updated = { ...existing, name, currency, featureCatalog, billing: { dueDay } };
+    context.db.replace('workspaces', [updated]);
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('POST', '/api/v1/settings/demo/reset', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    context.db.resetAndReseed();
+    return { body: success(context.db.get('workspaces')[0]), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/auth/profile', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const updated = {
+      ...user,
+      name: typeof body['name'] === 'string' && body['name'].trim() ? body['name'].trim() : user.name,
+      phone: typeof body['phone'] === 'string' ? body['phone'].trim() : user.phone,
+    };
+    context.db.replace('users', context.db.get('users').map((candidate) => candidate.id === user.id ? updated : candidate));
+    return { body: success(updated), status: 200 };
+  });
 }

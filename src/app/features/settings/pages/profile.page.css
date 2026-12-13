@@ -1,0 +1,9 @@
+.profile-page { max-width: 56rem; margin: 0 auto; }
+.profile-page header p { color: var(--color-brand-text); margin: 0; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.profile-page header h1 { margin: .25rem 0 1.25rem; }
+.profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem); gap: 1.25rem; }
+.profile-grid form, .profile-card { display: grid; gap: 1.25rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); padding: 1.25rem; }
+.profile-card h2 { margin: 0; font-size: 1rem; }
+.profile-theme-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.profile-grid aside { display: grid; align-content: start; gap: 1rem; }
+@media (max-width: 63.999rem) { .profile-grid { grid-template-columns: 1fr; } }

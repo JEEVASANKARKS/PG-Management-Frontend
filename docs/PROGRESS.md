@@ -39,7 +39,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S3.1 — Properties list and create/edit — completed: 2026-12-13
 - [x] S3.2 — Property detail, feature toggles, manager assignment — completed: 2026-12-13
 - [x] S3.3 — Packages — completed: 2026-12-13
-- [ ] S3.4 — Workspace settings and profile
+- [~] S3.4 — Workspace settings and profile — started: 2026-12-13
 
 ### Phase 4 — Spaces and approvals
 - [ ] S4.1 — Spaces data layer and occupancy map

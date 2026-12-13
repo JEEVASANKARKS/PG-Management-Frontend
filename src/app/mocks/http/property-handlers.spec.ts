@@ -148,4 +148,21 @@ describe('property mock handlers', () => {
       expect((error as { status: number }).status).toBe(422);
     }
   });
+
+  it('updates workspace switches and resets demo data', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const updated = await firstValueFrom(http.patch<ApiResponse<{ featureCatalog: Record<string, boolean>; billing: { dueDay: number } }>>('/api/v1/settings', {
+      name: 'Updated PG Workspace',
+      currency: 'INR',
+      billing: { dueDay: 10 },
+      featureCatalog: { mess: false, visitors: true, announcements: true, expenses: true, reports: true, audit: true },
+    }, { params: { latency: '0' } }));
+    expect(updated.data.featureCatalog['mess']).toBe(false);
+    expect(updated.data.billing.dueDay).toBe(10);
+
+    const reset = await firstValueFrom(http.post<ApiResponse<{ featureCatalog: Record<string, boolean> }>>('/api/v1/settings/demo/reset', {}, { params: { latency: '0' } }));
+    expect(reset.data.featureCatalog['mess']).toBe(true);
+  });
 });

@@ -1,0 +1,36 @@
+<app-tpl-settings-page>
+  <nav navigation class="settings-navigation" aria-label="Settings sections">
+    <button type="button" [class.active]="activeSection() === 'workspace'" (click)="setSection('workspace')">Workspace</button>
+    <button type="button" [class.active]="activeSection() === 'features'" (click)="setSection('features')">Feature catalog</button>
+    <button type="button" [class.active]="activeSection() === 'billing'" (click)="setSection('billing')">Billing defaults</button>
+    <button type="button" [class.active]="activeSection() === 'demo'" (click)="setSection('demo')">Demo data</button>
+    <button type="button" [class.active]="activeSection() === 'appearance'" (click)="setSection('appearance')">Appearance</button>
+  </nav>
+
+  @if (store.loading()) {
+    <p role="status">Loading settings...</p>
+  } @else {
+    @if (activeSection() === 'workspace') {
+      <section class="settings-section"><h1>Workspace</h1><form [formGroup]="form" (ngSubmit)="save()">
+        <ui-form-field label="Workspace name" forId="workspace-name" [required]="true"><ui-input id="workspace-name" formControlName="name" /></ui-form-field>
+        <ui-form-field label="Currency display" forId="workspace-currency"><ui-select id="workspace-currency" formControlName="currency" [options]="currencyOptions" /></ui-form-field>
+        <ui-button type="submit">Save workspace</ui-button>
+      </form></section>
+    } @else if (activeSection() === 'features') {
+      <section class="settings-section"><h1>Feature catalog</h1>
+        @for (feature of featureKeys; track feature) {
+          <div class="settings-feature-row"><div><strong>{{ featureLabels[feature] }}</strong><p>Workspace master switch</p></div><ui-switch [id]="'workspace-' + feature" [label]="featureEnabled(feature) ? 'Enabled' : 'Disabled'" [ngModel]="featureEnabled(feature)" (ngModelChange)="toggleFeature(feature, $event)" /></div>
+        }
+      </section>
+    } @else if (activeSection() === 'billing') {
+      <section class="settings-section"><h1>Billing defaults</h1><form [formGroup]="form" (ngSubmit)="save()">
+        <ui-form-field label="Default due day" forId="billing-due-day"><ui-input id="billing-due-day" type="number" formControlName="dueDay" /></ui-form-field>
+        <ui-button type="submit">Save billing defaults</ui-button>
+      </form></section>
+    } @else if (activeSection() === 'demo') {
+      <section class="settings-section"><h1>Demo data</h1><p>Restore the deterministic demo scenario, including users, properties and billing records.</p><ui-button variant="danger" (click)="confirmReset()">Reset demo data</ui-button></section>
+    } @else {
+      <section class="settings-section"><h1>Appearance</h1><p>Choose how PG Management is displayed.</p><div class="theme-actions"><ui-button size="sm" variant="secondary" (click)="theme.setMode('light')">Light</ui-button><ui-button size="sm" variant="secondary" (click)="theme.setMode('dark')">Dark</ui-button><ui-button size="sm" variant="secondary" (click)="theme.setMode('system')">System</ui-button></div></section>
+    }
+  }
+</app-tpl-settings-page>
