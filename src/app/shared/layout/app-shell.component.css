@@ -38,7 +38,7 @@
 .app-user-menu > div { position: absolute; z-index: 20; right: 0; top: calc(100% + .5rem); width: 12rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-md); padding: .375rem; }
 .app-user-menu a, .app-user-menu button { display: block; width: 100%; min-height: 2.75rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text); padding: .625rem .75rem; text-align: left; text-decoration: none; cursor: pointer; }
 .app-user-menu a:hover, .app-user-menu button:hover { background: var(--color-surface-subtle); }
-.app-main { min-height: calc(100dvh - 64px); padding: 32px; }
+.app-main { width: 100%; max-width: var(--content-max); min-height: calc(100dvh - 64px); margin-inline: auto; padding: 32px; }
 .app-bottom-nav { display: none; }
 .app-more-backdrop, .app-palette-backdrop { position: fixed; z-index: 100; inset: 0; background: rgb(14 20 36 / .45); }
 .app-more-drawer { position: fixed; z-index: 101; right: 0; bottom: 0; left: 0; max-height: 80dvh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--color-surface); box-shadow: var(--shadow-lg); }
@@ -74,7 +74,7 @@
   .app-user-menu summary span { display: none; }
   .app-main { min-height: calc(100dvh - 56px - 64px); padding: 16px; padding-bottom: 80px; }
   .app-bottom-nav { position: fixed; z-index: 30; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: calc(64px + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-border); background: var(--color-surface); padding-bottom: env(safe-area-inset-bottom); }
-  .app-bottom-nav a, .app-bottom-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-width: 0; border: 0; background: transparent; color: var(--color-text-muted); text-decoration: none; font-size: .625rem; }
+  .app-bottom-nav a, .app-bottom-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-width: 0; min-height: 2.75rem; border: 0; background: transparent; color: var(--color-text-muted); text-decoration: none; font-size: .625rem; }
   .app-bottom-nav a.active { color: var(--color-brand-text); }
   .app-bottom-nav ui-icon { width: 1.25rem; height: 1.25rem; }
   .app-topbar-actions { gap: .125rem; }

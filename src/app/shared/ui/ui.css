@@ -27,7 +27,7 @@
 .ui-avatar-group { display: flex; align-items: center; padding-left: .5rem; }
 .ui-avatar-group ui-avatar, .ui-avatar-group-more { margin-left: -.5rem; border: 2px solid var(--color-surface); }
 .ui-avatar-group-more { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--color-surface-subtle); color: var(--color-text-muted); font-size: .75rem; }
-.ui-card, .ui-stat-card { border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); }
+.ui-card, .ui-stat-card { border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); transition: border-color var(--motion-fast) ease-out, box-shadow var(--motion-fast) ease-out; }
 .ui-card-header, .ui-card-footer { padding: 1rem 1.25rem; }
 .ui-card-header:empty, .ui-card-footer:empty { display: none; }
 .ui-card-body { padding: 1.25rem; }
@@ -127,7 +127,7 @@
 .ui-table-actions { width: 3rem; }
 .ui-table-loading { display: flex; align-items: center; justify-content: center; gap: .75rem; min-height: 10rem; color: var(--color-text-muted); }
 .ui-table-cards { display: none; }
-.ui-pagination { display: flex; align-items: center; justify-content: flex-end; gap: .375rem; margin-top: 1rem; }
+.ui-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .375rem; margin-top: 1rem; }
 .ui-pagination button, .ui-pagination select { min-height: 2.25rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
 .ui-pagination button { min-width: 2.25rem; cursor: pointer; }
 .ui-pagination button:disabled { opacity: .45; cursor: not-allowed; }
@@ -184,6 +184,10 @@
   .ui-filter-chips { display: none; }
   .ui-filter-mobile { display: inline-flex; }
   .ui-pagination-range, .ui-pagination-size { display: none; }
+  .ui-button--sm { min-height: 2.75rem; }
+  .ui-pagination button, .ui-pagination select { min-height: 2.75rem; min-width: 2.75rem; }
+  .ui-filter-chips button, .ui-filter-mobile, .ui-filter-clear { min-height: 2.75rem; }
+  .ui-table-action { min-height: 2.75rem; padding-inline: .75rem; }
   .ui-stepper { display: grid; }
   .ui-stepper li:not(:last-child)::after { width: 1px; height: 1.25rem; flex: none; margin: .25rem 0 .25rem 1.125rem; }
   .ui-stepper li { min-height: 4rem; }

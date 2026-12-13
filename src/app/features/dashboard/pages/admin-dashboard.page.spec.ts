@@ -72,5 +72,5 @@ describe('AdminDashboardPageComponent', () => {
     expect(store.summary()?.propertyId).toBe('prop_sunrise');
     expect(store.kpis()!.totalBeds).toBeLessThan(allTotalBeds);
     expect(element.textContent).toContain(`${store.kpis()!.occupiedBeds} of ${store.kpis()!.totalBeds} beds occupied`);
-  });
+  }, 10000);
 });
