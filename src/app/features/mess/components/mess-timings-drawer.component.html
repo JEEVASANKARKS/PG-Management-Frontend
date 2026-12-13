@@ -1,0 +1,29 @@
+<aside class="mess-drawer" role="dialog" aria-modal="true" aria-label="Edit meal timings">
+  <header>
+    <div>
+      <h2 class="type-h3">Edit meal timings</h2>
+      <p class="type-caption">{{ propertyName }}</p>
+    </div>
+    <ui-icon-button icon="x" label="Close" (click)="close()" />
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ui-form-field label="Breakfast timing" forId="timing-breakfast" [required]="true" [error]="errors()['breakfast']">
+      <ui-input id="timing-breakfast" formControlName="breakfast" placeholder="e.g. 07:30 – 09:30" />
+    </ui-form-field>
+    <ui-form-field label="Lunch timing" forId="timing-lunch" [required]="true" [error]="errors()['lunch']">
+      <ui-input id="timing-lunch" formControlName="lunch" placeholder="e.g. 12:30 – 14:30" />
+    </ui-form-field>
+    <ui-form-field label="Snacks timing" forId="timing-snacks" [required]="true" [error]="errors()['snacks']">
+      <ui-input id="timing-snacks" formControlName="snacks" placeholder="e.g. 17:00 – 18:00" />
+    </ui-form-field>
+    <ui-form-field label="Dinner timing" forId="timing-dinner" [required]="true" [error]="errors()['dinner']">
+      <ui-input id="timing-dinner" formControlName="dinner" placeholder="e.g. 20:00 – 22:00" />
+    </ui-form-field>
+
+    <footer>
+      <ui-button variant="secondary" type="button" (click)="close()">Cancel</ui-button>
+      <ui-button type="submit" [loading]="store.saving()" [disabled]="store.saving()">Save timings</ui-button>
+    </footer>
+  </form>
+</aside>

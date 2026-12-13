@@ -66,11 +66,12 @@ export class TenantHomePageComponent {
   readonly menuItems = computed<UiKeyValue[]>(() => {
     const menu = this.store.todayMenu();
     if (!menu) return [];
+    const suffix = (timing?: string) => (timing ? ` (${timing})` : '');
     return [
-      { label: 'Breakfast', value: menu.meals.breakfast },
-      { label: 'Lunch', value: menu.meals.lunch },
-      { label: 'Snacks', value: menu.meals.snacks },
-      { label: 'Dinner', value: menu.meals.dinner },
+      { label: `Breakfast${suffix(menu.timings?.breakfast)}`, value: menu.meals.breakfast },
+      { label: `Lunch${suffix(menu.timings?.lunch)}`, value: menu.meals.lunch },
+      { label: `Snacks${suffix(menu.timings?.snacks)}`, value: menu.meals.snacks },
+      { label: `Dinner${suffix(menu.timings?.dinner)}`, value: menu.meals.dinner },
     ];
   });
 

@@ -5,6 +5,7 @@ import {
   BillStatus,
   COMPLAINT_CATEGORY_VALUES,
   ComplaintCategory,
+  DEFAULT_MESS_TIMINGS,
   DuesAgingBucket,
   FeatureKey,
   ManagerDashboardSummary,
@@ -544,6 +545,7 @@ export function registerReportHandlers(registry: MockRouteRegistry): void {
     const todayMenu = menu
       ? {
           weekdayLabel: WEEKDAY_LABELS[todayWeekday],
+          timings: property?.messTimings ?? DEFAULT_MESS_TIMINGS,
           meals: menu.meals,
         }
       : null;

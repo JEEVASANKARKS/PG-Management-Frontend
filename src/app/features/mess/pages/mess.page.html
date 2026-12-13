@@ -1,0 +1,141 @@
+<main class="mess-page">
+  <header class="mess-header">
+    <div>
+      <h1 class="type-h1">Mess & weekly menu</h1>
+      <p class="type-caption mess-subtitle">
+        @if (canManage()) {
+          Manage weekly meal plans and dining timings per property.
+        } @else {
+          View weekly meals and dining timings for your property.
+        }
+      </p>
+    </div>
+    @if (messEnabled()) {
+      <div class="mess-header-actions">
+        <ui-button variant="secondary" size="sm" [loading]="store.loading()" (click)="reload()">Refresh</ui-button>
+        @if (canManage() && store.selectedSchedule()) {
+          <ui-button size="sm" data-testid="mess-edit-timings-btn" (click)="editTimings()">Edit timings</ui-button>
+        }
+      </div>
+    }
+  </header>
+
+  @if (!messEnabled()) {
+    <ui-empty-state
+      title="Mess is turned off"
+      description="Enable the Mess feature for this workspace or property to view and manage menus."
+    />
+  } @else if (store.error() && !store.loading()) {
+    <ui-error-state
+      title="Could not load mess schedule"
+      [description]="store.error()!"
+      (retry)="reload()"
+    />
+  } @else if (store.loading()) {
+    <div class="mess-skeletons">
+      <ui-card><ui-skeleton shape="block" /></ui-card>
+      <div class="mess-grid">
+        @for (slot of [1, 2, 3, 4]; track slot) {
+          <ui-card><ui-skeleton shape="block" /></ui-card>
+        }
+      </div>
+    </div>
+  } @else {
+    @if (store.excludedCount() > 0) {
+      <p class="mess-scope-hint" role="note">
+        Showing properties with Mess enabled: {{ store.enabledPropertyNames().join(', ') }}.
+      </p>
+    }
+
+    @if (store.schedules().length > 1) {
+      <div class="mess-property-tabs" role="tablist" aria-label="Mess-enabled properties">
+        @for (schedule of store.schedules(); track schedule.propertyId) {
+          <button
+            type="button"
+            role="tab"
+            class="mess-property-tab"
+            [class.mess-property-tab--active]="store.selectedSchedule()?.propertyId === schedule.propertyId"
+            [attr.aria-selected]="store.selectedSchedule()?.propertyId === schedule.propertyId"
+            (click)="selectProperty(schedule.propertyId)"
+          >
+            {{ schedule.propertyName }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (store.selectedSchedule(); as schedule) {
+      <ui-card>
+        <div uiCardHeader class="mess-section-header">
+          <div>
+            <h2 class="type-h3">Dining timings · {{ schedule.propertyName }}</h2>
+            <p class="type-caption">Daily meal service windows</p>
+          </div>
+        </div>
+        <dl class="mess-timings-grid">
+          <div>
+            <dt class="type-caption">Breakfast</dt>
+            <dd class="tabular-nums">{{ schedule.timings.breakfast }}</dd>
+          </div>
+          <div>
+            <dt class="type-caption">Lunch</dt>
+            <dd class="tabular-nums">{{ schedule.timings.lunch }}</dd>
+          </div>
+          <div>
+            <dt class="type-caption">Snacks</dt>
+            <dd class="tabular-nums">{{ schedule.timings.snacks }}</dd>
+          </div>
+          <div>
+            <dt class="type-caption">Dinner</dt>
+            <dd class="tabular-nums">{{ schedule.timings.dinner }}</dd>
+          </div>
+        </dl>
+      </ui-card>
+
+      <section class="mess-grid" aria-label="Weekly menu">
+        @for (day of schedule.days; track day.weekday) {
+          <ui-card [attr.data-testid]="'mess-day-' + day.weekday">
+            <div uiCardHeader class="mess-day-header">
+              <div class="mess-day-title">
+                <h3 class="type-h3">{{ weekdayLabel(day.weekday) }}</h3>
+                @if (day.weekday === todayWeekday) {
+                  <ui-badge tone="brand">Today</ui-badge>
+                }
+              </div>
+              @if (canManage()) {
+                <ui-button
+                  variant="ghost"
+                  size="sm"
+                  [attr.data-testid]="'mess-edit-day-' + day.weekday"
+                  (click)="editDay(day)"
+                >
+                  Edit
+                </ui-button>
+              }
+            </div>
+            <dl class="mess-meals-list">
+              <div>
+                <dt class="type-caption">Breakfast</dt>
+                <dd>{{ day.meals.breakfast }}</dd>
+              </div>
+              <div>
+                <dt class="type-caption">Lunch</dt>
+                <dd>{{ day.meals.lunch }}</dd>
+              </div>
+              <div>
+                <dt class="type-caption">Snacks</dt>
+                <dd>{{ day.meals.snacks }}</dd>
+              </div>
+              <div>
+                <dt class="type-caption">Dinner</dt>
+                <dd>{{ day.meals.dinner }}</dd>
+              </div>
+            </dl>
+          </ui-card>
+        }
+      </section>
+    } @else {
+      <ui-empty-state title="No menus available" description="No Mess-enabled properties match the current scope." />
+    }
+  }
+</main>

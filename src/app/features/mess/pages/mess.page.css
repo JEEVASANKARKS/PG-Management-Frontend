@@ -1,0 +1,139 @@
+.mess-page {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+
+.mess-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.mess-header h1,
+.mess-subtitle {
+  margin: 0;
+}
+
+.mess-subtitle {
+  margin-top: .25rem;
+}
+
+.mess-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.mess-scope-hint {
+  margin: 0;
+  padding: .75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  font-size: .875rem;
+}
+
+.mess-property-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.mess-property-tab {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mess-property-tab--active {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-text);
+}
+
+.mess-section-header h2,
+.mess-section-header p {
+  margin: 0;
+}
+
+.mess-timings-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.mess-timings-grid dt,
+.mess-meals-list dt {
+  color: var(--color-text-muted);
+}
+
+.mess-timings-grid dd,
+.mess-meals-list dd {
+  margin: .25rem 0 0;
+  font-weight: 500;
+}
+
+.mess-skeletons {
+  display: grid;
+  gap: 1rem;
+}
+
+.mess-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.mess-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.mess-day-title {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.mess-day-title h3 {
+  margin: 0;
+}
+
+.mess-meals-list {
+  display: grid;
+  gap: .75rem;
+  margin: 0;
+}
+
+@media (max-width: 63.999rem) {
+  .mess-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mess-timings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 47.999rem) {
+  .mess-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mess-timings-grid {
+    grid-template-columns: 1fr;
+  }
+}

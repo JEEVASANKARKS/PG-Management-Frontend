@@ -1,0 +1,29 @@
+<aside class="mess-drawer" role="dialog" aria-modal="true" [attr.aria-label]="'Edit ' + weekdayLabel + ' menu'">
+  <header>
+    <div>
+      <h2 class="type-h3">Edit {{ weekdayLabel }} menu</h2>
+      <p class="type-caption">{{ propertyName }}</p>
+    </div>
+    <ui-icon-button icon="x" label="Close" (click)="close()" />
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ui-form-field label="Breakfast" forId="mess-breakfast" [required]="true" [error]="errors()['breakfast']">
+      <ui-input id="mess-breakfast" formControlName="breakfast" />
+    </ui-form-field>
+    <ui-form-field label="Lunch" forId="mess-lunch" [required]="true" [error]="errors()['lunch']">
+      <ui-input id="mess-lunch" formControlName="lunch" />
+    </ui-form-field>
+    <ui-form-field label="Snacks" forId="mess-snacks" [required]="true" [error]="errors()['snacks']">
+      <ui-input id="mess-snacks" formControlName="snacks" />
+    </ui-form-field>
+    <ui-form-field label="Dinner" forId="mess-dinner" [required]="true" [error]="errors()['dinner']">
+      <ui-input id="mess-dinner" formControlName="dinner" />
+    </ui-form-field>
+
+    <footer>
+      <ui-button variant="secondary" type="button" (click)="close()">Cancel</ui-button>
+      <ui-button type="submit" [loading]="store.saving()" [disabled]="store.saving()">Save menu</ui-button>
+    </footer>
+  </form>
+</aside>

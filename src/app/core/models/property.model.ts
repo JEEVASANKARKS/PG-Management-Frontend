@@ -1,4 +1,5 @@
 import { FeatureCatalog, ID } from './common.model';
+import { MessTimings } from './extended.model';
 
 export const PROPERTY_TYPE_VALUES = ['men', 'women', 'co_ed'] as const;
 export type PropertyType = (typeof PROPERTY_TYPE_VALUES)[number];
@@ -39,4 +40,5 @@ export interface Property {
   managerIds: ID[];
   features: FeatureCatalog;
   billing: PropertyBillingSettings;
+  messTimings?: MessTimings;
 }

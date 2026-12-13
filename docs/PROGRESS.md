@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S9.1
+**NEXT:** S9.2
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -65,7 +65,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S8.2 — Manager and Tenant dashboards — completed: 2026-12-13
 
 ### Phase 9 — Extended modules (feature-flagged)
-- [ ] S9.1 — Mess
+- [x] S9.1 — Mess — completed: 2026-12-13
 - [ ] S9.2 — Visitors and gate pass
 - [ ] S9.3 — Announcements
 - [ ] S9.4 — Expenses
@@ -131,6 +131,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - S8.1: Added GET /api/v1/reports/summary in mocks/handlers/report-handlers.ts — keeps core-handlers.ts focused while enforcing role and PropertyContext scope.
 - S8.1: Added .ui-chart-tone-0..5 classes in ui.css and 1-column mobile KPI reflow (<36rem) — fixes bar/donut palette rendering and prevents 375px KPI cramping.
 - S8.2: Added GET /api/v1/reports/manager-summary and GET /api/v1/reports/tenant-home — enforces role isolation and property feature flags at both mock API and FeatureAccessService layers.
+- S9.1: Added optional messTimings on Property with DEFAULT_MESS_TIMINGS fallback — keeps existing seed data compatible while persisting per-property meal timings in MockDb.
 
 ## Open questions
 

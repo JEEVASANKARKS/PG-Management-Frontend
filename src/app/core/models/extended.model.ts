@@ -1,5 +1,19 @@
 import { ID, ISODate, Money } from './common.model';
 
+export interface MessTimings {
+  breakfast: string;
+  lunch: string;
+  snacks: string;
+  dinner: string;
+}
+
+export const DEFAULT_MESS_TIMINGS: MessTimings = {
+  breakfast: '07:30 – 09:30',
+  lunch: '12:30 – 14:30',
+  snacks: '17:00 – 18:00',
+  dinner: '20:00 – 22:00',
+};
+
 export interface MenuDay {
   id: ID;
   propertyId: ID;
@@ -10,6 +24,20 @@ export interface MenuDay {
     snacks: string;
     dinner: string;
   };
+}
+
+export interface PropertyMessSchedule {
+  propertyId: ID;
+  propertyName: string;
+  propertyCode: string;
+  timings: MessTimings;
+  days: MenuDay[];
+}
+
+export interface MessMenuResponse {
+  properties: PropertyMessSchedule[];
+  enabledPropertyNames: string[];
+  excludedCount: number;
 }
 
 export const VISITOR_STATUS_VALUES = ['expected', 'checked_in', 'checked_out', 'denied'] as const;

@@ -2,7 +2,7 @@ import { BillStatus } from './billing.model';
 import { ChangeRequestType } from './change-request.model';
 import { ID, ISODate, Money, Period } from './common.model';
 import { ComplaintCategory, ComplaintPriority, ComplaintStatus } from './complaint.model';
-import { VisitorStatus } from './extended.model';
+import { MessTimings, VisitorStatus } from './extended.model';
 import { KycStatus } from './tenant.model';
 
 export interface AdminSummaryKpis {
@@ -206,6 +206,7 @@ export interface TenantAnnouncementCardRow {
 
 export interface TenantTodayMenuCard {
   weekdayLabel: string;
+  timings?: MessTimings;
   meals: {
     breakfast: string;
     lunch: string;

@@ -7,7 +7,7 @@ import { authInterceptor } from '@core/auth';
 import { errorInterceptor } from '@core/errors';
 import { MockRouteRegistry } from './route-registry';
 import { registerCoreHandlers } from './core-handlers';
-import { registerReportHandlers } from '../handlers';
+import { registerMessHandlers, registerReportHandlers } from '../handlers';
 import { mockApiInterceptor } from './mock-api.interceptor';
 
 export function provideMockApi(mapErrors = false): EnvironmentProviders {
@@ -26,6 +26,7 @@ export function provideMockApi(mapErrors = false): EnvironmentProviders {
       useFactory: () => {
         const registry = new MockRouteRegistry();
         registerCoreHandlers(registry);
+        registerMessHandlers(registry);
         registerReportHandlers(registry);
         return registry;
       },
