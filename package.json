@@ -9,6 +9,7 @@
     "test": "ng test --watch=false",
     "lint": "ng lint",
     "e2e": "playwright test",
+    "docs:api": "node scripts/generate-api-docs.mjs",
     "check": "npm run lint && npm run test && npm run build"
   },
   "private": true,
