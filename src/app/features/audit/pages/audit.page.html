@@ -1,0 +1,68 @@
+<main class="audit-page">
+  <header class="audit-header">
+    <div>
+      <h1 class="type-h1">Audit timeline</h1>
+      <p class="type-caption audit-subtitle">
+        Chronological record of approvals, allocations, payments, and workspace changes.
+      </p>
+    </div>
+    @if (auditEnabled()) {
+      <ui-button variant="secondary" size="sm" [loading]="store.loading()" (click)="reload()">Refresh</ui-button>
+    }
+  </header>
+
+  @if (!auditEnabled()) {
+    <ui-empty-state
+      title="Audit is turned off"
+      description="Enable Audit for this workspace or property to view activity logs."
+    />
+  } @else {
+    @if (store.excludedCount() > 0) {
+      <p class="audit-scope-hint" role="note">
+        Showing properties with Audit enabled: {{ store.enabledPropertyNames().join(', ') }}.
+      </p>
+    }
+
+    <div class="audit-filter-row">
+      <ui-filter-bar (searchChange)="search($event)" (clear)="clearFilters()" />
+      <select class="audit-select" aria-label="Filter by actor" (change)="setActor($event)">
+        <option value="">All actors</option>
+        @for (actor of store.actors(); track actor.id) {
+          <option [value]="actor.id">{{ actor.name }}</option>
+        }
+      </select>
+      <select class="audit-select" aria-label="Filter by entity" (change)="setEntity($event)">
+        <option value="">All entities</option>
+        @for (kind of store.entityKinds(); track kind) {
+          <option [value]="kind">{{ kind }}</option>
+        }
+      </select>
+    </div>
+
+    @if (store.error() && !store.loading()) {
+      <ui-error-state
+        title="Could not load audit trail"
+        [description]="store.error()!"
+        (retry)="reload()"
+      />
+    } @else if (store.loading()) {
+      <ui-card><ui-skeleton shape="block" /></ui-card>
+    } @else if (store.timelineItems().length === 0) {
+      <ui-empty-state
+        title="No audit events found"
+        description="Try adjusting your search, actor, or entity filters."
+      />
+    } @else {
+      <ui-card data-testid="audit-timeline-card">
+        <ui-timeline [items]="store.timelineItems()" />
+      </ui-card>
+
+      <ui-pagination
+        [total]="store.total()"
+        [page]="store.query().page"
+        [pageSize]="store.query().pageSize"
+        (pageChange)="setPage($event)"
+      />
+    }
+  }
+</main>

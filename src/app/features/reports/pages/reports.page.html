@@ -1,0 +1,132 @@
+<main class="reports-page">
+  <header class="reports-header">
+    <div>
+      <h1 class="type-h1">Reports hub</h1>
+      <p class="type-caption reports-subtitle">
+        Occupancy, collections, dues aging, and complaint resolution metrics.
+      </p>
+    </div>
+    @if (reportsEnabled()) {
+      <div class="reports-actions">
+        <ui-button variant="secondary" size="sm" [loading]="store.loading()" (click)="reload()">Refresh</ui-button>
+        <ui-button size="sm" data-testid="export-report-btn" (click)="exportCsv()">Export CSV</ui-button>
+      </div>
+    }
+  </header>
+
+  @if (!reportsEnabled()) {
+    <ui-empty-state
+      title="Reports is turned off"
+      description="Enable Reports for this workspace or property to view and export analytics."
+    />
+  } @else {
+    @if (store.excludedCount() > 0) {
+      <p class="reports-scope-hint" role="note">
+        Showing properties with Reports enabled: {{ store.enabledPropertyNames().join(', ') }}.
+      </p>
+    }
+
+    <div class="reports-controls">
+      <div class="reports-tabs" role="tablist" aria-label="Report types">
+        <button
+          type="button"
+          role="tab"
+          class="reports-tab"
+          [class.reports-tab--active]="store.activeTab() === 'occupancy'"
+          [attr.aria-selected]="store.activeTab() === 'occupancy'"
+          (click)="selectTab('occupancy')"
+        >
+          Occupancy
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="reports-tab"
+          [class.reports-tab--active]="store.activeTab() === 'collections'"
+          [attr.aria-selected]="store.activeTab() === 'collections'"
+          (click)="selectTab('collections')"
+        >
+          Collections
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="reports-tab"
+          [class.reports-tab--active]="store.activeTab() === 'dues_aging'"
+          [attr.aria-selected]="store.activeTab() === 'dues_aging'"
+          (click)="selectTab('dues_aging')"
+        >
+          Dues aging
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="reports-tab"
+          [class.reports-tab--active]="store.activeTab() === 'complaints'"
+          [attr.aria-selected]="store.activeTab() === 'complaints'"
+          (click)="selectTab('complaints')"
+        >
+          Complaint resolution
+        </button>
+      </div>
+
+      <div class="reports-filters">
+        @if (store.activeTab() === 'collections') {
+          <input
+            type="month"
+            class="reports-select"
+            aria-label="Filter collections by month"
+            [value]="store.query().filters['period'] ?? ''"
+            (change)="setPeriod($event)"
+          />
+        }
+        @if (store.activeTab() === 'complaints') {
+          <select class="reports-select" aria-label="Filter complaints by category" (change)="setCategory($event)">
+            <option value="">All categories</option>
+            @for (category of categories; track category) {
+              <option [value]="category">{{ category }}</option>
+            }
+          </select>
+        }
+        @if (store.query().filters['period'] || store.query().filters['category']) {
+          <ui-button variant="ghost" size="sm" (click)="clearFilters()">Clear filters</ui-button>
+        }
+      </div>
+    </div>
+
+    @if (store.error() && !store.loading()) {
+      <ui-error-state
+        title="Could not load reports"
+        [description]="store.error()!"
+        (retry)="reload()"
+      />
+    } @else if (store.loading()) {
+      <ui-card><ui-skeleton shape="block" /></ui-card>
+    } @else {
+      <ui-card>
+        @switch (store.activeTab()) {
+          @case ('occupancy') {
+            <ui-data-table [columns]="occupancyColumns" [rows]="store.occupancy()" rowId="propertyId">
+              <ui-empty-state empty title="No occupancy data" description="No properties match this scope." />
+            </ui-data-table>
+          }
+          @case ('collections') {
+            <ui-data-table [columns]="collectionsColumns" [rows]="store.collections()" rowId="period">
+              <ui-empty-state empty title="No collections data" description="No billing records match the selected period." />
+            </ui-data-table>
+          }
+          @case ('dues_aging') {
+            <ui-data-table [columns]="agingColumns" [rows]="store.duesAging()" rowId="bucket">
+              <ui-empty-state empty title="No dues aging data" description="All invoices are settled." />
+            </ui-data-table>
+          }
+          @case ('complaints') {
+            <ui-data-table [columns]="complaintColumns" [rows]="store.complaintResolution()" rowId="category">
+              <ui-empty-state empty title="No complaint data" description="No complaints match the selected filter." />
+            </ui-data-table>
+          }
+        }
+      </ui-card>
+    }
+  }
+</main>

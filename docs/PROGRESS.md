@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S9.5
+**NEXT:** S10.1
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -69,7 +69,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S9.2 — Visitors and gate pass — completed: 2026-12-13
 - [x] S9.3 — Announcements — completed: 2026-12-13
 - [x] S9.4 — Expenses — completed: 2026-12-13
-- [ ] S9.5 — Reports and audit
+- [x] S9.5 — Reports and audit — completed: 2026-12-13
 
 ### Phase 10 — Hardening
 - [ ] S10.1 — Responsive and visual polish sweep
@@ -139,6 +139,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - S9.2: VisitorsPageComponent serves /admin/visitors, /manager/visitors, and /tenant/gate-pass via PermissionService — shares table, filter, and drawer flows while enforcing role and feature-flag rules.
 - S9.3: AnnouncementsPageComponent serves Admin, Manager, and Tenant with pinned-first ordering and tenant expiry filtering — enforces manager assigned-property scope in AnnouncementDrawerComponent and mock handlers.
 - S9.4: Implemented GET /api/v1/expenses/export on the mock API alongside Blob download — ensures CSV export obeys expenses feature-flag and filter scope.
+- S9.5: Added GET /api/v1/reports/hub, GET /api/v1/reports/export, and GET /api/v1/audit with independent reports/audit flag gates — removed unused featurePage helper from app.routes.ts now that all feature routes are wired.
 
 ## Open questions
 

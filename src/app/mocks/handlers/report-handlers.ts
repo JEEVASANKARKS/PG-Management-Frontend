@@ -569,4 +569,226 @@ export function registerReportHandlers(registry: MockRouteRegistry): void {
 
     return { body: success(summary), status: 200 };
   });
+
+  function resolveReportsScope(context: MockHandlerContext): {
+    enabled?: Property[];
+    enabledNames: string[];
+    excludedCount: number;
+    error?: { status: number; body: ReturnType<typeof failure> };
+  } {
+    const all = context.db.get('properties');
+    const enabled = all.filter((property) => isFeatureEnabledForProperty(context, property, 'reports'));
+    const requestedPropertyId = context.query.propertyId ?? context.query.filters['propertyId'];
+
+    if (requestedPropertyId && requestedPropertyId !== 'all') {
+      const target = all.find((property) => property.id === requestedPropertyId);
+      if (!target || !isFeatureEnabledForProperty(context, target, 'reports')) {
+        return {
+          enabledNames: enabled.map((property) => property.name),
+          excludedCount: Math.max(0, all.length - enabled.length),
+          error: { status: 404, body: failure({ code: 'FEATURE_DISABLED', message: 'Reports is disabled for this property.' }) },
+        };
+      }
+      return {
+        enabled: [target],
+        enabledNames: enabled.map((property) => property.name),
+        excludedCount: Math.max(0, all.length - enabled.length),
+      };
+    }
+
+    if (enabled.length === 0) {
+      return {
+        enabledNames: [],
+        excludedCount: all.length,
+        error: { status: 404, body: failure({ code: 'FEATURE_DISABLED', message: 'Reports is disabled for the current scope.' }) },
+      };
+    }
+
+    return {
+      enabled,
+      enabledNames: enabled.map((property) => property.name),
+      excludedCount: Math.max(0, all.length - enabled.length),
+    };
+  }
+
+  function buildReportsHubData(context: MockHandlerContext, targetProperties: Property[]) {
+    const propertyIds = new Set(targetProperties.map((property) => property.id));
+    const beds = context.db.get('beds').filter((bed) => propertyIds.has(bed.propertyId));
+    const bills = context.db.get('bills').filter((bill) => propertyIds.has(bill.propertyId) && bill.status !== 'void');
+    const complaints = context.db.get('complaints').filter((complaint) => propertyIds.has(complaint.propertyId));
+    const now = new Date();
+    const periodFilter = context.query.filters['period'];
+    const categoryFilter = context.query.filters['category'];
+
+    const occupancy = targetProperties.map((property) => {
+      const propBeds = beds.filter((bed) => bed.propertyId === property.id);
+      const occupiedBeds = propBeds.filter((bed) => bed.status === 'occupied').length;
+      const vacantBeds = propBeds.filter((bed) => bed.status === 'available').length;
+      const maintenanceBeds = propBeds.filter((bed) => bed.status === 'maintenance').length;
+      return {
+        propertyId: property.id,
+        propertyName: property.name,
+        totalBeds: propBeds.length,
+        occupiedBeds,
+        vacantBeds,
+        maintenanceBeds,
+        occupancyPercent: propBeds.length === 0 ? 0 : Math.round((occupiedBeds / propBeds.length) * 100),
+      };
+    });
+
+    const periods = recentPeriods(now, 6).filter((item) => !periodFilter || item.period === periodFilter);
+    const collections = periods.map(({ period, label }) => {
+      const periodBills = bills.filter((bill) => bill.period === period);
+      const billed = periodBills.reduce((sum, bill) => sum + bill.total, 0);
+      const collected = periodBills.reduce((sum, bill) => sum + bill.paid, 0);
+      const outstanding = Math.max(0, billed - collected);
+      return {
+        period,
+        label,
+        billed,
+        collected,
+        outstanding,
+        formattedBilled: formatInr(billed),
+        formattedCollected: formatInr(collected),
+        formattedOutstanding: formatInr(outstanding),
+        collectionRatePercent: billed === 0 ? 0 : Math.round((collected / billed) * 100),
+      };
+    });
+
+    const unpaidBills = bills.filter((bill) => bill.status !== 'draft' && bill.total - bill.paid > 0);
+    const totalOutstanding = unpaidBills.reduce((sum, bill) => sum + (bill.total - bill.paid), 0);
+    const bucketDefs = [
+      { bucket: '0_30', label: '0–30 days', min: 0, max: 30 },
+      { bucket: '31_60', label: '31–60 days', min: 31, max: 60 },
+      { bucket: '61_90', label: '61–90 days', min: 61, max: 90 },
+      { bucket: '90_plus', label: '90+ days', min: 91, max: Number.POSITIVE_INFINITY },
+    ];
+    const agingStats = bucketDefs.map((def) => ({ ...def, count: 0, amount: 0 }));
+    const msPerDay = 86_400_000;
+    for (const bill of unpaidBills) {
+      const balance = Math.max(0, bill.total - bill.paid);
+      const overdueDays = Math.max(0, Math.floor((now.getTime() - new Date(bill.dueDate).getTime()) / msPerDay));
+      const target = agingStats.find((item) => overdueDays >= item.min && overdueDays <= item.max) ?? agingStats[0];
+      target.count += 1;
+      target.amount += balance;
+    }
+    const duesAging = agingStats.map(({ bucket, label, count, amount }) => ({
+      bucket,
+      label,
+      count,
+      amount,
+      formattedAmount: formatInr(amount),
+      sharePercent: totalOutstanding === 0 ? 0 : Math.round((amount / totalOutstanding) * 100),
+    }));
+
+    const categories = categoryFilter
+      ? COMPLAINT_CATEGORY_VALUES.filter((item) => item === categoryFilter)
+      : [...COMPLAINT_CATEGORY_VALUES];
+    const complaintResolution = categories
+      .map((category) => {
+        const list = complaints.filter((item) => item.category === category);
+        const resolved = list.filter((item) => item.status === 'resolved' || item.status === 'closed');
+        const openCount = list.length - resolved.length;
+        const hours = resolved.map((item) => {
+          const first = item.timeline[0]?.at;
+          const last = item.timeline[item.timeline.length - 1]?.at;
+          if (!first || !last || first === last) return 18;
+          return Math.max(1, Math.round((new Date(last).getTime() - new Date(first).getTime()) / 3_600_000));
+        });
+        const avgResolutionHours = hours.length === 0
+          ? 0
+          : Math.round(hours.reduce((sum, value) => sum + value, 0) / hours.length);
+        return {
+          category,
+          label: CATEGORY_LABELS[category],
+          totalCount: list.length,
+          resolvedCount: resolved.length,
+          openCount,
+          avgResolutionHours,
+        };
+      })
+      .filter((item) => item.totalCount > 0);
+
+    return { occupancy, collections, duesAging, complaintResolution };
+  }
+
+  registry.register('GET', '/api/v1/reports/hub', (context) => {
+    const user = context.currentUser;
+    if (!user) {
+      return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    }
+    if (user.role !== 'admin') {
+      return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required for reports.' }), status: 403 };
+    }
+
+    const scope = resolveReportsScope(context);
+    if (scope.error || !scope.enabled) return scope.error!;
+
+    const data = buildReportsHubData(context, scope.enabled);
+    return {
+      body: success({
+        ...data,
+        enabledPropertyNames: scope.enabledNames,
+        excludedCount: scope.excludedCount,
+      }),
+      status: 200,
+    };
+  });
+
+  registry.register('GET', '/api/v1/reports/export', (context) => {
+    const user = context.currentUser;
+    if (!user) {
+      return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    }
+    if (user.role !== 'admin') {
+      return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required for report export.' }), status: 403 };
+    }
+
+    const scope = resolveReportsScope(context);
+    if (scope.error || !scope.enabled) return scope.error!;
+
+    const data = buildReportsHubData(context, scope.enabled);
+    const report = context.query.filters['report'] || 'occupancy';
+    const csvCell = (value: string | number) => `"${String(value).replaceAll('"', '""')}"`;
+    let lines: string[];
+
+    if (report === 'collections') {
+      lines = [
+        ['Period', 'Month', 'Billed (INR)', 'Collected (INR)', 'Outstanding (INR)', 'Rate (%)'].map(csvCell).join(','),
+        ...data.collections.map((row) =>
+          [row.period, row.label, (row.billed / 100).toFixed(2), (row.collected / 100).toFixed(2), (row.outstanding / 100).toFixed(2), row.collectionRatePercent]
+            .map(csvCell)
+            .join(','),
+        ),
+      ];
+    } else if (report === 'dues_aging') {
+      lines = [
+        ['Bucket', 'Invoices', 'Amount (INR)', 'Share (%)'].map(csvCell).join(','),
+        ...data.duesAging.map((row) =>
+          [row.label, row.count, (row.amount / 100).toFixed(2), row.sharePercent].map(csvCell).join(','),
+        ),
+      ];
+    } else if (report === 'complaints') {
+      lines = [
+        ['Category', 'Total', 'Resolved', 'Open', 'Avg Resolution (hrs)'].map(csvCell).join(','),
+        ...data.complaintResolution.map((row) =>
+          [row.label, row.totalCount, row.resolvedCount, row.openCount, row.avgResolutionHours].map(csvCell).join(','),
+        ),
+      ];
+    } else {
+      lines = [
+        ['Property', 'Total Beds', 'Occupied', 'Vacant', 'Maintenance', 'Occupancy (%)'].map(csvCell).join(','),
+        ...data.occupancy.map((row) =>
+          [row.propertyName, row.totalBeds, row.occupiedBeds, row.vacantBeds, row.maintenanceBeds, row.occupancyPercent]
+            .map(csvCell)
+            .join(','),
+        ),
+      ];
+    }
+
+    return {
+      body: success({ csv: lines.join('\n'), fileName: `report-${report}.csv` }),
+      status: 200,
+    };
+  });
 }

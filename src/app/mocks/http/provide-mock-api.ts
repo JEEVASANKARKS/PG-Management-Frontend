@@ -9,6 +9,7 @@ import { MockRouteRegistry } from './route-registry';
 import { registerCoreHandlers } from './core-handlers';
 import {
   registerAnnouncementsHandlers,
+  registerAuditHandlers,
   registerExpensesHandlers,
   registerMessHandlers,
   registerReportHandlers,
@@ -33,6 +34,7 @@ export function provideMockApi(mapErrors = false): EnvironmentProviders {
         const registry = new MockRouteRegistry();
         registerCoreHandlers(registry);
         registerAnnouncementsHandlers(registry);
+        registerAuditHandlers(registry);
         registerExpensesHandlers(registry);
         registerMessHandlers(registry);
         registerReportHandlers(registry);

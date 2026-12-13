@@ -2,13 +2,12 @@ import { CanActivateFn, Routes } from '@angular/router';
 
 import { authGuard, guestGuard, roleGuard, roleHomeGuard } from '@core/auth';
 import { featureGuard } from '@core/features';
-import { PermissionKey, permissionGuard } from '@core/permissions';
+import { permissionGuard } from '@core/permissions';
 import { environment } from '@env/environment';
 import { AppShellComponent } from '@shared/layout';
 
 const placeholder = () => import('./shared/pages/route-placeholder.component').then((module) => module.RoutePlaceholderComponent);
 const page = (title: string, session = 'S1.4', data: Record<string, unknown> = {}, guards: CanActivateFn[] = []) => ({ loadComponent: placeholder, canActivate: guards, data: { title, session, ...data } });
-const featurePage = (title: string, feature: string, permission?: PermissionKey) => page(title, 'S1.4', { feature, ...(permission ? { permission } : {}) }, [featureGuard, ...(permission ? [permissionGuard] : [])]);
 
 const adminChildren: Routes = [
   { path: 'dashboard', loadComponent: () => import('./features/dashboard').then((module) => module.AdminDashboardPageComponent), data: { title: 'Admin dashboard', session: 'S8.1' } },
@@ -27,8 +26,8 @@ const adminChildren: Routes = [
   { path: 'visitors', loadComponent: () => import('./features/visitors').then((module) => module.VisitorsPageComponent), canActivate: [featureGuard, permissionGuard], data: { title: 'Visitors', feature: 'visitors', permission: 'visitor.manage', session: 'S9.2' } },
   { path: 'announcements', loadComponent: () => import('./features/announcements').then((module) => module.AnnouncementsPageComponent), canActivate: [featureGuard, permissionGuard], data: { title: 'Announcements', feature: 'announcements', permission: 'announcement.view', session: 'S9.3' } },
   { path: 'expenses', loadComponent: () => import('./features/expenses').then((module) => module.ExpensesPageComponent), canActivate: [featureGuard, permissionGuard], data: { title: 'Expenses', feature: 'expenses', permission: 'expense.manage', session: 'S9.4' } },
-  { path: 'reports', ...featurePage('Reports', 'reports', 'report.view') },
-  { path: 'audit', ...featurePage('Audit', 'audit', 'audit.view') },
+  { path: 'reports', loadComponent: () => import('./features/reports').then((module) => module.ReportsPageComponent), canActivate: [featureGuard, permissionGuard], data: { title: 'Reports', feature: 'reports', permission: 'report.view', session: 'S9.5' } },
+  { path: 'audit', loadComponent: () => import('./features/audit').then((module) => module.AuditPageComponent), canActivate: [featureGuard, permissionGuard], data: { title: 'Audit', feature: 'audit', permission: 'audit.view', session: 'S9.5' } },
   { path: 'tenants/:tenantId', loadComponent: () => import('./features/tenants').then((module) => module.TenantDetailPageComponent), canActivate: [permissionGuard], data: { title: 'Tenant detail', permission: 'tenant.view', session: 'S5.1' }, children: ['profile', 'stay', 'kyc', 'billing', 'complaints'].map((path) => ({ path, loadComponent: () => import('./features/tenants').then((module) => module.TenantDetailPageComponent), data: { title: path[0].toUpperCase() + path.slice(1), session: 'S5.1' } })) },
   { path: 'complaints/:id', loadComponent: () => import('./features/complaints').then((module) => module.ComplaintDetailPageComponent), canActivate: [permissionGuard], data: { title: 'Complaint detail', permission: 'complaint.view', session: 'S7.1' } },
 ];
