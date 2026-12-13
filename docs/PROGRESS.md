@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S3.4
+**NEXT:** S4.1
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -39,7 +39,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S3.1 — Properties list and create/edit — completed: 2026-12-13
 - [x] S3.2 — Property detail, feature toggles, manager assignment — completed: 2026-12-13
 - [x] S3.3 — Packages — completed: 2026-12-13
-- [~] S3.4 — Workspace settings and profile — started: 2026-12-13
+- [x] S3.4 — Workspace settings and profile — completed: 2026-12-13
 
 ### Phase 4 — Spaces and approvals
 - [ ] S4.1 — Spaces data layer and occupancy map
@@ -103,6 +103,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S3.1 | Properties API/store, scoped mock list/create/update/status handlers, responsive list page, typed edit/create drawer | 9ccd7de | 56 tests pass; Admin can manage properties and Manager sees assigned properties |
 | 2026-12-13 | S3.2 | Property detail tabs, feature toggles, manager assignment, feature-change notifications, workspace-aware feature access | c32ac50 | 58 tests pass; property feature changes update Manager and Tenant access |
 | 2026-12-13 | S3.3 | Property package API/store, create/edit drawers, archive/restore status, bed usage counts, and Mess-dependent food validation | 9ecf830 | 61 tests pass; existing allocation snapshots remain separate |
+| 2026-12-13 | S3.4 | Workspace settings, feature master switches, confirmed demo reset, and role-wide profile/theme pages | 927ac60 | 64 tests pass; workspace feature switches update FeatureAccessService |
 
 ## Decisions made during sessions
 
