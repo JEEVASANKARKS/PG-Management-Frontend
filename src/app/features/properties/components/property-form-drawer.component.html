@@ -1,0 +1,29 @@
+<aside class="property-drawer" role="dialog" aria-modal="true" [attr.aria-label]="store.editing() ? 'Edit property' : 'Create property'">
+  <header><h2>{{ store.editing() ? 'Edit property' : 'Create property' }}</h2><button type="button" (click)="close()" aria-label="Close">×</button></header>
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ui-form-field label="Property name" forId="property-name" [required]="true" [error]="errors['name']">
+      <ui-input id="property-name" formControlName="name" />
+    </ui-form-field>
+    <div class="property-form-row">
+      <ui-form-field label="Code" forId="property-code" [required]="true" [error]="errors['code']"><ui-input id="property-code" formControlName="code" /></ui-form-field>
+      <ui-form-field label="Type" forId="property-type"><ui-select id="property-type" formControlName="type" [options]="typeOptions" /></ui-form-field>
+    </div>
+    <ui-form-field label="Address" forId="property-line1" [required]="true" [error]="errors['line1']"><ui-input id="property-line1" formControlName="line1" /></ui-form-field>
+    <div class="property-form-row">
+      <ui-form-field label="City" forId="property-city" [required]="true" [error]="errors['city']"><ui-input id="property-city" formControlName="city" /></ui-form-field>
+      <ui-form-field label="State" forId="property-state" [required]="true" [error]="errors['state']"><ui-input id="property-state" formControlName="state" /></ui-form-field>
+    </div>
+    <div class="property-form-row">
+      <ui-form-field label="PIN code" forId="property-pincode" [required]="true" [error]="errors['pincode']"><ui-input id="property-pincode" formControlName="pincode" /></ui-form-field>
+      <ui-form-field label="Status" forId="property-status"><ui-select id="property-status" formControlName="status" [options]="statusOptions" /></ui-form-field>
+    </div>
+    <ui-switch id="property-gst" label="GST applicable" formControlName="gstEnabled" />
+    @if (form.controls.gstEnabled.value) {
+      <div class="property-form-row">
+        <ui-form-field label="GST rate" forId="property-gst-rate" [error]="errors['gstRatePercent']"><ui-input id="property-gst-rate" type="number" formControlName="gstRatePercent" /></ui-form-field>
+        <ui-form-field label="GST mode" forId="property-gst-mode"><ui-select id="property-gst-mode" formControlName="gstMode" [options]="gstOptions" /></ui-form-field>
+      </div>
+    }
+    <footer><ui-button variant="secondary" type="button" (click)="close()">Cancel</ui-button><ui-button type="submit" [loading]="saving.value" [disabled]="saving.value">Save property</ui-button></footer>
+  </form>
+</aside>

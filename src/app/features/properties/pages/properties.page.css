@@ -1,0 +1,5 @@
+.property-filter-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+.property-filter-row label { display: grid; gap: .375rem; color: var(--color-text-muted); font-size: .75rem; }
+.property-filter-row select { min-height: 2.75rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); padding: .625rem .75rem; }
+@media (max-width: 63.999rem) { .property-filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 47.999rem) { .property-filter-row { grid-template-columns: 1fr; } }

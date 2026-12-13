@@ -36,7 +36,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S2.9 — Page templates B (form/wizard, occupancy, settings, states, auth) and login page — completed: 2026-12-13
 
 ### Phase 3 — Properties, features, packages
-- [ ] S3.1 — Properties list and create/edit
+- [~] S3.1 — Properties list and create/edit — started: 2026-12-13
 - [ ] S3.2 — Property detail, feature toggles, manager assignment
 - [ ] S3.3 — Packages
 - [ ] S3.4 — Workspace settings and profile

@@ -13,7 +13,7 @@ const featurePage = (title: string, feature: string, permission?: PermissionKey)
 
 const adminChildren: Routes = [
   { path: 'dashboard', ...page('Admin dashboard', 'S8.1') },
-  { path: 'properties', ...protectedPage('Properties', 'property.view', 'S3.1') },
+  { path: 'properties', loadComponent: () => import('./features/properties').then((module) => module.PropertiesPageComponent), canActivate: [permissionGuard], data: { title: 'Properties', permission: 'property.view', session: 'S3.1' } },
   { path: 'properties/:propertyId', children: ['overview', 'spaces', 'packages', 'features', 'team'].map((path) => ({ path, ...page(path[0].toUpperCase() + path.slice(1), 'S3.2') })) },
   { path: 'spaces', ...protectedPage('Spaces', 'space.view') },
   { path: 'tenants', ...protectedPage('Tenants', 'tenant.view') },
@@ -35,7 +35,7 @@ const adminChildren: Routes = [
 
 const managerChildren: Routes = [
   { path: 'dashboard', ...page('Dashboard', 'S8.2') },
-  { path: 'properties', ...protectedPage('Properties', 'property.view', 'S3.1') },
+  { path: 'properties', loadComponent: () => import('./features/properties').then((module) => module.PropertiesPageComponent), canActivate: [permissionGuard], data: { title: 'Properties', permission: 'property.view', session: 'S3.1' } },
   { path: 'spaces', ...protectedPage('Spaces', 'space.view') },
   { path: 'requests', ...protectedPage('Requests', 'approval.view') },
   { path: 'tenants', ...protectedPage('Tenants', 'tenant.view') },

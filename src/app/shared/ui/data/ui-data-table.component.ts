@@ -38,7 +38,10 @@ import { UiDataTableColumn } from './ui-data.types';
                   @for (column of columns(); track column.key) {
                     <td [attr.data-label]="column.label" [class.ui-table-align-right]="column.align === 'right'">{{ display(row, column) }}</td>
                   }
-                  <td class="ui-table-actions"><ng-content select="[rowActions]"></ng-content></td>
+                  <td class="ui-table-actions">
+                    @if (actionLabel()) { <button type="button" class="ui-table-action" (click)="action.emit(row)">{{ actionLabel() }}</button> }
+                    <ng-content select="[rowActions]"></ng-content>
+                  </td>
                 </tr>
               }
             </tbody>
@@ -52,6 +55,7 @@ import { UiDataTableColumn } from './ui-data.types';
                 @for (column of columns(); track column.key) {
                   <div><span>{{ column.label }}</span><strong>{{ display(row, column) }}</strong></div>
                 }
+                @if (actionLabel()) { <button type="button" class="ui-table-action" (click)="action.emit(row)">{{ actionLabel() }}</button> }
               </article>
             }
           </div>
@@ -66,9 +70,11 @@ export class UiDataTableComponent<T extends object> {
   readonly loading = input(false);
   readonly selectable = input(false);
   readonly rowId = input<keyof T & string>();
+  readonly actionLabel = input('');
 
   readonly sortChange = output<{ key: keyof T & string; direction: 'asc' | 'desc' }>();
   readonly selectionChange = output<T[]>();
+  readonly action = output<T>();
 
   readonly sortKey = signal<(keyof T & string) | null>(null);
   readonly sortDirection = signal<'asc' | 'desc'>('asc');

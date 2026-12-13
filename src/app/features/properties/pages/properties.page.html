@@ -1,0 +1,30 @@
+<app-tpl-list-page
+  [loading]="store.loading()"
+  [empty]="!store.loading() && !store.error() && store.data().length === 0"
+  [error]="!!store.error()">
+  <h1 title>Properties</h1>
+  @if (store.isAdmin()) {
+    <div actions><ui-button size="sm" (click)="openCreate()">Add property</ui-button></div>
+  }
+  <div filters>
+    <ui-filter-bar [search]="store.query().q ?? ''" (searchChange)="search($event)" (clear)="clearFilters()" />
+    @if (store.isAdmin()) {
+      <div class="property-filter-row">
+        <label>Status<select (change)="setFilter('status', $event)"><option value="">All statuses</option>@for (status of statusValues; track status) { <option [value]="status">{{ statusLabels[status] }}</option> }</select></label>
+        <label>Type<select (change)="setFilter('type', $event)"><option value="">All types</option>@for (type of typeValues; track type) { <option [value]="type">{{ typeLabels[type] }}</option> }</select></label>
+        <label>City<select (change)="setFilter('city', $event)"><option value="">All cities</option>@for (city of cities(); track city) { <option [value]="city">{{ city }}</option> }</select></label>
+        <label>Feature<select (change)="setFilter('feature', $event)"><option value="">All features</option>@for (feature of featureOptions; track feature) { <option [value]="feature">{{ feature }}</option> }</select></label>
+      </div>
+    }
+  </div>
+  <ui-data-table
+    [columns]="columns"
+    [rows]="store.data()"
+    [loading]="store.loading()"
+    [selectable]="store.isAdmin()"
+    rowId="id"
+    [actionLabel]="store.isAdmin() ? 'Edit' : ''"
+    (action)="edit($event)">
+  </ui-data-table>
+  <ui-pagination pagination [page]="store.query().page" [pageSize]="store.query().pageSize" [total]="store.total()" (pageChange)="setPage($event)" (pageSizeChange)="setPageSize($event)" />
+</app-tpl-list-page>

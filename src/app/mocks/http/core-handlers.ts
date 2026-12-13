@@ -1,6 +1,7 @@
 import { HttpRequest } from '@angular/common/http';
 
 import { failure, success } from '@core/http';
+import { Property } from '@core/models';
 import { MockRouteRegistry, MockHandlerContext } from './route-registry';
 import { applyListQuery } from './list-helper';
 
@@ -30,17 +31,138 @@ function loginCredentials(request: HttpRequest<unknown>): { userId?: string; ema
   };
 }
 
+function propertyForm(request: HttpRequest<unknown>): Record<string, unknown> {
+  return isRecord(request.body) ? request.body : {};
+}
+
+function buildProperty(context: MockHandlerContext, property: Property) {
+  const floors = context.db.get('floors').filter((floor) => floor.propertyId === property.id).length;
+  const rooms = context.db.get('rooms').filter((room) => room.propertyId === property.id).length;
+  const beds = context.db.get('beds').filter((bed) => bed.propertyId === property.id);
+  const occupied = beds.filter((bed) => bed.status === 'occupied').length;
+  return {
+    ...property,
+    city: property.address.city,
+    floors,
+    rooms,
+    beds: beds.length,
+    occupancyPercent: beds.length === 0 ? 0 : Math.round((occupied / beds.length) * 100),
+    managerNames: context.db.get('users')
+      .filter((user) => property.managerIds.includes(user.id))
+      .map((user) => user.name),
+  };
+}
+
 export function registerCoreHandlers(registry: MockRouteRegistry): void {
   registry.register('GET', '/api/v1/properties', (context) => {
     const properties = scopedProperties(context);
     if (!context.currentUser) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
-    const page = applyListQuery(properties, context.query, { search: (property) => `${property.name} ${property.code} ${property.address.city}`, propertyId: (property) => property.id });
-    return { body: success(page.data, page.meta), status: 200 };
+    const page = applyListQuery(properties, context.query, {
+      search: (property) => `${property.name} ${property.code} ${property.address.city}`,
+      propertyId: (property) => property.id,
+      filters: {
+        status: (property, value) => property.status === value,
+        type: (property, value) => property.type === value,
+        city: (property, value) => property.address.city === value,
+        feature: (property, value) => property.features[value as keyof typeof property.features] === true,
+      },
+      sorters: {
+        name: (left, right) => left.name.localeCompare(right.name),
+        city: (left, right) => left.address.city.localeCompare(right.address.city),
+        status: (left, right) => left.status.localeCompare(right.status),
+      },
+    });
+    return { body: success(page.data.map((property) => buildProperty(context, property)), page.meta), status: 200 };
   });
 
   registry.register('GET', '/api/v1/properties/:propertyId', (context) => {
     const property = scopedProperties(context).find((candidate) => candidate.id === context.params['propertyId']);
-    return property ? { body: success(property), status: 200 } : { body: failure({ code: 'NOT_FOUND', message: 'Property not found.' }), status: 404 };
+    return property ? { body: success(buildProperty(context, property)), status: 200 } : { body: failure({ code: 'NOT_FOUND', message: 'Property not found.' }), status: 404 };
+  });
+
+  registry.register('POST', '/api/v1/properties', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const body = propertyForm(context.request);
+    const name = typeof body['name'] === 'string' ? body['name'].trim() : '';
+    const code = typeof body['code'] === 'string' ? body['code'].trim().toUpperCase() : '';
+    const fields: Record<string, string> = {};
+    if (!name) fields['name'] = 'Property name is required.';
+    if (code.length < 2) fields['code'] = 'Use a valid property code.';
+    if (context.db.get('properties').some((property) => property.code.toLowerCase() === code.toLowerCase())) fields['code'] = 'Property code already exists.';
+    if (Object.keys(fields).length) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Check the property fields.', fields }), status: 422 };
+    const property: Property = {
+      id: `prop_${code.toLowerCase()}_${Date.now().toString(36)}`,
+      name,
+      code,
+      type: body['type'] === 'men' || body['type'] === 'women' ? body['type'] : 'co_ed',
+      address: {
+        line1: typeof body['line1'] === 'string' ? body['line1'] : '',
+        city: typeof body['city'] === 'string' ? body['city'] : '',
+        state: typeof body['state'] === 'string' ? body['state'] : '',
+        pincode: typeof body['pincode'] === 'string' ? body['pincode'] : '',
+      },
+      status: body['status'] === 'draft' || body['status'] === 'inactive' ? body['status'] : 'active',
+      managerIds: [],
+      features: { mess: false, visitors: false, announcements: false, expenses: false, reports: false, audit: false },
+      billing: {
+        gstEnabled: body['gstEnabled'] === true,
+        gstRatePercent: typeof body['gstRatePercent'] === 'number' ? body['gstRatePercent'] : 0,
+        gstMode: body['gstMode'] === 'included' ? 'included' : 'additional',
+      },
+    };
+    context.db.insert('properties', property);
+    return { body: success(buildProperty(context, property)), status: 201 };
+  });
+
+  registry.register('PATCH', '/api/v1/properties/:propertyId', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const properties = context.db.get('properties');
+    const existing = properties.find((property) => property.id === context.params['propertyId']);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Property not found.' }), status: 404 };
+    const body = propertyForm(context.request);
+    const code = typeof body['code'] === 'string' ? body['code'].trim().toUpperCase() : existing.code;
+    if (properties.some((property) => property.id !== existing.id && property.code.toLowerCase() === code.toLowerCase())) {
+      return { body: failure({ code: 'VALIDATION_FAILED', message: 'Check the property fields.', fields: { code: 'Property code already exists.' } }), status: 422 };
+    }
+    const updated: Property = {
+      ...existing,
+      name: typeof body['name'] === 'string' ? body['name'].trim() : existing.name,
+      code,
+      type: body['type'] === 'men' || body['type'] === 'women' ? body['type'] : body['type'] === 'co_ed' ? 'co_ed' : existing.type,
+      address: {
+        line1: typeof body['line1'] === 'string' ? body['line1'] : existing.address.line1,
+        city: typeof body['city'] === 'string' ? body['city'] : existing.address.city,
+        state: typeof body['state'] === 'string' ? body['state'] : existing.address.state,
+        pincode: typeof body['pincode'] === 'string' ? body['pincode'] : existing.address.pincode,
+      },
+      status: body['status'] === 'draft' || body['status'] === 'inactive' || body['status'] === 'active' ? body['status'] : existing.status,
+      billing: {
+        gstEnabled: typeof body['gstEnabled'] === 'boolean' ? body['gstEnabled'] : existing.billing.gstEnabled,
+        gstRatePercent: typeof body['gstRatePercent'] === 'number' ? body['gstRatePercent'] : existing.billing.gstRatePercent,
+        gstMode: body['gstMode'] === 'included' || body['gstMode'] === 'additional' ? body['gstMode'] : existing.billing.gstMode,
+      },
+    };
+    context.db.replace('properties', properties.map((property) => property.id === updated.id ? updated : property));
+    return { body: success(buildProperty(context, updated)), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/properties/:propertyId/status', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const status = typeof context.request.body === 'object' && context.request.body !== null
+      ? (context.request.body as Record<string, unknown>)['status']
+      : undefined;
+    if (status !== 'draft' && status !== 'active' && status !== 'inactive') {
+      return { body: failure({ code: 'VALIDATION_FAILED', message: 'Invalid property status.', fields: { status: 'Use draft, active or inactive.' } }), status: 422 };
+    }
+    const properties = context.db.get('properties');
+    const existing = properties.find((property) => property.id === context.params['propertyId']);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Property not found.' }), status: 404 };
+    const updated: Property = { ...existing, status };
+    context.db.replace('properties', properties.map((property) => property.id === updated.id ? updated : property));
+    return { body: success(buildProperty(context, updated)), status: 200 };
   });
 
   registry.register('POST', '/api/v1/auth/login', (context) => {

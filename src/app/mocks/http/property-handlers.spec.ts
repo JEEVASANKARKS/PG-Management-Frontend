@@ -30,4 +30,45 @@ describe('property mock handlers', () => {
       expect((error as { status: number }).status).toBe(404);
     }
   });
+
+  it('filters properties by status, city and search', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const result = await firstValueFrom(http.get<ApiResponse<Property[]>>('/api/v1/properties', {
+      params: { latency: '0', q: 'sunrise', 'filter.status': 'active', 'filter.city': 'Bengaluru', pageSize: '50' },
+    }));
+    expect(result.data).toHaveLength(1);
+    expect(result.data[0].name).toBe('Sunrise Residency');
+  });
+
+  it('creates, updates and changes property status', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const created = await firstValueFrom(http.post<ApiResponse<Property>>('/api/v1/properties', {
+      name: 'Test Residency',
+      code: 'TEST',
+      type: 'co_ed',
+      status: 'draft',
+      line1: '12 Test Road',
+      city: 'Chennai',
+      state: 'Tamil Nadu',
+      pincode: '600001',
+      gstEnabled: false,
+      gstRatePercent: 0,
+      gstMode: 'additional',
+    }, { params: { latency: '0' } }));
+    expect(created.data.name).toBe('Test Residency');
+
+    const updated = await firstValueFrom(http.patch<ApiResponse<Property>>(`/api/v1/properties/${created.data.id}`, {
+      name: 'Test Residency Updated',
+    }, { params: { latency: '0' } }));
+    expect(updated.data.name).toBe('Test Residency Updated');
+
+    const status = await firstValueFrom(http.patch<ApiResponse<Property>>(`/api/v1/properties/${created.data.id}/status`, {
+      status: 'active',
+    }, { params: { latency: '0' } }));
+    expect(status.data.status).toBe('active');
+  });
 });

@@ -1,0 +1,9 @@
+:host { display: block; height: 100%; }
+.property-drawer { height: 100%; overflow-y: auto; background: var(--color-surface); color: var(--color-text); }
+.property-drawer header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: 64px; border-bottom: 1px solid var(--color-border); background: var(--color-surface); padding: 0 1.25rem; }
+.property-drawer header h2 { margin: 0; font-size: 1.125rem; }
+.property-drawer header button { width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-muted); font-size: 1.5rem; cursor: pointer; }
+.property-drawer form { display: grid; gap: 1.125rem; padding: 1.25rem; }
+.property-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.property-drawer footer { position: sticky; bottom: -1.25rem; display: flex; justify-content: flex-end; gap: .75rem; border-top: 1px solid var(--color-border); background: var(--color-surface); padding: 1rem 0 0; }
+@media (max-width: 47.999rem) { .property-form-row { grid-template-columns: 1fr; } }
