@@ -1,0 +1,25 @@
+<aside class="space-form-drawer" role="dialog" aria-modal="true" [attr.aria-label]="actionTitle()">
+  <header><h2>{{ actionTitle() }}</h2><button type="button" (click)="close()" aria-label="Close">×</button></header>
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (store.action() === 'floor') {
+      <ui-form-field label="Floor label" forId="space-floor-label" [required]="true"><ui-input id="space-floor-label" formControlName="label" placeholder="Floor 5" /></ui-form-field>
+      <ui-form-field label="Level" forId="space-floor-level" [required]="true"><ui-input id="space-floor-level" type="number" formControlName="level" /></ui-form-field>
+    } @else if (store.action() === 'room') {
+      <ui-form-field label="Floor" forId="space-room-floor" [required]="true">
+        <ui-select id="space-room-floor" formControlName="floorId" [options]="floorOptions()" />
+      </ui-form-field>
+      <ui-form-field label="Room name" forId="space-room-name" [required]="true"><ui-input id="space-room-name" formControlName="name" /></ui-form-field>
+      <ui-form-field label="Room type" forId="space-room-type"><ui-select id="space-room-type" formControlName="type" [options]="roomTypes" /></ui-form-field>
+      <ui-form-field label="Capacity" forId="space-room-capacity" [required]="true"><ui-input id="space-room-capacity" type="number" formControlName="capacity" /></ui-form-field>
+      <ui-form-field label="Amenities" forId="space-room-amenities"><ui-input id="space-room-amenities" formControlName="amenities" placeholder="wifi, wardrobe" /></ui-form-field>
+      <ui-form-field label="Bed labels" forId="space-room-beds"><ui-input id="space-room-beds" formControlName="bedLabels" placeholder="A, B" /></ui-form-field>
+    } @else {
+      <ui-form-field label="Room" forId="space-bed-room" [required]="true">
+        <ui-select id="space-bed-room" formControlName="roomId" [options]="roomOptions()" />
+      </ui-form-field>
+      <ui-form-field label="Bed label" forId="space-bed-label" [required]="true"><ui-input id="space-bed-label" formControlName="label" /></ui-form-field>
+    }
+    @if (auth.user()?.role === 'manager') { <p class="space-request-note">Manager changes are submitted for approval.</p> }
+    <footer><ui-button variant="secondary" type="button" (click)="close()">Cancel</ui-button><ui-button type="submit">{{ auth.user()?.role === 'manager' ? 'Submit request' : 'Save' }}</ui-button></footer>
+  </form>
+</aside>

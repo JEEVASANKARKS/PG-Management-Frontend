@@ -1,5 +1,10 @@
 <app-tpl-occupancy-page>
   <h1 title>Occupancy</h1>
+  <div actions class="occupancy-actions">
+    <ui-button size="sm" (click)="openAdd('floor')">Add floor</ui-button>
+    <ui-button size="sm" variant="secondary" (click)="openAdd('room')">Add room</ui-button>
+    <ui-button size="sm" variant="secondary" (click)="openAdd('bed')">Add bed</ui-button>
+  </div>
   <div filters class="occupancy-filter-row">
     @if (!propertyId()) {
       <label>Property

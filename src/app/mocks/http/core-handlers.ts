@@ -1,7 +1,7 @@
 import { HttpRequest } from '@angular/common/http';
 
 import { failure, success } from '@core/http';
-import { FeatureKey, Inclusion, Package, Property } from '@core/models';
+import { Bed, ChangeRequest, FeatureKey, Floor, Inclusion, Package, Property, Room } from '@core/models';
 import { MockRouteRegistry, MockHandlerContext } from './route-registry';
 import { applyListQuery } from './list-helper';
 import { formatInr } from '@core/utils';
@@ -475,7 +475,7 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
           .filter((room) => room.beds.length > 0);
         return { id: floor.id, label: floor.label, level: floor.level, status: floor.status, rooms };
       })
-      .filter((floor) => floor.rooms.length > 0);
+      .filter((floor) => floor.rooms.length > 0 || floor.status === 'pending_approval');
 
     const allBeds = context.db.get('beds').filter((bed) => bed.propertyId === propertyId);
     const occupied = allBeds.filter((bed) => bed.status === 'occupied').length;
@@ -489,6 +489,208 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
       occupancyPercent: allBeds.length === 0 ? 0 : Math.round((occupied / allBeds.length) * 100),
     };
     return { body: success({ floors, stats }), status: 200 };
+  });
+
+  function addChangeRequest(context: MockHandlerContext, propertyId: string, type: ChangeRequest['type'], payload: ChangeRequest['payload'], createdEntityIds: string[] = []): ChangeRequest {
+    const request: ChangeRequest = {
+      id: `chg_${Date.now().toString(36)}_${context.db.get('changeRequests').length + 1}`,
+      propertyId,
+      type,
+      payload,
+      status: 'pending',
+      requestedBy: context.currentUser?.id ?? '',
+      createdAt: new Date().toISOString(),
+      createdEntityIds,
+    };
+    context.db.insert('changeRequests', request);
+    context.db.get('users').filter((candidate) => candidate.role === 'admin').forEach((admin) => {
+      context.db.insert('notifications', {
+        id: `notif_${request.id}_${admin.id}`,
+        recipientUserId: admin.id,
+        type: 'change_request.submitted',
+        title: 'Space change request',
+        body: `${request.type.replace('add_', 'New ')} requested for property ${propertyId}.`,
+        entityRef: { kind: 'change_request', id: request.id },
+        createdAt: request.createdAt,
+      });
+    });
+    return request;
+  }
+
+  registry.register('POST', '/api/v1/spaces/floors', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    if (user.role !== 'admin' && user.role !== 'manager') return { body: failure({ code: 'FORBIDDEN', message: 'Admin or Manager access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const propertyId = typeof body['propertyId'] === 'string' ? body['propertyId'] : '';
+    const label = typeof body['label'] === 'string' ? body['label'].trim() : '';
+    const level = typeof body['level'] === 'number' ? body['level'] : 0;
+    if (!scopedProperties(context).some((property) => property.id === propertyId)) return { body: failure({ code: 'NOT_FOUND', message: 'Property not found.' }), status: 404 };
+    if (!label || !Number.isInteger(level) || level < 1) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Check the floor fields.', fields: { label: label ? '' : 'Floor label is required.', level: level >= 1 ? '' : 'Level must be positive.' } }), status: 422 };
+    if (context.db.get('floors').some((floor) => floor.propertyId === propertyId && (floor.label === label || floor.level === level))) {
+      return { body: failure({ code: 'CONFLICT', message: 'A floor with that label or level already exists.' }), status: 409 };
+    }
+    if (user.role === 'manager') {
+      const floor: Floor = { id: `flr_pending_${propertyId}_${Date.now().toString(36)}`, propertyId, label, level, status: 'pending_approval' };
+      context.db.insert('floors', floor);
+      const request = addChangeRequest(context, propertyId, 'add_floor', { label, level }, [floor.id]);
+      return { body: success(request), status: 202 };
+    }
+    const floor: Floor = { id: `flr_${propertyId}_${Date.now().toString(36)}`, propertyId, label, level, status: 'active' };
+    context.db.insert('floors', floor);
+    return { body: success(floor), status: 201 };
+  });
+
+  registry.register('POST', '/api/v1/spaces/rooms', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    if (user.role !== 'admin' && user.role !== 'manager') return { body: failure({ code: 'FORBIDDEN', message: 'Admin or Manager access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const propertyId = typeof body['propertyId'] === 'string' ? body['propertyId'] : '';
+    const floorId = typeof body['floorId'] === 'string' ? body['floorId'] : '';
+    const name = typeof body['name'] === 'string' ? body['name'].trim() : '';
+    const type = body['type'];
+    const capacity = typeof body['capacity'] === 'number' ? body['capacity'] : 0;
+    const bedLabels = Array.isArray(body['bedLabels']) ? body['bedLabels'].filter((value): value is string => typeof value === 'string') : [];
+    const amenities = Array.isArray(body['amenities']) ? body['amenities'].filter((value): value is string => typeof value === 'string') : [];
+    const floor = context.db.get('floors').find((item) => item.id === floorId && item.propertyId === propertyId);
+    if (!floor) return { body: failure({ code: 'NOT_FOUND', message: 'Floor not found.' }), status: 404 };
+    if (!name || !['single', 'double', 'triple', 'dorm'].includes(String(type)) || !Number.isInteger(capacity) || capacity < 1) {
+      return { body: failure({ code: 'VALIDATION_FAILED', message: 'Check the room fields.', fields: { name: name ? '' : 'Room name is required.', capacity: capacity >= 1 ? '' : 'Capacity must be positive.' } }), status: 422 };
+    }
+    if (floor.status !== 'active') return { body: failure({ code: 'CONFLICT', message: 'A room cannot be added to an inactive or pending floor.', fields: { floorId: 'Parent floor must be active.' } }), status: 409 };
+    if (bedLabels.length > capacity) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Bed labels exceed room capacity.', fields: { bedLabels: 'Label count cannot exceed capacity.' } }), status: 422 };
+    if (user.role === 'manager') {
+      const room: Room = { id: `room_pending_${propertyId}_${Date.now().toString(36)}`, propertyId, floorId, name, type: type as Room['type'], capacity, amenities, defaultPackageId: typeof body['packageId'] === 'string' ? body['packageId'] : undefined, status: 'pending_approval' };
+      context.db.insert('rooms', room);
+      const packageId = typeof body['packageId'] === 'string' ? body['packageId'] : undefined;
+      const createdIds = bedLabels.map((bedLabel, index) => {
+        const bed: Bed = { id: `bed_pending_${room.id}_${index + 1}`, propertyId, roomId: room.id, label: bedLabel, packageId, status: 'pending_approval' };
+        context.db.insert('beds', bed);
+        return bed.id;
+      });
+      const request = addChangeRequest(context, propertyId, 'add_room', { floorId, name, type: String(type), capacity, amenities, bedLabels }, [room.id, ...createdIds]);
+      return { body: success(request), status: 202 };
+    }
+    const room: Room = { id: `room_${propertyId}_${Date.now().toString(36)}`, propertyId, floorId, name, type: type as Room['type'], capacity, amenities, defaultPackageId: typeof body['packageId'] === 'string' ? body['packageId'] : undefined, status: 'active' };
+    context.db.insert('rooms', room);
+    const packageId = typeof body['packageId'] === 'string' ? body['packageId'] : undefined;
+    bedLabels.forEach((label, index) => context.db.insert('beds', { id: `bed_${room.id}_${index + 1}`, propertyId, roomId: room.id, label, packageId, status: 'available' }));
+    return { body: success(room), status: 201 };
+  });
+
+  registry.register('POST', '/api/v1/spaces/beds', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    if (user.role !== 'admin' && user.role !== 'manager') return { body: failure({ code: 'FORBIDDEN', message: 'Admin or Manager access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const propertyId = typeof body['propertyId'] === 'string' ? body['propertyId'] : '';
+    const roomId = typeof body['roomId'] === 'string' ? body['roomId'] : '';
+    const label = typeof body['label'] === 'string' ? body['label'].trim() : '';
+    const room = context.db.get('rooms').find((item) => item.id === roomId && item.propertyId === propertyId);
+    if (!room) return { body: failure({ code: 'NOT_FOUND', message: 'Room not found.' }), status: 404 };
+    if (room.status !== 'active') return { body: failure({ code: 'CONFLICT', message: 'A bed cannot be added to an inactive or pending room.', fields: { roomId: 'Parent room must be active.' } }), status: 409 };
+    if (!label) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Bed label is required.', fields: { label: 'Bed label is required.' } }), status: 422 };
+    const occupiedCount = context.db.get('beds').filter((bed) => bed.roomId === roomId && bed.status === 'occupied').length;
+    if (room.capacity <= context.db.get('beds').filter((bed) => bed.roomId === roomId).length) {
+      return { body: failure({ code: 'VALIDATION_FAILED', message: 'Room capacity is exceeded.', fields: { roomId: 'Add beds only within room capacity.' } }), status: 422 };
+    }
+    if (user.role === 'manager') {
+      const bed: Bed = { id: `bed_pending_${roomId}_${Date.now().toString(36)}`, propertyId, roomId, label, packageId: typeof body['packageId'] === 'string' ? body['packageId'] : room.defaultPackageId, status: 'pending_approval' };
+      context.db.insert('beds', bed);
+      const request = addChangeRequest(context, propertyId, 'add_bed', { roomId, label, occupiedCount }, [bed.id]);
+      return { body: success(request), status: 202 };
+    }
+    const bed: Bed = { id: `bed_${roomId}_${Date.now().toString(36)}`, propertyId, roomId, label, packageId: typeof body['packageId'] === 'string' ? body['packageId'] : room.defaultPackageId, status: 'available' };
+    context.db.insert('beds', bed);
+    return { body: success(bed), status: 201 };
+  });
+
+  registry.register('PATCH', '/api/v1/spaces/floors/:floorId/status', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const floors = context.db.get('floors');
+    const existing = floors.find((floor) => floor.id === context.params['floorId']);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Floor not found.' }), status: 404 };
+    const status = body['status'];
+    if (status === 'inactive') {
+      const activeRooms = context.db.get('rooms').filter((room) => room.floorId === existing.id && room.status === 'active');
+      if (activeRooms.length) return { body: failure({ code: 'CONFLICT', message: 'Cannot deactivate a floor with active rooms.', fields: { status: 'Deactivate active rooms first.' } }), status: 409 };
+    }
+    if (status !== 'active' && status !== 'inactive') return { body: failure({ code: 'VALIDATION_FAILED', message: 'Invalid floor status.' }), status: 422 };
+    const updated: Floor = { ...existing, status };
+    context.db.replace('floors', floors.map((floor) => floor.id === updated.id ? updated : floor));
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/spaces/rooms/:roomId', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    if (user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const rooms = context.db.get('rooms');
+    const existing = rooms.find((room) => room.id === context.params['roomId'] && room.propertyId === body['propertyId']);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Room not found.' }), status: 404 };
+    const capacity = typeof body['capacity'] === 'number' ? body['capacity'] : existing.capacity;
+    const occupiedBeds = context.db.get('beds').filter((bed) => bed.roomId === existing.id && bed.status === 'occupied').length;
+    if (capacity < occupiedBeds) return { body: failure({ code: 'CONFLICT', message: 'Capacity cannot be below occupied bed count.', fields: { capacity: `At least ${occupiedBeds} beds are occupied.` } }), status: 409 };
+    const status = body['status'];
+    if (status === 'inactive') {
+      const activeAllocation = context.db.get('allocations').some((allocation) => allocation.status === 'active' && context.db.get('beds').some((bed) => bed.roomId === existing.id && bed.id === allocation.bedId));
+      if (activeAllocation) return { body: failure({ code: 'CONFLICT', message: 'Cannot deactivate a room with active allocations.', fields: { status: 'Check out active tenants first.' } }), status: 409 };
+    }
+    const updated: Room = {
+      ...existing,
+      name: typeof body['name'] === 'string' && body['name'].trim() ? body['name'].trim() : existing.name,
+      type: ['single', 'double', 'triple', 'dorm'].includes(String(body['type'])) ? body['type'] as Room['type'] : existing.type,
+      capacity,
+      amenities: Array.isArray(body['amenities']) ? body['amenities'].filter((value): value is string => typeof value === 'string') : existing.amenities,
+      status: status === 'active' || status === 'inactive' ? status : existing.status,
+    };
+    context.db.replace('rooms', rooms.map((room) => room.id === updated.id ? updated : room));
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/spaces/beds/:bedId', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    if (user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const beds = context.db.get('beds');
+    const existing = beds.find((bed) => bed.id === context.params['bedId'] && bed.propertyId === body['propertyId']);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Bed not found.' }), status: 404 };
+    const status = body['status'];
+    if (status === 'inactive') {
+      const activeAllocation = context.db.get('allocations').some((allocation) => allocation.status === 'active' && allocation.bedId === existing.id);
+      if (activeAllocation) return { body: failure({ code: 'CONFLICT', message: 'Cannot deactivate an occupied bed.', fields: { status: 'Check out the active tenant first.' } }), status: 409 };
+    }
+    if (status !== undefined && !['available', 'maintenance', 'inactive'].includes(String(status))) {
+      return { body: failure({ code: 'VALIDATION_FAILED', message: 'Invalid bed status.' }), status: 422 };
+    }
+    const updated: Bed = {
+      ...existing,
+      label: typeof body['label'] === 'string' && body['label'].trim() ? body['label'].trim() : existing.label,
+      packageId: typeof body['packageId'] === 'string' ? body['packageId'] : existing.packageId,
+      status: status === 'available' || status === 'maintenance' || status === 'inactive' ? status : existing.status,
+    };
+    context.db.replace('beds', beds.map((bed) => bed.id === updated.id ? updated : bed));
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/spaces/beds/:bedId/maintenance', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    if (user.role !== 'admin' && user.role !== 'manager') return { body: failure({ code: 'FORBIDDEN', message: 'Admin or Manager access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const beds = context.db.get('beds');
+    const existing = beds.find((bed) => bed.id === context.params['bedId'] && bed.propertyId === body['propertyId']);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Bed not found.' }), status: 404 };
+    if (existing.status === 'occupied') return { body: failure({ code: 'CONFLICT', message: 'Occupied beds cannot be moved to maintenance.', fields: { status: 'Check out the active tenant first.' } }), status: 409 };
+    const maintenance = body['maintenance'] === true;
+    const updated: Bed = { ...existing, status: maintenance ? 'maintenance' : 'available' };
+    context.db.replace('beds', beds.map((bed) => bed.id === updated.id ? updated : bed));
+    return { body: success(updated), status: 200 };
   });
 
   registry.register('PATCH', '/api/v1/auth/profile', (context) => {

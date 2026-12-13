@@ -3,15 +3,16 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { PropertyContextService } from '@core/context';
 import { ROOM_TYPE_VALUES, RoomType } from '@core/models';
 import { TplOccupancyPageComponent } from '@shared/templates';
-import { UiDrawerService } from '@shared/ui';
+import { UiButtonComponent, UiDrawerService } from '@shared/ui';
 import { BedDetailComponent } from '../components/bed-detail.component';
 import { SpacesStore } from '../store/spaces.store';
 import { OccupancyBed } from '../models/spaces.models';
+import { SpaceFormDrawerComponent } from '../components/space-form-drawer.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-occupancy-page',
-  imports: [TplOccupancyPageComponent],
+  imports: [TplOccupancyPageComponent, UiButtonComponent],
   templateUrl: './occupancy.page.html',
   styleUrl: './occupancy.page.css',
 })
@@ -60,5 +61,9 @@ export class OccupancyPageComponent {
   }
 
   clearFilters(): void { this.store.clearFilters(); }
+  openAdd(action: 'floor' | 'room' | 'bed'): void {
+    this.store.setAction(action);
+    this.drawer.open(SpaceFormDrawerComponent);
+  }
   statusClass(status: string): string { return `bed-status--${status.replace('_', '-')}`; }
 }

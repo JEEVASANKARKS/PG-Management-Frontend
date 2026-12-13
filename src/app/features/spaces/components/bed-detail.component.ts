@@ -20,6 +20,11 @@ export class BedDetailComponent {
   readonly isManager = this.auth.user()?.role === 'manager';
 
   close(): void { this.ref.dispose(); }
+  async toggleMaintenance(): Promise<void> {
+    const bed = this.bed();
+    if (!bed) return;
+    await this.store.toggleMaintenance(bed.id, bed.status !== 'maintenance');
+  }
   details(): UiKeyValue[] {
     const bed = this.bed();
     if (!bed) return [];

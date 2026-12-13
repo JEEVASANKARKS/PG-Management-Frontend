@@ -13,5 +13,8 @@
       }
     </section>
   </div>
-  <footer><ui-button variant="secondary" (click)="close()">Close</ui-button></footer>
+  <footer>
+    @if (bed()?.status !== 'occupied' && bed()?.status !== 'inactive') { <ui-button variant="secondary" (click)="toggleMaintenance()">{{ bed()?.status === 'maintenance' ? 'Mark available' : 'Mark maintenance' }}</ui-button> }
+    <ui-button variant="secondary" (click)="close()">Close</ui-button>
+  </footer>
 </aside>

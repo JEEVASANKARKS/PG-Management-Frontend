@@ -26,3 +26,4 @@
 .occupancy-state { display: grid; min-height: 12rem; place-items: center; color: var(--color-text-muted); }
 @media (max-width: 63.999rem) { .occupancy-filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .occupancy-room-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 47.999rem) { .occupancy-filter-row { grid-template-columns: 1fr; } .occupancy-room-grid { grid-template-columns: 1fr; } .occupancy-beds { grid-template-columns: repeat(3, minmax(3.25rem, 1fr)); } }
+.occupancy-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }

@@ -193,4 +193,35 @@ describe('property mock handlers', () => {
     }));
     expect(byTenant.data.floors.length).toBeGreaterThan(0);
   });
+
+  it('admin creates floors and beds directly', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const floor = await firstValueFrom(http.post<ApiResponse<{ id: string; status: string }>>('/api/v1/spaces/floors', { propertyId: 'prop_sunrise', label: 'Floor 5', level: 5 }, { params: { latency: '0' } }));
+    expect(floor.data.status).toBe('active');
+
+    const room = await firstValueFrom(http.post<ApiResponse<{ id: string; status: string }>>('/api/v1/spaces/rooms', {
+      propertyId: 'prop_sunrise',
+      floorId: 'flr_sun_1',
+      name: 'Test room',
+      type: 'double',
+      capacity: 2,
+      amenities: ['wifi'],
+      bedLabels: ['A', 'B'],
+    }, { params: { latency: '0' } }));
+    expect(room.data.status).toBe('active');
+  });
+
+  it('manager requests create pending floors visible on the map', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('manager@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const request = await firstValueFrom(http.post<ApiResponse<{ id: string; status: string; createdEntityIds: string[] }>>('/api/v1/spaces/floors', { propertyId: 'prop_sunrise', label: 'Pending floor', level: 8 }, { params: { latency: '0' } }));
+    expect(request.data.status).toBe('pending');
+    expect(request.data.createdEntityIds.length).toBe(1);
+
+    const map = await firstValueFrom(http.get<ApiResponse<{ floors: { status: string }[] }>>('/api/v1/spaces', { params: { latency: '0', propertyId: 'prop_sunrise' } }));
+    expect(map.data.floors.length).toBeGreaterThan(0);
+  });
 });

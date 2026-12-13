@@ -29,6 +29,7 @@ export class SpacesStore {
   readonly error = computed(() => this.state().error);
   readonly filters = computed(() => this.state().filters);
   readonly selectedBed = signal<OccupancyBed | null>(null);
+  readonly action = signal<'floor' | 'room' | 'bed'>('floor');
 
   async load(propertyId: string, filters: Record<string, string> = this.state().filters): Promise<void> {
     this.state.update((state) => ({ ...state, propertyId, filters, loading: true, error: null }));
@@ -49,4 +50,35 @@ export class SpacesStore {
   clearFilters(): void { void this.load(this.propertyId(), {}); }
   selectBed(bed: OccupancyBed): void { this.selectedBed.set(bed); }
   clearSelection(): void { this.selectedBed.set(null); }
+  setAction(action: 'floor' | 'room' | 'bed'): void { this.action.set(action); }
+
+  async addFloor(label: string, level: number): Promise<void> {
+    await firstValueFrom(this.api.addFloor(this.propertyId(), label, level));
+    await this.load(this.propertyId());
+  }
+
+  async addRoom(floorId: string, value: { name: string; type: 'single' | 'double' | 'triple' | 'dorm'; capacity: number; amenities: string[]; bedLabels: string[]; packageId?: string }): Promise<void> {
+    await firstValueFrom(this.api.addRoom(this.propertyId(), floorId, value));
+    await this.load(this.propertyId());
+  }
+
+  async addBed(roomId: string, label: string, packageId?: string): Promise<void> {
+    await firstValueFrom(this.api.addBed(this.propertyId(), roomId, label, packageId));
+    await this.load(this.propertyId());
+  }
+
+  async updateRoom(roomId: string, value: { name: string; type: 'single' | 'double' | 'triple' | 'dorm'; capacity: number; amenities: string[] }): Promise<void> {
+    await firstValueFrom(this.api.updateRoom(this.propertyId(), roomId, value));
+    await this.load(this.propertyId());
+  }
+
+  async updateBed(bedId: string, value: { label: string; packageId?: string; status: 'available' | 'maintenance' | 'inactive' }): Promise<void> {
+    await firstValueFrom(this.api.updateBed(this.propertyId(), bedId, value));
+    await this.load(this.propertyId());
+  }
+
+  async toggleMaintenance(bedId: string, maintenance: boolean): Promise<void> {
+    await firstValueFrom(this.api.setBedMaintenance(this.propertyId(), bedId, maintenance));
+    await this.load(this.propertyId());
+  }
 }
