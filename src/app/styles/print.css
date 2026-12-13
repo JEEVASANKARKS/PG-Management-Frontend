@@ -3,4 +3,6 @@
   html, body { background: #fff !important; color: #000 !important; }
   a { color: #000 !important; text-decoration: underline; }
   [data-no-print], nav, button { display: none !important; }
+  app-tpl-detail-page, app-tpl-detail-page aside, app-tpl-detail-page .tpl-detail-grid { display: block !important; width: 100% !important; }
+  ui-card { break-inside: avoid; border: 1px solid #ddd !important; box-shadow: none !important; }
 }

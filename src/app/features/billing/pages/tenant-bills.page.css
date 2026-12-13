@@ -1,0 +1,9 @@
+.tenant-current-due { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-brand-soft); margin-bottom: 1.25rem; padding: 1.25rem; }
+.tenant-current-due p { margin: 0; color: var(--color-brand-text); font-size: .75rem; font-weight: 700; text-transform: uppercase; }
+.tenant-current-due h2 { margin: .25rem 0; }
+.tenant-current-due span { color: var(--color-text-muted); font-size: .75rem; }
+.tenant-current-due a { min-height: 2.75rem; border-radius: var(--radius-md); background: var(--color-brand); color: #fff; padding: .625rem 1rem; text-decoration: none; }
+.tenant-bill-history { display: grid; gap: .5rem; }
+.tenant-bill-history a { display: flex; justify-content: space-between; gap: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); padding: 1rem; text-decoration: none; }
+.tenant-bill-history a div { display: grid; } .tenant-bill-history a div:last-child { text-align: right; } .tenant-bill-history span { color: var(--color-text-muted); font-size: .75rem; }
+@media (max-width: 47.999rem) { .tenant-current-due { align-items: flex-start; flex-direction: column; } .tenant-bill-history a { align-items: flex-start; } }

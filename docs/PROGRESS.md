@@ -54,7 +54,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 6 — Billing
 - [x] S6.1 — Billing engine (pure logic and tests) — completed: 2026-12-13
 - [x] S6.2 — Billing screens (Admin/Manager) — completed: 2026-12-13
-- [ ] S6.3 — Tenant bills and invoice
+- [~] S6.3 — Tenant bills and invoice — started: 2026-12-13
 
 ### Phase 7 — Complaints and notifications
 - [ ] S7.1 — Complaints

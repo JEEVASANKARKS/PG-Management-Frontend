@@ -445,4 +445,27 @@ describe('property mock handlers', () => {
     expect(electricity.data.entry.period).toBe('2027-01');
     expect(electricity.data.split.reduce((sum, share) => sum + share.amount, 0)).toBe(101);
   });
+
+  it('scopes tenant bill history and rejects another tenant bill', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('tenant1@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const list = await firstValueFrom(http.get<ApiResponse<{ id: string; tenantId: string }[]>>('/api/v1/tenant/bills', { params: { latency: '0' } }));
+    expect(list.data.length).toBeGreaterThan(0);
+
+    const own = list.data[0];
+    const detail = await firstValueFrom(http.get<ApiResponse<{ bill: { id: string } }>>(`/api/v1/tenant/bills/${own.id}`, { params: { latency: '0' } }));
+    expect(detail.data.bill.id).toBe(own.id);
+
+    const db = TestBed.inject(MockDb);
+    const otherBill = db.get('bills').find((bill) => bill.tenantId !== 'ten_001');
+    if (otherBill) {
+      try {
+        await firstValueFrom(http.get(`/api/v1/tenant/bills/${otherBill.id}`, { params: { latency: '0' } }));
+        throw new Error('Expected cross-tenant bill to fail');
+      } catch (error) {
+        expect((error as { status: number }).status).toBe(404);
+      }
+    }
+  });
 });

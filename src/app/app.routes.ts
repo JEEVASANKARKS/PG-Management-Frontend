@@ -54,14 +54,14 @@ const managerChildren: Routes = [
 
 const tenantChildren: Routes = [
   { path: 'home', ...page('Tenant home', 'S8.2') },
-  { path: 'bills', ...protectedPage('Bills', 'billing.view') },
+  { path: 'bills', loadComponent: () => import('./features/billing').then((module) => module.TenantBillsPageComponent), canActivate: [permissionGuard], data: { title: 'My bills', permission: 'billing.view', session: 'S6.3' } },
   { path: 'complaints', ...protectedPage('Complaints', 'complaint.view') },
   { path: 'notifications', ...protectedPage('Notifications', 'notification.view') },
   { path: 'profile', loadComponent: () => import('./features/settings').then((module) => module.ProfilePageComponent), data: { title: 'Profile', session: 'S3.4' } },
   { path: 'mess', ...featurePage('Mess', 'mess', 'mess.view') },
   { path: 'gate-pass', ...featurePage('Gate pass', 'visitors', 'gatepass.request') },
   { path: 'announcements', ...featurePage('Announcements', 'announcements', 'announcement.view') },
-  { path: 'bills/:billId', ...page('Bill detail', 'S6.3') },
+  { path: 'bills/:billId', loadComponent: () => import('./features/billing').then((module) => module.TenantBillDetailPageComponent), canActivate: [permissionGuard], data: { title: 'Bill detail', permission: 'billing.view', session: 'S6.3' } },
   { path: 'complaints/new', ...page('New complaint', 'S7.1') },
   { path: 'complaints/:id', ...page('Complaint detail', 'S7.1') },
 ];

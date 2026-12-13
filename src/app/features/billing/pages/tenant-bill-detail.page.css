@@ -1,0 +1,7 @@
+:host { display: block; }
+.tenant-bill-lines { display: grid; gap: .75rem; margin: 0; }
+.tenant-bill-lines div, .tenant-bill-total { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--color-border); padding-bottom: .75rem; }
+.tenant-bill-lines dt { color: var(--color-text-muted); } .tenant-bill-lines dd { margin: 0; font-weight: 600; }
+.tenant-bill-total { border: 0; margin-top: 1rem; padding: 0; }
+.tenant-bill-payment-info { border: 1px solid var(--color-info-soft); border-radius: var(--radius-md); background: var(--color-info-soft); color: var(--color-info); margin-top: 1rem; padding: 1rem; }
+.tenant-bill-payment-info p { margin: .25rem 0 0; }

@@ -51,4 +51,17 @@ export class BillingApi {
   enterElectricity(propertyId: string, roomId: string, period: string, total: number): Observable<unknown> {
     return this.http.post<ApiResponse<unknown>>('/api/v1/electricity', { propertyId, roomId, period, total }, { params: { latency: '0' } }).pipe(map((response) => response.data));
   }
+
+  tenantList(): Observable<{ data: BillingListItem[]; current?: BillingListItem }> {
+    return this.http.get<ApiResponse<BillingListItem[]>>('/api/v1/tenant/bills', { params: { latency: '0', pageSize: '50' } })
+      .pipe(map((response) => {
+        const payload = response as unknown as { data: BillingListItem[]; current?: BillingListItem };
+        return { data: payload.data, current: payload.current };
+      }));
+  }
+
+  tenantGet(id: string): Observable<BillDetailView> {
+    return this.http.get<ApiResponse<BillDetailView>>(`/api/v1/tenant/bills/${id}`, { params: { latency: '0' } })
+      .pipe(map((response) => response.data));
+  }
 }

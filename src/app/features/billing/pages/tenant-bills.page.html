@@ -1,0 +1,17 @@
+<app-tpl-list-page [loading]="store.loading()" [empty]="!store.loading() && !store.error() && store.tenantBills().length === 0" [error]="!!store.error()">
+  <h1 title>My bills</h1>
+  @if (store.tenantCurrent(); as current) {
+    <section current class="tenant-current-due">
+      <div><p>Current due</p><h2>{{ money(outstanding(current)) }}</h2><span>{{ current.period }} · {{ current.status }}</span></div>
+      <a [routerLink]="['/tenant/bills', current.id]">View bill</a>
+    </section>
+  }
+  <section class="tenant-bill-history" aria-label="Bill history">
+    @for (bill of store.tenantBills(); track bill.id) {
+      <a [routerLink]="['/tenant/bills', bill.id]">
+        <div><strong>{{ bill.period }}</strong><span>{{ bill.propertyName }}</span></div>
+        <div><strong>{{ money(bill.total) }}</strong><span>{{ bill.status }} · {{ money(outstanding(bill)) }} due</span></div>
+      </a>
+    }
+  </section>
+</app-tpl-list-page>

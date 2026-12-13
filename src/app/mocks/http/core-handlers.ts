@@ -721,6 +721,11 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
     };
   }
 
+  function rankBill(status: BillStatus): number {
+    const rank: Record<BillStatus, number> = { overdue: 0, due: 1, partially_paid: 2, draft: 3, paid: 4, void: 5 };
+    return rank[status];
+  }
+
   registry.register('GET', '/api/v1/bills', (context) => {
     const user = requiredUser(context);
     if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
@@ -871,6 +876,26 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
     const updated: Bill = { ...bill, lines, total, status: bill.paid >= total ? 'paid' : bill.paid > 0 ? 'partially_paid' : bill.status };
     context.db.replace('bills', context.db.get('bills').map((item) => item.id === updated.id ? updated : item));
     return { body: success(updated), status: 200 };
+  });
+
+  registry.register('GET', '/api/v1/tenant/bills', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'tenant' || !user.tenantId) return { body: failure({ code: 'FORBIDDEN', message: 'Tenant billing access is required.' }), status: 403 };
+    const bills = context.db.get('bills')
+      .filter((bill) => bill.tenantId === user.tenantId)
+      .sort((left, right) => right.period.localeCompare(left.period) || rankBill(left.status) - rankBill(right.status));
+    const data = bills.map((bill) => billingListItem(context, bill));
+    const current = data.find((bill) => bill.status !== 'paid' && bill.status !== 'void') ?? data[0];
+    return { body: { data, current } as unknown as ApiResponse<typeof data[number][]> & { current: typeof current }, status: 200 };
+  });
+
+  registry.register('GET', '/api/v1/tenant/bills/:billId', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'tenant' || !user.tenantId) return { body: failure({ code: 'FORBIDDEN', message: 'Tenant billing access is required.' }), status: 403 };
+    const bill = context.db.get('bills').find((item) => item.id === context.params['billId'] && item.tenantId === user.tenantId);
+    if (!bill) return { body: failure({ code: 'NOT_FOUND', message: 'Bill not found.' }), status: 404 };
+    const payments = context.db.get('payments').filter((payment) => payment.billId === bill.id);
+    return { body: success({ bill: billingListItem(context, bill), lines: bill.lines, payments }), status: 200 };
   });
 
   registry.register('POST', '/api/v1/electricity', (context) => {

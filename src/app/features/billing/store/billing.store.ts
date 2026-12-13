@@ -27,6 +27,20 @@ export class BillingStore {
   readonly error = computed(() => this.state().error);
   readonly total = computed(() => this.state().total);
   readonly query = computed(() => this.state().query);
+  readonly tenantBills = signal<BillingListItem[]>([]);
+  readonly tenantCurrent = signal<BillingListItem | null>(null);
+
+  async loadTenant(): Promise<void> {
+    this.state.update((state) => ({ ...state, loading: true, error: null }));
+    try {
+      const result = await firstValueFrom(this.api.tenantList());
+      this.tenantBills.set(result.data);
+      this.tenantCurrent.set(result.current ?? null);
+      this.state.update((state) => ({ ...state, loading: false }));
+    } catch {
+      this.state.update((state) => ({ ...state, loading: false, error: 'Could not load bills.' }));
+    }
+  }
 
   async load(query: Partial<ListQuery> = {}): Promise<void> {
     const nextQuery = { ...this.state().query, ...query, filters: { ...this.state().query.filters, ...(query.filters ?? {}) } };
@@ -45,6 +59,15 @@ export class BillingStore {
       this.state.update((state) => ({ ...state, detail }));
     } catch {
       this.state.update((state) => ({ ...state, error: 'Could not load bill details.' }));
+    }
+  }
+
+  async loadTenantDetail(id: string): Promise<void> {
+    try {
+      const detail = await firstValueFrom(this.api.tenantGet(id));
+      this.state.update((state) => ({ ...state, detail }));
+    } catch {
+      this.state.update((state) => ({ ...state, detail: null, error: 'Bill not found.' }));
     }
   }
 

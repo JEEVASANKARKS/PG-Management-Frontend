@@ -1,0 +1,17 @@
+<app-tpl-detail-page backLabel="My bills" backLink="/tenant/bills" [status]="store.detail()?.bill.status" [statusTone]="store.detail()?.bill.status === 'paid' ? 'success' : 'warning'">
+  <h1 title>Bill {{ store.detail()?.bill.period ?? '' }}</h1>
+  <div actions><ui-button size="sm" variant="secondary" (click)="downloadInvoice()">Download invoice</ui-button><ui-button size="sm" (click)="printInvoice()">Print</ui-button></div>
+  @if (store.detail(); as detail) {
+    <ui-card><div uiCardHeader><strong>Line items</strong></div>
+      <dl class="tenant-bill-lines">@for (line of detail.lines; track line.type + line.label) { <div><dt>{{ line.label }}</dt><dd>{{ money(line.amount) }}</dd></div> }</dl>
+      <div class="tenant-bill-total"><strong>Total</strong><strong>{{ money(detail.bill.total) }}</strong></div>
+    </ui-card>
+    <section class="tenant-bill-payment-info" role="note">
+      <strong>Payments</strong>
+      <p>Payment is informational only. The PG team records payments by cash, UPI, bank transfer or card.</p>
+    </section>
+  } @else {
+    <ui-card><div uiCardHeader><strong>Loading bill</strong></div><p>Loading bill details...</p></ui-card>
+  }
+  <ui-card aside><div uiCardHeader><strong>Invoice details</strong></div><ui-key-value [items]="invoiceKeyValues()" /><section><h3>Payment history</h3>@if (store.detail()?.payments.length) { @for (payment of store.detail()?.payments ?? []; track payment.id) { <p>{{ payment.paidAt }} · {{ money(payment.amount) }}</p> } } @else { <p>No payments recorded.</p> }</section></ui-card>
+</app-tpl-detail-page>
