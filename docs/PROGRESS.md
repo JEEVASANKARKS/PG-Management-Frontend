@@ -123,6 +123,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S9.4 | Feature-flagged Admin Expenses log with category/month filters, collections summary, create drawer, CSV export, flag-off tests | de3df58 | 135 tests pass; touched features/expenses, mocks/handlers, app.routes.ts |
 | 2026-12-13 | S9.5 | Feature-flagged Admin Reports hub (4 report tabs + CSV export) and Audit timeline (actor/entity filters), flag-off tests | 36be137 | 139 tests pass; touched features/reports, features/audit, mocks/handlers, app.routes.ts |
 | 2026-12-13 | S10.1 | Responsive & visual polish sweep (44px mobile touch targets, 1440px shell centering, pagination wrap, card transitions, `QA-responsive.md`) | 3c86229 | 139 tests pass; touched shared/layout, shared/ui, features/dashboard/visitors/announcements, docs/QA-responsive.md |
+| 2026-12-13 | S10.2 | Accessibility pass (single `<main>`, unique `<nav>` labels, drawer focus restore, palette Esc, template a11y lint, `QA-a11y.md`) | a59404b | 139 tests pass; touched shared/layout, shared/templates, shared/ui/overlays, features, docs/QA-a11y.md |
 
 ## Decisions made during sessions
 
