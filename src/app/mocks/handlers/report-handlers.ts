@@ -2,16 +2,21 @@ import { failure, success } from '@core/http';
 import {
   AdminSummaryReport,
   AuditEvent,
+  BillStatus,
   COMPLAINT_CATEGORY_VALUES,
   ComplaintCategory,
   DuesAgingBucket,
+  FeatureKey,
+  ManagerDashboardSummary,
   Period,
   Property,
+  TenantHomeSummary,
 } from '@core/models';
 import { formatInr, periodFromDate, relativeTime } from '@core/utils';
 import { MockHandlerContext, MockRouteRegistry } from '../http/route-registry';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+const WEEKDAY_LABELS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 
 const CATEGORY_LABELS: Record<ComplaintCategory, string> = {
   plumbing: 'Plumbing',
@@ -280,6 +285,284 @@ export function registerReportHandlers(registry: MockRouteRegistry): void {
       pendingApprovals,
       overdueTenants,
       recentActivity,
+    };
+
+    return { body: success(summary), status: 200 };
+  });
+
+  function isFeatureEnabledForProperty(context: MockHandlerContext, property: Property, key: FeatureKey): boolean {
+    const workspace = context.db.get('workspaces')[0];
+    return Boolean(workspace?.featureCatalog[key] && property.features[key]);
+  }
+
+  registry.register('GET', '/api/v1/reports/manager-summary', (context) => {
+    const user = context.currentUser;
+    if (!user) {
+      return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    }
+    if (user.role === 'tenant') {
+      return { body: failure({ code: 'FORBIDDEN', message: 'Manager dashboard access is required.' }), status: 403 };
+    }
+
+    const scoped = accessibleProperties(context);
+    const requestedPropertyId = context.query.propertyId ?? context.query.filters['propertyId'];
+    let targetProperties = scoped;
+    let resolvedPropertyId = 'all';
+
+    if (requestedPropertyId && requestedPropertyId !== 'all') {
+      const matched = scoped.find((property) => property.id === requestedPropertyId);
+      if (!matched) {
+        return { body: failure({ code: 'NOT_FOUND', message: 'Property not found in current scope.' }), status: 404 };
+      }
+      targetProperties = [matched];
+      resolvedPropertyId = matched.id;
+    }
+
+    const propertyIds = new Set(targetProperties.map((property) => property.id));
+    const propertyMap = new Map(targetProperties.map((property) => [property.id, property]));
+    const usersMap = new Map(context.db.get('users').map((item) => [item.id, item]));
+    const tenants = context.db.get('tenants').filter((tenant) => propertyIds.has(tenant.propertyId));
+    const tenantsMap = new Map(context.db.get('tenants').map((item) => [item.id, item]));
+
+    const beds = context.db.get('beds').filter((bed) => propertyIds.has(bed.propertyId));
+    const occupiedBeds = beds.filter((bed) => bed.status === 'occupied').length;
+    const vacantBeds = beds.filter((bed) => bed.status === 'available').length;
+    const totalBeds = beds.length;
+    const occupancyPercent = totalBeds === 0 ? 0 : Math.round((occupiedBeds / totalBeds) * 100);
+
+    const occupancyByProperty = targetProperties.map((property) => {
+      const propBeds = beds.filter((bed) => bed.propertyId === property.id);
+      const propOccupied = propBeds.filter((bed) => bed.status === 'occupied').length;
+      return {
+        propertyId: property.id,
+        propertyName: property.name,
+        propertyCode: property.code,
+        occupiedBeds: propOccupied,
+        totalBeds: propBeds.length,
+        occupancyPercent: propBeds.length === 0 ? 0 : Math.round((propOccupied / propBeds.length) * 100),
+      };
+    });
+
+    const allComplaints = context.db.get('complaints').filter((complaint) => propertyIds.has(complaint.propertyId));
+    const openComplaintsCount = allComplaints.filter((complaint) => complaint.status === 'open').length;
+    const inProgressCount = allComplaints.filter((complaint) => complaint.status === 'in_progress').length;
+    const activeComplaints = allComplaints
+      .filter((complaint) => complaint.status === 'open' || complaint.status === 'in_progress')
+      .slice(0, 5)
+      .map((complaint) => ({
+        id: complaint.id,
+        title: complaint.title,
+        tenantName: tenantsMap.get(complaint.tenantId)?.fullName ?? complaint.tenantId,
+        propertyName: propertyMap.get(complaint.propertyId)?.name ?? complaint.propertyId,
+        priority: complaint.priority,
+        status: complaint.status,
+      }));
+
+    const pendingKycList = tenants.filter((tenant) => tenant.kycStatus === 'pending');
+    const pendingKyc = pendingKycList.slice(0, 5).map((tenant) => ({
+      tenantId: tenant.id,
+      fullName: tenant.fullName,
+      propertyName: propertyMap.get(tenant.propertyId)?.name ?? tenant.propertyId,
+      phone: tenant.phone,
+      kycStatus: tenant.kycStatus,
+    }));
+
+    const myRequests = context.db.get('changeRequests')
+      .filter((request) => propertyIds.has(request.propertyId) && request.requestedBy === user.id && request.status === 'pending')
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+    const myPendingRequests = myRequests.slice(0, 5).map((request) => {
+      const labelValue = typeof request.payload['label'] === 'string'
+        ? request.payload['label']
+        : typeof request.payload['name'] === 'string'
+          ? request.payload['name']
+          : request.id;
+      return {
+        id: request.id,
+        propertyId: request.propertyId,
+        propertyName: propertyMap.get(request.propertyId)?.name ?? request.propertyId,
+        type: request.type,
+        typeLabel: REQUEST_TYPE_LABELS[request.type],
+        summary: String(labelValue),
+        requestedByName: usersMap.get(request.requestedBy)?.name ?? request.requestedBy,
+        createdAt: request.createdAt,
+      };
+    });
+
+    const unpaidBills = context.db.get('bills')
+      .filter((bill) => propertyIds.has(bill.propertyId) && bill.status !== 'void' && bill.status !== 'draft' && bill.total - bill.paid > 0)
+      .sort((left, right) => left.dueDate.localeCompare(right.dueDate));
+    const upcomingDuesAmount = unpaidBills.reduce((sum, bill) => sum + (bill.total - bill.paid), 0);
+    const upcomingDues = unpaidBills.slice(0, 6).map((bill) => {
+      const balance = Math.max(0, bill.total - bill.paid);
+      return {
+        billId: bill.id,
+        tenantId: bill.tenantId,
+        tenantName: tenantsMap.get(bill.tenantId)?.fullName ?? bill.tenantId,
+        propertyName: propertyMap.get(bill.propertyId)?.name ?? bill.propertyId,
+        period: bill.period,
+        dueDate: bill.dueDate,
+        balance,
+        formattedBalance: formatInr(balance),
+        status: bill.status,
+      };
+    });
+
+    const visitorsEnabled = targetProperties.some((property) => isFeatureEnabledForProperty(context, property, 'visitors'));
+    const todayDate = new Date().toISOString().slice(0, 10);
+    const todayVisitorList = visitorsEnabled
+      ? context.db.get('visitors')
+          .filter((visitor) => propertyIds.has(visitor.propertyId)
+            && isFeatureEnabledForProperty(context, propertyMap.get(visitor.propertyId)!, 'visitors')
+            && (visitor.expectedAt?.slice(0, 10) === todayDate || visitor.status === 'checked_in'))
+      : [];
+    const todayVisitors = todayVisitorList.slice(0, 6).map((visitor) => ({
+      id: visitor.id,
+      name: visitor.name,
+      tenantName: tenantsMap.get(visitor.tenantId)?.fullName ?? visitor.tenantId,
+      propertyName: propertyMap.get(visitor.propertyId)?.name ?? visitor.propertyId,
+      purpose: visitor.purpose,
+      status: visitor.status,
+      expectedLabel: visitor.expectedAt ? relativeTime(visitor.expectedAt) : 'Today',
+    }));
+
+    const summary: ManagerDashboardSummary = {
+      propertyId: resolvedPropertyId,
+      visitorsEnabled,
+      kpis: {
+        occupancyPercent,
+        occupiedBeds,
+        totalBeds,
+        vacantBeds,
+        openComplaints: openComplaintsCount,
+        inProgressComplaints: inProgressCount,
+        pendingKycCount: pendingKycList.length,
+        myPendingRequestsCount: myRequests.length,
+        upcomingDuesAmount,
+        upcomingDuesCount: unpaidBills.length,
+        todayVisitorsCount: todayVisitorList.length,
+      },
+      occupancyByProperty,
+      openComplaints: activeComplaints,
+      pendingKyc,
+      myPendingRequests,
+      upcomingDues,
+      todayVisitors,
+    };
+
+    return { body: success(summary), status: 200 };
+  });
+
+  registry.register('GET', '/api/v1/reports/tenant-home', (context) => {
+    const user = context.currentUser;
+    if (!user) {
+      return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    }
+    if (user.role !== 'tenant' || !user.tenantId) {
+      return { body: failure({ code: 'FORBIDDEN', message: 'Tenant access is required.' }), status: 403 };
+    }
+
+    const tenant = context.db.get('tenants').find((item) => item.id === user.tenantId);
+    if (!tenant) {
+      return { body: failure({ code: 'NOT_FOUND', message: 'Tenant profile not found.' }), status: 404 };
+    }
+
+    const property = context.db.get('properties').find((item) => item.id === tenant.propertyId);
+    const allocation = context.db.get('allocations').find((item) => item.tenantId === tenant.id && item.status === 'active');
+    const bed = allocation ? context.db.get('beds').find((item) => item.id === allocation.bedId) : undefined;
+    const room = bed ? context.db.get('rooms').find((item) => item.id === bed.roomId) : undefined;
+    const floor = room ? context.db.get('floors').find((item) => item.id === room.floorId) : undefined;
+
+    const stay = allocation && property && bed && room
+      ? {
+          propertyId: property.id,
+          propertyName: property.name,
+          propertyAddress: `${property.address.line1}, ${property.address.city}`,
+          floorLabel: floor?.label ?? 'Floor',
+          roomName: room.name,
+          bedLabel: bed.label,
+          packageName: allocation.packageSnapshot.name,
+          monthlyRent: allocation.packageSnapshot.monthlyRent,
+          formattedRent: formatInr(allocation.packageSnapshot.monthlyRent),
+          startDate: allocation.startDate,
+        }
+      : null;
+
+    const rankBill = (status: BillStatus): number => {
+      const rank: Record<BillStatus, number> = { overdue: 0, due: 1, partially_paid: 2, draft: 3, paid: 4, void: 5 };
+      return rank[status];
+    };
+    const tenantBills = context.db.get('bills')
+      .filter((bill) => bill.tenantId === tenant.id && bill.status !== 'void')
+      .sort((left, right) => right.period.localeCompare(left.period) || rankBill(left.status) - rankBill(right.status));
+    const featuredBill = tenantBills.find((bill) => bill.status !== 'paid') ?? tenantBills[0];
+    const currentBill = featuredBill
+      ? {
+          billId: featuredBill.id,
+          period: featuredBill.period,
+          dueDate: featuredBill.dueDate,
+          total: featuredBill.total,
+          paid: featuredBill.paid,
+          balance: Math.max(0, featuredBill.total - featuredBill.paid),
+          formattedBalance: formatInr(Math.max(0, featuredBill.total - featuredBill.paid)),
+          status: featuredBill.status,
+        }
+      : null;
+
+    const activeComplaints = context.db.get('complaints')
+      .filter((complaint) => complaint.tenantId === tenant.id && (complaint.status === 'open' || complaint.status === 'in_progress'));
+    const openComplaints = activeComplaints.slice(0, 4).map((complaint) => ({
+      id: complaint.id,
+      title: complaint.title,
+      category: complaint.category,
+      priority: complaint.priority,
+      status: complaint.status,
+    }));
+
+    const messEnabled = property ? isFeatureEnabledForProperty(context, property, 'mess') : false;
+    const announcementsEnabled = property ? isFeatureEnabledForProperty(context, property, 'announcements') : false;
+    const visitorsEnabled = property ? isFeatureEnabledForProperty(context, property, 'visitors') : false;
+
+    const now = new Date();
+    const announcements = announcementsEnabled && property
+      ? context.db.get('announcements')
+          .filter((item) => item.propertyIds.includes(property.id) && (!item.expiresAt || item.expiresAt >= now.toISOString()))
+          .sort((left, right) => Number(right.pinned) - Number(left.pinned) || right.publishedAt.localeCompare(left.publishedAt))
+          .slice(0, 3)
+          .map((item) => ({
+            id: item.id,
+            title: item.title,
+            body: item.body,
+            pinned: item.pinned,
+            publishedAt: item.publishedAt,
+          }))
+      : [];
+
+    const todayWeekday = now.getDay();
+    const menu = messEnabled && property
+      ? context.db.get('menus').find((item) => item.propertyId === property.id && item.weekday === todayWeekday)
+      : undefined;
+    const todayMenu = menu
+      ? {
+          weekdayLabel: WEEKDAY_LABELS[todayWeekday],
+          meals: menu.meals,
+        }
+      : null;
+
+    const summary: TenantHomeSummary = {
+      tenantId: tenant.id,
+      tenantName: tenant.fullName,
+      kycStatus: tenant.kycStatus,
+      features: {
+        mess: messEnabled,
+        announcements: announcementsEnabled,
+        visitors: visitorsEnabled,
+      },
+      stay,
+      currentBill,
+      openComplaintsCount: activeComplaints.length,
+      openComplaints,
+      announcements,
+      todayMenu,
     };
 
     return { body: success(summary), status: 200 };

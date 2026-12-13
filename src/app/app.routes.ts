@@ -34,7 +34,7 @@ const adminChildren: Routes = [
 ];
 
 const managerChildren: Routes = [
-  { path: 'dashboard', ...page('Dashboard', 'S8.2') },
+  { path: 'dashboard', loadComponent: () => import('./features/dashboard').then((module) => module.ManagerDashboardPageComponent), data: { title: 'Dashboard', session: 'S8.2' } },
   { path: 'properties', loadComponent: () => import('./features/properties').then((module) => module.PropertiesPageComponent), canActivate: [permissionGuard], data: { title: 'Properties', permission: 'property.view', session: 'S3.1' } },
   { path: 'spaces', loadComponent: () => import('./features/spaces').then((module) => module.OccupancyPageComponent), canActivate: [permissionGuard], data: { title: 'Spaces', permission: 'space.view', session: 'S4.1' } },
   { path: 'requests', loadComponent: () => import('./features/approvals').then((module) => module.MyRequestsPageComponent), canActivate: [permissionGuard], data: { title: 'My requests', permission: 'approval.view', session: 'S4.3' } },
@@ -52,7 +52,7 @@ const managerChildren: Routes = [
 ];
 
 const tenantChildren: Routes = [
-  { path: 'home', ...page('Tenant home', 'S8.2') },
+  { path: 'home', loadComponent: () => import('./features/dashboard').then((module) => module.TenantHomePageComponent), data: { title: 'Tenant home', session: 'S8.2' } },
   { path: 'bills', loadComponent: () => import('./features/billing').then((module) => module.TenantBillsPageComponent), canActivate: [permissionGuard], data: { title: 'My bills', permission: 'billing.view', session: 'S6.3' } },
   { path: 'complaints', loadComponent: () => import('./features/complaints').then((module) => module.ComplaintsPageComponent), canActivate: [permissionGuard], data: { title: 'Complaints', permission: 'complaint.view', session: 'S7.1' } },
   { path: 'notifications', loadComponent: () => import('./features/notifications').then((module) => module.NotificationsPageComponent), canActivate: [permissionGuard], data: { title: 'Notifications', permission: 'notification.view', session: 'S7.2' } },

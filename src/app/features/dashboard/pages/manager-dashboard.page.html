@@ -1,0 +1,224 @@
+<app-tpl-dashboard-page>
+  <div title>
+    <h1 class="type-h1">Manager dashboard</h1>
+    <p class="type-caption dashboard-subtitle">Scope: {{ scopeLabel() }}</p>
+  </div>
+
+  <div actions class="dashboard-actions">
+    <ui-button variant="secondary" size="sm" [loading]="store.loading()" (click)="reload()">Refresh</ui-button>
+    <a class="dashboard-link-btn" routerLink="/manager/spaces">Spaces</a>
+    <a class="dashboard-link-btn dashboard-link-btn--primary" routerLink="/manager/complaints">Complaints</a>
+  </div>
+
+  <ng-container kpis>
+    @if (store.loading()) {
+      @for (slot of [1, 2, 3, 4, 5]; track slot) {
+        <ui-card>
+          <div class="dashboard-kpi-skeleton">
+            <ui-skeleton width="55%" />
+            <ui-skeleton width="40%" />
+            <ui-skeleton width="75%" />
+          </div>
+        </ui-card>
+      }
+    } @else if (store.kpis(); as kpi) {
+      <ui-stat-card
+        label="Occupancy"
+        [value]="kpi.occupancyPercent + '%'"
+        [delta]="kpi.occupiedBeds + ' of ' + kpi.totalBeds + ' beds · ' + kpi.vacantBeds + ' vacant'"
+        tone="brand"
+      />
+      <ui-stat-card
+        label="Open complaints"
+        [value]="'' + kpi.openComplaints"
+        [delta]="kpi.inProgressComplaints + ' in progress'"
+        [tone]="kpi.openComplaints > 0 ? 'warning' : 'success'"
+      />
+      <ui-stat-card
+        label="Pending KYC"
+        [value]="'' + kpi.pendingKycCount"
+        [delta]="kpi.pendingKycCount > 0 ? 'Awaiting document check' : 'All verified'"
+        [tone]="kpi.pendingKycCount > 0 ? 'warning' : 'success'"
+      />
+      <ui-stat-card
+        label="My pending requests"
+        [value]="'' + kpi.myPendingRequestsCount"
+        [delta]="kpi.myPendingRequestsCount > 0 ? 'Awaiting admin review' : 'No pending requests'"
+        tone="neutral"
+      />
+      <ui-stat-card
+        label="Upcoming dues"
+        [value]="money(kpi.upcomingDuesAmount)"
+        [delta]="kpi.upcomingDuesCount + ' unpaid invoices'"
+        [tone]="kpi.upcomingDuesCount > 0 ? 'danger' : 'success'"
+      />
+      @if (visitorsEnabled()) {
+        <ui-stat-card
+          label="Today's visitors"
+          [value]="'' + kpi.todayVisitorsCount"
+          delta="Expected or checked in"
+          tone="info"
+        />
+      }
+    }
+  </ng-container>
+
+  @if (store.error() && !store.loading()) {
+    <div class="dashboard-full-span">
+      <ui-error-state
+        title="Could not load Manager dashboard"
+        [description]="store.error()!"
+        (retry)="reload()"
+      />
+    </div>
+  } @else if (store.loading()) {
+    <div class="dashboard-full-span dashboard-skeleton-grid">
+      @for (slot of [1, 2, 3, 4]; track slot) {
+        <ui-card>
+          <div class="dashboard-kpi-skeleton">
+            <ui-skeleton width="45%" />
+            <ui-skeleton shape="block" />
+          </div>
+        </ui-card>
+      }
+    </div>
+  } @else if (store.summary()) {
+    <ui-card class="dashboard-half-span">
+      <div uiCardHeader class="dashboard-section-header">
+        <div>
+          <h2 class="type-h3">Property occupancy</h2>
+          <p class="type-caption">Current allocation fill rate</p>
+        </div>
+        <a class="dashboard-inline-link" routerLink="/manager/spaces">Open map</a>
+      </div>
+      @if (store.occupancyByProperty().length === 0) {
+        <ui-empty-state title="No assigned properties" description="Assigned property occupancy appears here." />
+      } @else {
+        <div class="manager-occupancy-list">
+          @for (item of store.occupancyByProperty(); track item.propertyId) {
+            <div class="manager-occupancy-item">
+              <div class="manager-occupancy-meta">
+                <strong>{{ item.propertyName }}</strong>
+                <span class="type-caption tabular-nums">{{ item.occupiedBeds }} / {{ item.totalBeds }} beds</span>
+              </div>
+              <ui-occupancy-bar [occupied]="item.occupancyPercent" [ariaLabel]="item.propertyName + ' occupancy'" />
+            </div>
+          }
+        </div>
+      }
+    </ui-card>
+
+    <ui-card class="dashboard-half-span">
+      <div uiCardHeader class="dashboard-section-header">
+        <div>
+          <h2 class="type-h3">My pending requests</h2>
+          <p class="type-caption">Space additions waiting for approval</p>
+        </div>
+        <a class="dashboard-inline-link" routerLink="/manager/requests">View all</a>
+      </div>
+      <ui-data-table
+        [columns]="requestColumns"
+        [rows]="store.myPendingRequests()"
+        rowId="id"
+      >
+        <ui-empty-state
+          empty
+          title="No pending requests"
+          description="Requests you submit from the space map appear here."
+        />
+      </ui-data-table>
+    </ui-card>
+
+    <ui-card class="dashboard-half-span">
+      <div uiCardHeader class="dashboard-section-header">
+        <div>
+          <h2 class="type-h3">Open complaints</h2>
+          <p class="type-caption">Resident issues needing attention</p>
+        </div>
+        <a class="dashboard-inline-link" routerLink="/manager/complaints">View all</a>
+      </div>
+      <ui-data-table
+        [columns]="complaintColumns"
+        [rows]="store.openComplaints()"
+        rowId="id"
+        actionLabel="Open"
+        (action)="openComplaint($event)"
+      >
+        <ui-empty-state
+          empty
+          title="No open complaints"
+          description="All resident complaints in this scope are resolved."
+        />
+      </ui-data-table>
+    </ui-card>
+
+    <ui-card class="dashboard-half-span">
+      <div uiCardHeader class="dashboard-section-header">
+        <div>
+          <h2 class="type-h3">Pending KYC</h2>
+          <p class="type-caption">Tenants waiting for document review</p>
+        </div>
+        <a class="dashboard-inline-link" routerLink="/manager/tenants">View tenants</a>
+      </div>
+      <ui-data-table
+        [columns]="kycColumns"
+        [rows]="store.pendingKyc()"
+        rowId="tenantId"
+        actionLabel="Review"
+        (action)="reviewKyc($event)"
+      >
+        <ui-empty-state
+          empty
+          title="No pending KYC"
+          description="All submitted KYC documents have been reviewed."
+        />
+      </ui-data-table>
+    </ui-card>
+
+    <ui-card [class]="visitorsEnabled() ? 'dashboard-half-span' : 'dashboard-full-span'">
+      <div uiCardHeader class="dashboard-section-header">
+        <div>
+          <h2 class="type-h3">Upcoming dues</h2>
+          <p class="type-caption">Earliest due and overdue tenant invoices</p>
+        </div>
+        <a class="dashboard-inline-link" routerLink="/manager/billing">View billing</a>
+      </div>
+      <ui-data-table
+        [columns]="dueColumns"
+        [rows]="store.upcomingDues()"
+        rowId="billId"
+        actionLabel="View"
+        (action)="openTenantBilling($event)"
+      >
+        <ui-empty-state
+          empty
+          title="No upcoming dues"
+          description="All resident invoices in this scope are paid."
+        />
+      </ui-data-table>
+    </ui-card>
+
+    @if (visitorsEnabled()) {
+      <ui-card class="dashboard-half-span" data-testid="manager-visitors-card">
+        <div uiCardHeader class="dashboard-section-header">
+          <div>
+            <h2 class="type-h3">Today's visitors</h2>
+            <p class="type-caption">Expected and checked-in guests today</p>
+          </div>
+          <a class="dashboard-inline-link" routerLink="/manager/visitors">Visitor log</a>
+        </div>
+        <ui-data-table
+          [columns]="visitorColumns"
+          [rows]="store.todayVisitors()"
+          rowId="id"
+        >
+          <ui-empty-state
+            empty
+            title="No visitors today"
+            description="Expected and checked-in visitors appear here."
+          />
+        </ui-data-table>
+      </ui-card>
+    }
+  }
+</app-tpl-dashboard-page>

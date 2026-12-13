@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S8.2
+**NEXT:** S9.1
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -62,7 +62,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ### Phase 8 — Dashboards
 - [x] S8.1 — Admin dashboard — completed: 2026-12-13
-- [ ] S8.2 — Manager and Tenant dashboards
+- [x] S8.2 — Manager and Tenant dashboards — completed: 2026-12-13
 
 ### Phase 9 — Extended modules (feature-flagged)
 - [ ] S9.1 — Mess
@@ -129,6 +129,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - S2.4: Dialogs use CDK focus and restore behavior; drawers use CDK Overlay and become bottom sheets below tablet width.
 - S8.1: Added GET /api/v1/reports/summary in mocks/handlers/report-handlers.ts — keeps core-handlers.ts focused while enforcing role and PropertyContext scope.
 - S8.1: Added .ui-chart-tone-0..5 classes in ui.css and 1-column mobile KPI reflow (<36rem) — fixes bar/donut palette rendering and prevents 375px KPI cramping.
+- S8.2: Added GET /api/v1/reports/manager-summary and GET /api/v1/reports/tenant-home — enforces role isolation and property feature flags at both mock API and FeatureAccessService layers.
 
 ## Open questions
 

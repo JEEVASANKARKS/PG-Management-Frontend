@@ -1,6 +1,9 @@
+import { BillStatus } from './billing.model';
 import { ChangeRequestType } from './change-request.model';
 import { ID, ISODate, Money, Period } from './common.model';
-import { ComplaintCategory } from './complaint.model';
+import { ComplaintCategory, ComplaintPriority, ComplaintStatus } from './complaint.model';
+import { VisitorStatus } from './extended.model';
+import { KycStatus } from './tenant.model';
 
 export interface AdminSummaryKpis {
   occupancyPercent: number;
@@ -94,4 +97,136 @@ export interface AdminSummaryReport {
   pendingApprovals: PendingApprovalRow[];
   overdueTenants: OverdueTenantRow[];
   recentActivity: RecentActivityItem[];
+}
+
+export interface ManagerDashboardKpis {
+  occupancyPercent: number;
+  occupiedBeds: number;
+  totalBeds: number;
+  vacantBeds: number;
+  openComplaints: number;
+  inProgressComplaints: number;
+  pendingKycCount: number;
+  myPendingRequestsCount: number;
+  upcomingDuesAmount: Money;
+  upcomingDuesCount: number;
+  todayVisitorsCount: number;
+}
+
+export interface ManagerComplaintRow {
+  id: ID;
+  title: string;
+  tenantName: string;
+  propertyName: string;
+  priority: ComplaintPriority;
+  status: ComplaintStatus;
+}
+
+export interface ManagerPendingKycRow {
+  tenantId: ID;
+  fullName: string;
+  propertyName: string;
+  phone: string;
+  kycStatus: KycStatus;
+}
+
+export interface ManagerUpcomingDueRow {
+  billId: ID;
+  tenantId: ID;
+  tenantName: string;
+  propertyName: string;
+  period: Period;
+  dueDate: ISODate;
+  balance: Money;
+  formattedBalance: string;
+  status: BillStatus;
+}
+
+export interface ManagerVisitorRow {
+  id: ID;
+  name: string;
+  tenantName: string;
+  propertyName: string;
+  purpose: string;
+  status: VisitorStatus;
+  expectedLabel: string;
+}
+
+export interface ManagerDashboardSummary {
+  propertyId: ID | 'all';
+  visitorsEnabled: boolean;
+  kpis: ManagerDashboardKpis;
+  occupancyByProperty: PropertyOccupancyPoint[];
+  openComplaints: ManagerComplaintRow[];
+  pendingKyc: ManagerPendingKycRow[];
+  myPendingRequests: PendingApprovalRow[];
+  upcomingDues: ManagerUpcomingDueRow[];
+  todayVisitors: ManagerVisitorRow[];
+}
+
+export interface TenantStayCard {
+  propertyId: ID;
+  propertyName: string;
+  propertyAddress: string;
+  floorLabel: string;
+  roomName: string;
+  bedLabel: string;
+  packageName: string;
+  monthlyRent: Money;
+  formattedRent: string;
+  startDate: ISODate;
+}
+
+export interface TenantCurrentBillCard {
+  billId: ID;
+  period: Period;
+  dueDate: ISODate;
+  total: Money;
+  paid: Money;
+  balance: Money;
+  formattedBalance: string;
+  status: BillStatus;
+}
+
+export interface TenantComplaintCardRow {
+  id: ID;
+  title: string;
+  category: ComplaintCategory;
+  priority: ComplaintPriority;
+  status: ComplaintStatus;
+}
+
+export interface TenantAnnouncementCardRow {
+  id: ID;
+  title: string;
+  body: string;
+  pinned: boolean;
+  publishedAt: ISODate;
+}
+
+export interface TenantTodayMenuCard {
+  weekdayLabel: string;
+  meals: {
+    breakfast: string;
+    lunch: string;
+    snacks: string;
+    dinner: string;
+  };
+}
+
+export interface TenantHomeSummary {
+  tenantId: ID;
+  tenantName: string;
+  kycStatus: KycStatus;
+  features: {
+    mess: boolean;
+    announcements: boolean;
+    visitors: boolean;
+  };
+  stay: TenantStayCard | null;
+  currentBill: TenantCurrentBillCard | null;
+  openComplaintsCount: number;
+  openComplaints: TenantComplaintCardRow[];
+  announcements: TenantAnnouncementCardRow[];
+  todayMenu: TenantTodayMenuCard | null;
 }

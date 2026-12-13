@@ -4,16 +4,19 @@ import { firstValueFrom } from 'rxjs';
 
 import { AuthService } from '@core/auth';
 import { PropertyContextService } from '@core/context';
+import { MockDb } from '@mocks/db';
 import { provideMockApi } from '@mocks/http';
 import { AdminDashboardPageComponent } from './admin-dashboard.page';
 import { AdminDashboardStore } from '../store/admin-dashboard.store';
 
 describe('AdminDashboardPageComponent', () => {
   beforeEach(async () => {
+    sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [AdminDashboardPageComponent],
       providers: [provideMockApi(true), provideRouter([])],
     }).compileComponents();
+    TestBed.inject(MockDb).resetAndReseed();
 
     const auth = TestBed.inject(AuthService);
     await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));

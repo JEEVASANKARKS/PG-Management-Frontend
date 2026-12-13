@@ -1,0 +1,188 @@
+<main class="tenant-home">
+  <header class="tenant-home-header">
+    <div>
+      <p class="type-caption tenant-home-eyebrow">Resident home</p>
+      <h1 class="type-h1">
+        @if (store.home(); as home) {
+          Welcome back, {{ home.tenantName }}
+        } @else {
+          Welcome back
+        }
+      </h1>
+    </div>
+    <div class="tenant-quick-actions" aria-label="Quick actions">
+      <a class="tenant-action-btn tenant-action-btn--primary" routerLink="/tenant/complaints">
+        <ui-icon name="message" />
+        <span>Raise complaint</span>
+      </a>
+      @if (visitorsEnabled()) {
+        <a class="tenant-action-btn" routerLink="/tenant/gate-pass" data-testid="tenant-gate-pass-action">
+          <ui-icon name="ticket" />
+          <span>Request gate pass</span>
+        </a>
+      }
+      <ui-button variant="ghost" size="sm" [loading]="store.loading()" (click)="reload()">Refresh</ui-button>
+    </div>
+  </header>
+
+  @if (store.error() && !store.loading()) {
+    <ui-error-state
+      title="Could not load your home summary"
+      [description]="store.error()!"
+      (retry)="reload()"
+    />
+  } @else if (store.loading()) {
+    <div class="tenant-home-grid">
+      @for (slot of [1, 2, 3, 4]; track slot) {
+        <ui-card>
+          <div class="tenant-skeleton-stack">
+            <ui-skeleton width="45%" />
+            <ui-skeleton width="70%" />
+            <ui-skeleton shape="block" />
+          </div>
+        </ui-card>
+      }
+    </div>
+  } @else if (store.home(); as home) {
+    <div class="tenant-home-grid">
+      <ui-card class="tenant-card">
+        <div uiCardHeader class="tenant-card-header">
+          <div>
+            <h2 class="type-h3">My stay</h2>
+            @if (store.stay(); as stay) {
+              <p class="type-caption">{{ stay.propertyName }} · {{ stay.propertyAddress }}</p>
+            }
+          </div>
+          <ui-status-chip [status]="home.kycStatus" [label]="'KYC: ' + kycStatusLabels[home.kycStatus]" />
+        </div>
+        @if (store.stay()) {
+          <ui-key-value [items]="stayItems()" />
+        } @else {
+          <ui-empty-state
+            title="No active bed assigned"
+            description="Your room and bed details will appear here once allocated."
+          />
+        }
+      </ui-card>
+
+      <ui-card class="tenant-card">
+        <div uiCardHeader class="tenant-card-header">
+          <div>
+            <h2 class="type-h3">Current bill</h2>
+            @if (store.currentBill(); as bill) {
+              <p class="type-caption">Period {{ bill.period }} · Due {{ bill.dueDate.slice(0, 10) }}</p>
+            } @else {
+              <p class="type-caption">Latest billing status</p>
+            }
+          </div>
+          @if (store.currentBill(); as bill) {
+            <ui-status-chip [status]="bill.status" [label]="billStatusLabels[bill.status]" />
+          }
+        </div>
+        @if (store.currentBill(); as bill) {
+          <div class="tenant-bill-summary">
+            <div>
+              <span class="type-caption">Balance due</span>
+              <strong class="tenant-bill-balance tabular-nums">{{ bill.formattedBalance }}</strong>
+            </div>
+            <div class="tenant-bill-meta type-caption tabular-nums">
+              <span>Total: {{ money(bill.total) }}</span>
+              <span>Paid: {{ money(bill.paid) }}</span>
+            </div>
+            <div class="tenant-card-links">
+              <a class="tenant-inline-cta" [routerLink]="['/tenant/bills', bill.billId]">View invoice</a>
+              <a class="tenant-inline-link" routerLink="/tenant/bills">All bills</a>
+            </div>
+          </div>
+        } @else {
+          <ui-empty-state title="No bills yet" description="Your monthly invoices will appear here." />
+        }
+      </ui-card>
+
+      <ui-card class="tenant-card">
+        <div uiCardHeader class="tenant-card-header">
+          <div>
+            <h2 class="type-h3">Open complaints</h2>
+            <p class="type-caption">Active support tickets</p>
+          </div>
+          <ui-badge [tone]="store.openComplaintsCount() > 0 ? 'warning' : 'success'">
+            {{ store.openComplaintsCount() }} open
+          </ui-badge>
+        </div>
+        @if (store.openComplaints().length === 0) {
+          <ui-empty-state
+            title="No open complaints"
+            description="Raise a maintenance request whenever you need help."
+          />
+        } @else {
+          <ul class="tenant-item-list">
+            @for (item of store.openComplaints(); track item.id) {
+              <li>
+                <a class="tenant-list-link" [routerLink]="['/tenant/complaints', item.id]">
+                  <div>
+                    <strong>{{ item.title }}</strong>
+                    <span class="type-caption">{{ item.category }} · {{ item.priority }} priority</span>
+                  </div>
+                  <ui-status-chip [status]="item.status" [label]="complaintStatusLabels[item.status]" />
+                </a>
+              </li>
+            }
+          </ul>
+          <div class="tenant-card-links">
+            <a class="tenant-inline-link" routerLink="/tenant/complaints">View all complaints</a>
+          </div>
+        }
+      </ui-card>
+
+      @if (announcementsEnabled()) {
+        <ui-card class="tenant-card" data-testid="tenant-announcements-card">
+          <div uiCardHeader class="tenant-card-header">
+            <div>
+              <h2 class="type-h3">Announcements</h2>
+              <p class="type-caption">Latest updates from your PG</p>
+            </div>
+            <a class="tenant-inline-link" routerLink="/tenant/announcements">All notices</a>
+          </div>
+          @if (store.announcements().length === 0) {
+            <ui-empty-state title="No announcements" description="Property notices will appear here." />
+          } @else {
+            <ul class="tenant-item-list">
+              @for (item of store.announcements(); track item.id) {
+                <li class="tenant-announcement-item">
+                  <div class="tenant-announcement-head">
+                    <strong>{{ item.title }}</strong>
+                    @if (item.pinned) {
+                      <ui-badge tone="brand">Pinned</ui-badge>
+                    }
+                  </div>
+                  <p class="type-caption">{{ item.body }}</p>
+                </li>
+              }
+            </ul>
+          }
+        </ui-card>
+      }
+
+      @if (messEnabled()) {
+        <ui-card class="tenant-card" data-testid="tenant-mess-card">
+          <div uiCardHeader class="tenant-card-header">
+            <div>
+              <h2 class="type-h3">Today's menu</h2>
+              @if (store.todayMenu(); as menu) {
+                <p class="type-caption">{{ menu.weekdayLabel }} meal schedule</p>
+              } @else {
+                <p class="type-caption">Daily dining schedule</p>
+              }
+            </div>
+            <a class="tenant-inline-link" routerLink="/tenant/mess">Weekly menu</a>
+          </div>
+          @if (store.todayMenu()) {
+            <ui-key-value [items]="menuItems()" />
+          } @else {
+            <ui-empty-state title="Menu unavailable" description="Today's mess menu has not been published." />
+          }
+        </ui-card>
+      }
+    </div>
+  }
+</main>
