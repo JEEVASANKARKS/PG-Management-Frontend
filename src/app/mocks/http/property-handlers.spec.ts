@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiResponse } from '@core/http';
 import { Property } from '@core/models';
 import { AuthService } from '@core/auth';
+import { FeatureAccessService } from '@core/features';
 import { provideMockApi } from './provide-mock-api';
 
 describe('property mock handlers', () => {
@@ -70,5 +71,34 @@ describe('property mock handlers', () => {
       status: 'active',
     }, { params: { latency: '0' } }));
     expect(status.data.status).toBe('active');
+  });
+
+  it('toggles property features and assigns managers', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+
+    const changed = await firstValueFrom(http.patch<ApiResponse<Property>>('/api/v1/properties/prop_sunrise/features/mess', { enabled: false }, { params: { latency: '0' } }));
+    expect(changed.data.features.mess).toBe(false);
+
+    const managers = await firstValueFrom(http.get<ApiResponse<{ id: string; name: string }[]>>('/api/v1/users/managers', { params: { latency: '0' } }));
+    expect(managers.data.some((manager) => manager.id === 'usr_manager_b')).toBe(true);
+
+    const assigned = await firstValueFrom(http.post<ApiResponse<Property>>('/api/v1/properties/prop_sunrise/managers', { managerId: 'usr_manager_b' }, { params: { latency: '0' } }));
+    expect(assigned.data.managerIds).toContain('usr_manager_b');
+
+    const unassigned = await firstValueFrom(http.delete<ApiResponse<Property>>('/api/v1/properties/prop_sunrise/managers/usr_manager_b', { params: { latency: '0' } }));
+    expect(unassigned.data.managerIds).not.toContain('usr_manager_b');
+  });
+
+  it('updates FeatureAccessService results for a property', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const access = TestBed.inject(FeatureAccessService);
+    await firstValueFrom(http.patch<ApiResponse<Property>>('/api/v1/properties/prop_sunrise/features/mess', { enabled: true }, { params: { latency: '0' } }));
+    expect(access.isEnabled('mess', 'prop_sunrise')).toBe(true);
+    await firstValueFrom(http.patch<ApiResponse<Property>>('/api/v1/properties/prop_sunrise/features/mess', { enabled: false }, { params: { latency: '0' } }));
+    expect(access.isEnabled('mess', 'prop_sunrise')).toBe(false);
   });
 });

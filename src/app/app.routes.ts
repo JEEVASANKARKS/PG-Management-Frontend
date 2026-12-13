@@ -14,7 +14,7 @@ const featurePage = (title: string, feature: string, permission?: PermissionKey)
 const adminChildren: Routes = [
   { path: 'dashboard', ...page('Admin dashboard', 'S8.1') },
   { path: 'properties', loadComponent: () => import('./features/properties').then((module) => module.PropertiesPageComponent), canActivate: [permissionGuard], data: { title: 'Properties', permission: 'property.view', session: 'S3.1' } },
-  { path: 'properties/:propertyId', children: ['overview', 'spaces', 'packages', 'features', 'team'].map((path) => ({ path, ...page(path[0].toUpperCase() + path.slice(1), 'S3.2') })) },
+  { path: 'properties/:propertyId', loadComponent: () => import('./features/properties').then((module) => module.PropertyDetailPageComponent), canActivate: [permissionGuard], data: { permission: 'property.view', title: 'Property detail', session: 'S3.2' }, children: ['overview', 'spaces', 'packages', 'features', 'team'].map((path) => ({ path, loadComponent: () => import('./features/properties').then((module) => module.PropertyDetailPageComponent), data: { title: path[0].toUpperCase() + path.slice(1), session: 'S3.2' } })) },
   { path: 'spaces', ...protectedPage('Spaces', 'space.view') },
   { path: 'tenants', ...protectedPage('Tenants', 'tenant.view') },
   { path: 'billing', ...protectedPage('Billing', 'billing.view') },
@@ -46,7 +46,7 @@ const managerChildren: Routes = [
   { path: 'mess', ...featurePage('Mess', 'mess', 'mess.view') },
   { path: 'visitors', ...featurePage('Visitors', 'visitors', 'visitor.manage') },
   { path: 'announcements', ...featurePage('Announcements', 'announcements', 'announcement.view') },
-  { path: 'properties/:propertyId', ...page('Property detail', 'S3.2') },
+  { path: 'properties/:propertyId', loadComponent: () => import('./features/properties').then((module) => module.PropertyDetailPageComponent), canActivate: [permissionGuard], data: { permission: 'property.view', title: 'Property detail', session: 'S3.2' }, children: ['overview', 'spaces', 'packages'].map((path) => ({ path, loadComponent: () => import('./features/properties').then((module) => module.PropertyDetailPageComponent), data: { title: path[0].toUpperCase() + path.slice(1), session: 'S3.2' } })) },
   { path: 'tenants/:tenantId', ...page('Tenant detail', 'S5.1') },
   { path: 'complaints/:id', ...page('Complaint detail', 'S7.1') },
 ];

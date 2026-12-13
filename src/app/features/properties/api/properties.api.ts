@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 
 import { ApiResponse, ListMeta, ListQuery } from '@core/http';
 import { Property } from '@core/models';
+import { FeatureKey } from '@core/models';
 import { PropertyFormValue, PropertyListItem } from '../models/property-list-item';
 
 @Injectable({ providedIn: 'root' })
@@ -40,6 +41,26 @@ export class PropertiesApi {
 
   setStatus(id: string, status: Property['status']): Observable<Property> {
     return this.http.patch<ApiResponse<Property>>(`/api/v1/properties/${id}/status`, { status }, { params: { latency: '0' } })
+      .pipe(map((response) => response.data));
+  }
+
+  setFeature(id: string, feature: FeatureKey, enabled: boolean): Observable<Property> {
+    return this.http.patch<ApiResponse<Property>>(`/api/v1/properties/${id}/features/${feature}`, { enabled }, { params: { latency: '0' } })
+      .pipe(map((response) => response.data));
+  }
+
+  assignManager(id: string, managerId: string): Observable<Property> {
+    return this.http.post<ApiResponse<Property>>(`/api/v1/properties/${id}/managers`, { managerId }, { params: { latency: '0' } })
+      .pipe(map((response) => response.data));
+  }
+
+  unassignManager(id: string, managerId: string): Observable<Property> {
+    return this.http.delete<ApiResponse<Property>>(`/api/v1/properties/${id}/managers/${managerId}`, { params: { latency: '0' } })
+      .pipe(map((response) => response.data));
+  }
+
+  managers(): Observable<{ id: string; name: string; email: string }[]> {
+    return this.http.get<ApiResponse<{ id: string; name: string; email: string }[]>>('/api/v1/users/managers', { params: { latency: '0' } })
       .pipe(map((response) => response.data));
   }
 }

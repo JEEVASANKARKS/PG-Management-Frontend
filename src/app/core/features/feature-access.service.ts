@@ -17,6 +17,10 @@ export class FeatureAccessService {
     return this.db.get('properties').find((property) => property.id === propertyId)?.features[key] ?? false;
   }
 
+  isWorkspaceEnabled(key: FeatureKey): boolean {
+    return this.db.get('workspaces')[0]?.featureCatalog[key] ?? false;
+  }
+
   isEnabledInContext(key: FeatureKey): boolean {
     const context = this.context.activeContext();
     if (context !== 'all') return this.isEnabled(key, context);

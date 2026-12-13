@@ -1,0 +1,57 @@
+<app-tpl-detail-page
+  [backLabel]="isAdmin() ? 'Properties' : 'Properties'"
+  [backLink]="isAdmin() ? '/admin/properties' : '/manager/properties'"
+  [status]="store.detail()?.status"
+  [statusTone]="store.detail()?.status === 'active' ? 'success' : 'neutral'">
+  <h1 title>{{ store.detail()?.name ?? 'Property' }}</h1>
+  @if (isAdmin()) { <div actions><ui-button size="sm" variant="secondary">Edit property</ui-button></div> }
+  <nav tabs class="property-detail-tabs" aria-label="Property sections">
+    @for (item of tabs(); track item.path) {
+      <a [routerLink]="item.path" routerLinkActive="active">{{ item.label }}</a>
+    }
+  </nav>
+
+  @if (tab() === 'overview') {
+    <div class="property-overview-grid">
+      <ui-card><div uiCardHeader><strong>Property overview</strong></div><ui-key-value [items]="keyValues()" /></ui-card>
+      <ui-card><div uiCardHeader><strong>Quick actions</strong></div><div class="property-actions"><a [routerLink]="'../spaces'">View spaces</a><a [routerLink]="'../packages'">View packages</a></div></ui-card>
+    </div>
+  } @else if (tab() === 'spaces') {
+    <ui-card><div uiCardHeader><strong>Spaces</strong></div><p>Occupancy map arrives in S4.1.</p></ui-card>
+  } @else if (tab() === 'packages') {
+    <ui-card><div uiCardHeader><strong>Packages</strong></div><p>Package management arrives in S3.3.</p></ui-card>
+  } @else if (tab() === 'features' && isAdmin()) {
+    <ui-card>
+      <div uiCardHeader><strong>Feature catalog</strong></div>
+      <div class="property-feature-list">
+        @for (feature of featureKeys; track feature) {
+          <article>
+            <div><strong>{{ featureLabels[feature] }}</strong><p>{{ workspaceEnabled(feature) ? 'Available for this property.' : 'Disabled by the workspace switch.' }}</p></div>
+            <ui-switch [id]="'feature-' + feature" [label]="featureEnabled(feature) ? 'Enabled' : 'Disabled'" [disabled]="!workspaceEnabled(feature) && !featureEnabled(feature)" [ngModel]="featureEnabled(feature)" (ngModelChange)="toggleFeature(feature, $event)" />
+          </article>
+        }
+      </div>
+    </ui-card>
+  } @else if (tab() === 'team' && isAdmin()) {
+    <ui-card>
+      <div uiCardHeader><strong>Managers</strong></div>
+      <div class="property-team-list">
+        @for (manager of store.managers(); track manager.id) {
+          <article>
+            <ui-avatar [name]="manager.name" /><div><strong>{{ manager.name }}</strong><span>{{ manager.email }}</span></div>
+            @if (isAssigned(manager.id)) {
+              <ui-button size="sm" variant="secondary" (click)="unassignManager(manager.id)">Unassign</ui-button>
+            } @else {
+              <ui-button size="sm" (click)="assignManager(manager.id)">Assign</ui-button>
+            }
+          </article>
+        }
+      </div>
+    </ui-card>
+  }
+
+  <ui-card aside>
+    <div uiCardHeader><strong>Summary</strong></div>
+    <ui-key-value [items]="keyValues()" />
+  </ui-card>
+</app-tpl-detail-page>

@@ -1,7 +1,7 @@
 import { HttpRequest } from '@angular/common/http';
 
 import { failure, success } from '@core/http';
-import { Property } from '@core/models';
+import { FeatureKey, Property } from '@core/models';
 import { MockRouteRegistry, MockHandlerContext } from './route-registry';
 import { applyListQuery } from './list-helper';
 
@@ -162,6 +162,88 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
     if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Property not found.' }), status: 404 };
     const updated: Property = { ...existing, status };
     context.db.replace('properties', properties.map((property) => property.id === updated.id ? updated : property));
+    return { body: success(buildProperty(context, updated)), status: 200 };
+  });
+
+  registry.register('GET', '/api/v1/users/managers', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const managers = context.db.get('users')
+      .filter((candidate) => candidate.role === 'manager')
+      .map((candidate) => ({ id: candidate.id, name: candidate.name, email: candidate.email }));
+    return { body: success(managers), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/properties/:propertyId/features/:feature', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const feature = context.params['feature'] as FeatureKey;
+    const workspace = context.db.get('workspaces')[0];
+    const properties = context.db.get('properties');
+    const existing = properties.find((property) => property.id === context.params['propertyId']);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Property not found.' }), status: 404 };
+    if (!['mess', 'visitors', 'announcements', 'expenses', 'reports', 'audit'].includes(feature)) {
+      return { body: failure({ code: 'VALIDATION_FAILED', message: 'Invalid feature.', fields: { feature: 'Unknown feature.' } }), status: 422 };
+    }
+    if (!workspace?.featureCatalog[feature]) {
+      return { body: failure({ code: 'FEATURE_DISABLED', message: 'Enable this feature in workspace settings first.' }), status: 409 };
+    }
+    const enabled = isRecord(context.request.body) && context.request.body['enabled'] === true;
+    const updated: Property = { ...existing, features: { ...existing.features, [feature]: enabled } };
+    context.db.replace('properties', properties.map((property) => property.id === updated.id ? updated : property));
+
+    const recipients = new Set<string>(existing.managerIds);
+    context.db.get('tenants')
+      .filter((tenant) => tenant.propertyId === existing.id)
+      .forEach((tenant) => context.db.get('users').filter((candidate) => candidate.tenantId === tenant.id).forEach((candidate) => recipients.add(candidate.id)));
+    const now = new Date().toISOString();
+    const notifications = [...recipients].map((recipientUserId, index) => ({
+      id: `notif_feature_${existing.id}_${feature}_${Date.now()}_${index}`,
+      recipientUserId,
+      type: 'property.feature_changed',
+      title: `${feature[0].toUpperCase()}${feature.slice(1)} ${enabled ? 'enabled' : 'disabled'}`,
+      body: `${existing.name}: ${feature} was ${enabled ? 'enabled' : 'disabled'}.`,
+      entityRef: { kind: 'property', id: existing.id },
+      createdAt: now,
+    }));
+    notifications.forEach((notification) => context.db.insert('notifications', notification));
+    return { body: success(buildProperty(context, updated)), status: 200 };
+  });
+
+  registry.register('POST', '/api/v1/properties/:propertyId/managers', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const managerId = isRecord(context.request.body) && typeof context.request.body['managerId'] === 'string' ? context.request.body['managerId'] : '';
+    const manager = context.db.get('users').find((candidate) => candidate.id === managerId && candidate.role === 'manager');
+    const properties = context.db.get('properties');
+    const existing = properties.find((property) => property.id === context.params['propertyId']);
+    if (!manager) return { body: failure({ code: 'NOT_FOUND', message: 'Manager not found.' }), status: 404 };
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Property not found.' }), status: 404 };
+    if (existing.managerIds.includes(managerId)) return { body: success(buildProperty(context, existing)), status: 200 };
+    const updated: Property = { ...existing, managerIds: [...existing.managerIds, managerId] };
+    context.db.replace('properties', properties.map((property) => property.id === updated.id ? updated : property));
+    context.db.batchApply((collections) => {
+      collections.users = collections.users.map((candidate) => candidate.id === managerId
+        ? { ...candidate, assignedPropertyIds: [...new Set([...(candidate.assignedPropertyIds ?? []), updated.id])] }
+        : candidate);
+    });
+    return { body: success(buildProperty(context, updated)), status: 200 };
+  });
+
+  registry.register('DELETE', '/api/v1/properties/:propertyId/managers/:managerId', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const properties = context.db.get('properties');
+    const existing = properties.find((property) => property.id === context.params['propertyId']);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Property not found.' }), status: 404 };
+    const managerId = context.params['managerId'];
+    const updated: Property = { ...existing, managerIds: existing.managerIds.filter((id) => id !== managerId) };
+    context.db.replace('properties', properties.map((property) => property.id === updated.id ? updated : property));
+    context.db.batchApply((collections) => {
+      collections.users = collections.users.map((candidate) => candidate.id === managerId
+        ? { ...candidate, assignedPropertyIds: (candidate.assignedPropertyIds ?? []).filter((id) => id !== updated.id) }
+        : candidate);
+    });
     return { body: success(buildProperty(context, updated)), status: 200 };
   });
 

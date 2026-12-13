@@ -37,7 +37,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ### Phase 3 — Properties, features, packages
 - [x] S3.1 — Properties list and create/edit — completed: 2026-12-13
-- [ ] S3.2 — Property detail, feature toggles, manager assignment
+- [~] S3.2 — Property detail, feature toggles, manager assignment — started: 2026-12-13
 - [ ] S3.3 — Packages
 - [ ] S3.4 — Workspace settings and profile
 

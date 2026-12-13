@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { DEFAULT_LIST_QUERY, ListQuery } from '@core/http';
 import { AuthService } from '@core/auth';
-import { Property } from '@core/models';
+import { FeatureKey, Property } from '@core/models';
 import { PropertiesApi } from '../api/properties.api';
 import { PropertyFormValue, PropertyListItem } from '../models/property-list-item';
 
@@ -21,6 +21,45 @@ export class PropertiesStore {
   readonly total = computed(() => this.state().total);
   readonly query = computed(() => this.state().query);
   readonly isAdmin = computed(() => this.auth.user()?.role === 'admin');
+  readonly detail = signal<PropertyListItem | null>(null);
+  readonly detailLoading = signal(false);
+  readonly managers = signal<{ id: string; name: string; email: string }[]>([]);
+
+  async loadDetail(id: string): Promise<void> {
+    this.detailLoading.set(true);
+    try {
+      const property = await firstValueFrom(this.api.get(id));
+      this.detail.set(property as unknown as PropertyListItem);
+      const users = await firstValueFrom(this.api.managers());
+      this.managers.set(users);
+    } catch {
+      this.detail.set(null);
+      this.state.update((state) => ({ ...state, error: 'Could not load the property.' }));
+    } finally {
+      this.detailLoading.set(false);
+    }
+  }
+
+  async setFeature(feature: FeatureKey, enabled: boolean): Promise<void> {
+    const property = this.detail();
+    if (!property) return;
+    const updated = await firstValueFrom(this.api.setFeature(property.id, feature, enabled));
+    this.detail.set({ ...property, features: updated.features });
+  }
+
+  async assignManager(managerId: string): Promise<void> {
+    const property = this.detail();
+    if (!property) return;
+    await firstValueFrom(this.api.assignManager(property.id, managerId));
+    await this.loadDetail(property.id);
+  }
+
+  async unassignManager(managerId: string): Promise<void> {
+    const property = this.detail();
+    if (!property) return;
+    await firstValueFrom(this.api.unassignManager(property.id, managerId));
+    await this.loadDetail(property.id);
+  }
 
   async load(query: Partial<ListQuery> = {}): Promise<void> {
     const nextQuery = { ...this.state().query, ...query, filters: { ...this.state().query.filters, ...(query.filters ?? {}) } };
