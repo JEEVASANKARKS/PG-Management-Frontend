@@ -1,25 +1,42 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-tpl-dashboard-page',
-  template: `<main class="tpl-dashboard"><header><ng-content select="[title]"></ng-content><ng-content select="[actions]"></ng-content></header><section class="tpl-kpis"><ng-content select="[kpis]"></ng-content></section><section class="tpl-dashboard-grid"><ng-content></ng-content></section></main>`,
+  templateUrl: './tpl-dashboard-page.component.html',
+  styleUrl: './page-template.css',
 })
 export class TplDashboardPageComponent {}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-tpl-list-page',
-  template: `<main class="tpl-list"><header><ng-content select="[title]"></ng-content><ng-content select="[actions]"></ng-content></header><ng-content select="[filters]"></ng-content><section class="tpl-list-content"><ng-content></ng-content></section><ng-content select="[pagination]"></ng-content></main>`,
+  templateUrl: './tpl-list-page.component.html',
+  styleUrl: './page-template.css',
 })
-export class TplListPageComponent {}
+export class TplListPageComponent {
+  readonly loading = input(false);
+  readonly empty = input(false);
+  readonly error = input(false);
+  readonly selectedCount = input(0);
+  readonly retry = output<void>();
+  readonly clearSelection = output<void>();
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-tpl-detail-page',
-  template: `<main class="tpl-detail"><header><ng-content select="[title]"></ng-content><ng-content select="[actions]"></ng-content></header><ng-content select="[tabs]"></ng-content><div class="tpl-detail-grid"><section><ng-content></ng-content></section><aside><ng-content select="[aside]"></ng-content></aside></div></main>`,
+  imports: [RouterLink],
+  templateUrl: './tpl-detail-page.component.html',
+  styleUrl: './page-template.css',
 })
-export class TplDetailPageComponent {}
+export class TplDetailPageComponent {
+  readonly backLabel = input('Back');
+  readonly backLink = input('/');
+  readonly status = input<string>();
+  readonly statusTone = input<'neutral' | 'brand' | 'success' | 'warning' | 'danger'>('neutral');
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

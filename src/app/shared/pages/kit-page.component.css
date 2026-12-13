@@ -39,3 +39,9 @@
 .chart-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .chart-wide { grid-column: span 2; }
 @media (max-width: 48rem) { .chart-grid { grid-template-columns: 1fr; } .chart-wide { grid-column: auto; } }
+.template-demo { overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-subtle); margin-top: 1rem; padding: 1rem; }
+.template-demo > h3 { margin: 0 0 1rem; }
+.template-demo app-tpl-dashboard-page, .template-demo app-tpl-list-page, .template-demo app-tpl-detail-page { display: block; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); padding: 1rem; }
+.template-slot-doc { margin-top: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); padding: 1rem; }
+.template-slot-doc p { margin: .5rem 0 0; color: var(--color-text-muted); }
+.template-slot-doc code { color: var(--color-brand-text); }

@@ -1,0 +1,8 @@
+<main class="tpl-dashboard">
+  <header class="tpl-page-header">
+    <div class="tpl-page-title"><ng-content select="[title]"></ng-content></div>
+    <div class="tpl-page-actions"><ng-content select="[actions]"></ng-content></div>
+  </header>
+  <section class="tpl-kpis" aria-label="Key metrics"><ng-content select="[kpis]"></ng-content></section>
+  <section class="tpl-dashboard-grid"><ng-content></ng-content></section>
+</main>

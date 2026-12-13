@@ -151,4 +151,47 @@
       <ui-card><div uiCardHeader><strong>Bed occupancy</strong></div><ui-occupancy-bar [occupied]="77" ariaLabel="Bed occupancy" /></ui-card>
     </div>
   </section>
+
+  <section class="kit-section" aria-labelledby="templates-title">
+    <h2 id="templates-title" class="type-heading">Page templates</h2>
+
+    <article class="template-demo">
+      <h3>Dashboard page</h3>
+      <app-tpl-dashboard-page>
+        <h3 title>Operations overview</h3>
+        <div actions><ui-button size="sm">Add property</ui-button></div>
+        <ui-stat-card kpis label="Occupancy" value="77.4%" trend="up" />
+        <ui-card><div uiCardHeader><strong>Occupancy trend</strong></div><ui-sparkline [values]="sparklineValues" /></ui-card>
+        <ui-card><div uiCardHeader><strong>Bed mix</strong></div><ui-donut [items]="donutItems" /></ui-card>
+      </app-tpl-dashboard-page>
+    </article>
+
+    <article class="template-demo">
+      <h3>List page</h3>
+      <app-tpl-list-page [selectedCount]="1">
+        <h3 title>Tenants</h3>
+        <div actions><ui-button size="sm">Add tenant</ui-button></div>
+        <ui-filter-bar filters [chips]="filterChips" />
+        <ui-button bulkActions size="sm" variant="secondary">Export</ui-button>
+        <ui-data-table [columns]="tenantColumns" [rows]="tenantRows" [selectable]="true" rowId="tenant" />
+        <ui-pagination pagination [page]="1" [pageSize]="10" [total]="37" />
+      </app-tpl-list-page>
+    </article>
+
+    <article class="template-demo">
+      <h3>Detail page</h3>
+      <app-tpl-detail-page backLabel="Properties" backLink="/admin/properties" status="Active" statusTone="success">
+        <h3 title>Sunrise Residency</h3>
+        <div actions><ui-button size="sm" variant="secondary">Edit</ui-button></div>
+        <ui-tabs [tabs]="tabs" active="overview" />
+        <div><ui-card><div uiCardHeader><strong>Property overview</strong></div><p>Responsive main content area.</p></ui-card></div>
+        <ui-card aside><div uiCardHeader><strong>Key details</strong></div><ui-key-value [items]="keyValues" /></ui-card>
+      </app-tpl-detail-page>
+    </article>
+
+    <div class="template-slot-doc">
+      <strong>Slot guide</strong>
+      <p>Dashboard: <code>title</code>, <code>actions</code>, <code>kpis</code>. List: <code>title</code>, <code>actions</code>, <code>filters</code>, default content, <code>pagination</code>, <code>bulkActions</code>. Detail: <code>title</code>, <code>actions</code>, <code>tabs</code>, default main content, <code>aside</code>.</p>
+    </div>
+  </section>
 </main>

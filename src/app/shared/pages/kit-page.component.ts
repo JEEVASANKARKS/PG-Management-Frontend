@@ -62,6 +62,11 @@ import {
   ChartPoint,
   ChartSeries,
 } from '@shared/ui';
+import {
+  TplDashboardPageComponent,
+  TplListPageComponent,
+  TplDetailPageComponent,
+} from '@shared/templates';
 
 interface KitTenantRow {
   tenant: string;
@@ -72,7 +77,7 @@ interface KitTenantRow {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, UiAvatarComponent, UiAvatarGroupComponent, UiBadgeComponent, UiButtonComponent, UiCardComponent, UiDividerComponent, UiIconButtonComponent, UiProgressComponent, UiSkeletonComponent, UiSpinnerComponent, UiStatCardComponent, UiStatusChipComponent, UiTooltipComponent, UiCheckboxComponent, UiDateInputComponent, UiFilePickerComponent, UiFormFieldComponent, UiInputComponent, UiMoneyInputComponent, UiRadioGroupComponent, UiSearchInputComponent, UiSelectComponent, UiSwitchComponent, UiTextareaComponent, UiMenuComponent, UiMenuItemComponent, UiPopoverComponent, UiDataTableComponent, UiFilterBarComponent, UiPaginationComponent, UiEmptyStateComponent, UiErrorStateComponent, UiTabsComponent, UiStepperComponent, UiTimelineComponent, UiBreadcrumbComponent, UiKeyValueComponent, UiSparklineComponent, UiBarChartComponent, UiDonutComponent, UiLineChartComponent, UiOccupancyBarComponent],
+  imports: [ReactiveFormsModule, UiAvatarComponent, UiAvatarGroupComponent, UiBadgeComponent, UiButtonComponent, UiCardComponent, UiDividerComponent, UiIconButtonComponent, UiProgressComponent, UiSkeletonComponent, UiSpinnerComponent, UiStatCardComponent, UiStatusChipComponent, UiTooltipComponent, UiCheckboxComponent, UiDateInputComponent, UiFilePickerComponent, UiFormFieldComponent, UiInputComponent, UiMoneyInputComponent, UiRadioGroupComponent, UiSearchInputComponent, UiSelectComponent, UiSwitchComponent, UiTextareaComponent, UiMenuComponent, UiMenuItemComponent, UiPopoverComponent, UiDataTableComponent, UiFilterBarComponent, UiPaginationComponent, UiEmptyStateComponent, UiErrorStateComponent, UiTabsComponent, UiStepperComponent, UiTimelineComponent, UiBreadcrumbComponent, UiKeyValueComponent, UiSparklineComponent, UiBarChartComponent, UiDonutComponent, UiLineChartComponent, UiOccupancyBarComponent, TplDashboardPageComponent, TplListPageComponent, TplDetailPageComponent],
   selector: 'app-kit-page',
   templateUrl: './kit-page.component.html',
   styleUrl: './kit-page.component.css',

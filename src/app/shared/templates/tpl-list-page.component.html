@@ -1,0 +1,34 @@
+<main class="tpl-list">
+  <header class="tpl-page-header">
+    <div class="tpl-page-title"><ng-content select="[title]"></ng-content></div>
+    <div class="tpl-page-actions"><ng-content select="[actions]"></ng-content></div>
+  </header>
+  <section class="tpl-list-filter"><ng-content select="[filters]"></ng-content></section>
+  @if (selectedCount() > 0) {
+    <aside class="tpl-bulk-bar" aria-live="polite">
+      <strong>{{ selectedCount() }} selected</strong>
+      <ng-content select="[bulkActions]"></ng-content>
+      <button type="button" (click)="clearSelection.emit()">Clear selection</button>
+    </aside>
+  }
+  <section class="tpl-list-content" aria-busy="{{ loading() }}">
+    @if (loading()) {
+      <div class="tpl-loading" role="status"><span class="ui-spinner"></span><span>Loading records...</span></div>
+    } @else if (error()) {
+      <div class="tpl-error-state" role="alert">
+        <strong>Could not load data</strong>
+        <p>Review the filters or try again.</p>
+        <button type="button" (click)="retry.emit()">Retry</button>
+      </div>
+    } @else if (empty()) {
+      <div class="tpl-empty-state" role="status">
+        <strong>No records found</strong>
+        <p>Change the search or filters to see more results.</p>
+        <ng-content select="[emptyAction]"></ng-content>
+      </div>
+    } @else {
+      <ng-content></ng-content>
+    }
+  </section>
+  <footer class="tpl-list-pagination"><ng-content select="[pagination]"></ng-content></footer>
+</main>

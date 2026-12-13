@@ -1,0 +1,17 @@
+<main class="tpl-detail">
+  <nav class="tpl-detail-back" aria-label="Breadcrumb">
+    <a [routerLink]="backLink()">← {{ backLabel() }}</a>
+  </nav>
+  <header class="tpl-detail-header">
+    <div>
+      <div class="tpl-detail-title"><ng-content select="[title]"></ng-content></div>
+      @if (status()) { <span [class]="'tpl-detail-status tpl-detail-status--' + statusTone()">{{ status() }}</span> }
+    </div>
+    <div class="tpl-detail-actions"><ng-content select="[actions]"></ng-content></div>
+  </header>
+  <section class="tpl-detail-tabs"><ng-content select="[tabs]"></ng-content></section>
+  <div class="tpl-detail-grid">
+    <section class="tpl-detail-main"><ng-content></ng-content></section>
+    <aside class="tpl-detail-aside"><ng-content select="[aside]"></ng-content></aside>
+  </div>
+</main>
