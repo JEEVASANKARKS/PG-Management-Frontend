@@ -118,6 +118,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S8.1 | Admin dashboard on `tpl-dashboard-page` with `reports/summary` API, property-context reactivity, deferred charts, and tables | 8bd5535 | 115 tests pass; touched features/dashboard, mocks/handlers, core/models, shared/ui |
 | 2026-12-13 | S8.2 | Manager dashboard and mobile-first Tenant home with `reports/manager-summary` & `reports/tenant-home` APIs, scope and flag gating | 1af89a9 | 120 tests pass; touched features/dashboard, mocks/handlers, core/models |
 | 2026-12-13 | S9.1 | Feature-flagged Mess weekly menu grid and meal timings (`mess` routes, drawers, mock handlers, Tenant home timings, flag-off tests) | 0231353 | 124 tests pass; touched features/mess, mocks/handlers, core/models, features/dashboard |
+| 2026-12-13 | S9.2 | Feature-flagged Visitors log and Tenant gate-pass workflow (drawers, notifications, status transitions, flag-off tests) | 20beabd | 128 tests pass; touched features/visitors, mocks/handlers, app.routes.ts |
 
 ## Decisions made during sessions
 
