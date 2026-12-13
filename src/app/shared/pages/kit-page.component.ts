@@ -37,11 +37,34 @@ import {
   UiMenuItemComponent,
   UiPopoverComponent,
   ToastService,
+  UiDataTableComponent,
+  UiDataTableColumn,
+  UiFilterBarComponent,
+  UiFilterChip,
+  UiPaginationComponent,
+  UiEmptyStateComponent,
+  UiErrorStateComponent,
+  UiTabsComponent,
+  UiTabItem,
+  UiStepperComponent,
+  UiStepperItem,
+  UiTimelineComponent,
+  UiTimelineItem,
+  UiBreadcrumbComponent,
+  UiKeyValueComponent,
+  UiKeyValue,
 } from '@shared/ui';
+
+interface KitTenantRow {
+  tenant: string;
+  property: string;
+  status: string;
+  due: string;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, UiAvatarComponent, UiAvatarGroupComponent, UiBadgeComponent, UiButtonComponent, UiCardComponent, UiDividerComponent, UiIconButtonComponent, UiProgressComponent, UiSkeletonComponent, UiSpinnerComponent, UiStatCardComponent, UiStatusChipComponent, UiTooltipComponent, UiCheckboxComponent, UiDateInputComponent, UiFilePickerComponent, UiFormFieldComponent, UiInputComponent, UiMoneyInputComponent, UiRadioGroupComponent, UiSearchInputComponent, UiSelectComponent, UiSwitchComponent, UiTextareaComponent, UiMenuComponent, UiMenuItemComponent, UiPopoverComponent],
+  imports: [ReactiveFormsModule, UiAvatarComponent, UiAvatarGroupComponent, UiBadgeComponent, UiButtonComponent, UiCardComponent, UiDividerComponent, UiIconButtonComponent, UiProgressComponent, UiSkeletonComponent, UiSpinnerComponent, UiStatCardComponent, UiStatusChipComponent, UiTooltipComponent, UiCheckboxComponent, UiDateInputComponent, UiFilePickerComponent, UiFormFieldComponent, UiInputComponent, UiMoneyInputComponent, UiRadioGroupComponent, UiSearchInputComponent, UiSelectComponent, UiSwitchComponent, UiTextareaComponent, UiMenuComponent, UiMenuItemComponent, UiPopoverComponent, UiDataTableComponent, UiFilterBarComponent, UiPaginationComponent, UiEmptyStateComponent, UiErrorStateComponent, UiTabsComponent, UiStepperComponent, UiTimelineComponent, UiBreadcrumbComponent, UiKeyValueComponent],
   selector: 'app-kit-page',
   templateUrl: './kit-page.component.html',
   styleUrl: './kit-page.component.css',
@@ -64,6 +87,41 @@ export class KitPageComponent {
   });
   readonly propertyOptions: UiOption[] = [{ value: 'sunrise', label: 'Sunrise Residency' }, { value: 'lotus', label: 'Lotus Court' }, { value: 'urban', label: 'Urban Nest' }];
   readonly genderOptions: UiOption[] = [{ value: 'female', label: 'Female' }, { value: 'male', label: 'Male' }, { value: 'other', label: 'Other' }];
+  readonly tenantColumns: UiDataTableColumn<KitTenantRow>[] = [
+    { key: 'tenant', label: 'Tenant', sortable: true },
+    { key: 'property', label: 'Property', sortable: true },
+    { key: 'status', label: 'Status' },
+    { key: 'due', label: 'Due', align: 'right', sortable: true },
+  ];
+  readonly tenantRows: KitTenantRow[] = [
+    { tenant: 'Asha Kumar', property: 'Sunrise Residency', status: 'Paid', due: '₹8,500' },
+    { tenant: 'Ravi Singh', property: 'Lotus Court', status: 'Pending', due: '₹12,000' },
+    { tenant: 'Maya Patel', property: 'Urban Nest', status: 'Overdue', due: '₹9,250' },
+  ];
+  readonly filterChips: UiFilterChip[] = [
+    { label: 'All', value: 'all', active: true },
+    { label: 'Paid', value: 'paid' },
+    { label: 'Overdue', value: 'overdue' },
+  ];
+  readonly tabs: UiTabItem[] = [
+    { label: 'Overview', value: 'overview' },
+    { label: 'Spaces', value: 'spaces', badge: 12 },
+    { label: 'Packages', value: 'packages' },
+  ];
+  readonly stepper: UiStepperItem[] = [
+    { label: 'Personal', complete: true },
+    { label: 'Stay', complete: true },
+    { label: 'KYC', active: true },
+    { label: 'Review' },
+  ];
+  readonly timeline: UiTimelineItem[] = [
+    { at: '10 Dec, 09:30', title: 'Allocation created', detail: 'Bed A-12 was assigned', tone: 'brand' },
+    { at: '11 Dec, 14:15', title: 'KYC verified', detail: 'Identity documents approved', tone: 'success' },
+  ];
+  readonly keyValues: UiKeyValue[] = [
+    { label: 'Property', value: 'Sunrise Residency' },
+    { label: 'Room', value: 'A-12' },
+  ];
   readonly modes: ThemeMode[] = ['light', 'dark', 'system'];
   readonly swatches = [
     ['Page', 'var(--color-bg)'],

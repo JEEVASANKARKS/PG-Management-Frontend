@@ -115,4 +115,28 @@
     </div>
     <div class="overlay-demo-row"><ui-button size="sm" (click)="showToast('success')">Success toast</ui-button><ui-button size="sm" (click)="showToast('error')">Error toast</ui-button><ui-button size="sm" (click)="showToast('info')">Info toast</ui-button><ui-button size="sm" (click)="showToast('warning')">Warning toast</ui-button></div>
   </section>
+
+  <section class="kit-section" aria-labelledby="data-title">
+    <h2 id="data-title" class="type-heading">Data display</h2>
+    <ui-filter-bar [chips]="filterChips" />
+    <ui-tabs [tabs]="tabs" active="overview" />
+    <ui-data-table [columns]="tenantColumns" [rows]="tenantRows" [selectable]="true" rowId="tenant">
+      <ui-empty-state empty title="No tenants" description="Try clearing the active filters." />
+    </ui-data-table>
+    <ui-pagination [page]="1" [pageSize]="10" [total]="37" />
+    <div class="data-state-grid">
+      <ui-empty-state />
+      <ui-error-state />
+    </div>
+  </section>
+
+  <section class="kit-section" aria-labelledby="navigation-title">
+    <h2 id="navigation-title" class="type-heading">Navigation and detail</h2>
+    <ui-breadcrumb><li>Properties</li><li aria-current="page">Sunrise Residency</li></ui-breadcrumb>
+    <div class="navigation-grid">
+      <ui-stepper [items]="stepper" />
+      <ui-timeline [items]="timeline" />
+      <ui-key-value [items]="keyValues" />
+    </div>
+  </section>
 </main>

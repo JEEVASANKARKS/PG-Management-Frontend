@@ -15,3 +15,4 @@ export * from './ui-feedback/ui-tooltip.component';
 export * from './ui-feedback/ui-divider.component';
 export * from './forms';
 export * from './overlays';
+export * from './data';
