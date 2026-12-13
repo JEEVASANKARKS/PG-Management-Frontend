@@ -1,0 +1,8 @@
+.approval-tabs { display: flex; gap: .5rem; }
+.approval-filter-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.approval-filter-row label { display: grid; gap: .375rem; color: var(--color-text-muted); font-size: .75rem; }
+.approval-filter-row select { min-height: 2.75rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); padding: .625rem .75rem; }
+.approval-actions-list { display: grid; gap: .5rem; margin-top: 1rem; }
+.approval-actions-list article { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .5rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); padding: .75rem; }
+.approval-actions-list article div { display: grid; } .approval-actions-list article span { color: var(--color-text-muted); font-size: .75rem; }
+@media (max-width: 47.999rem) { .approval-filter-row { grid-template-columns: 1fr; } .approval-actions-list article { grid-template-columns: 1fr 1fr; } .approval-actions-list article div { grid-column: 1 / -1; } }

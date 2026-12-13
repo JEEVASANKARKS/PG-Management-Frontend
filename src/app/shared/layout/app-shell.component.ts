@@ -9,6 +9,7 @@ import { FeatureKey, Role } from '@core/models';
 import { PermissionKey, PermissionService } from '@core/permissions';
 import { ThemeService } from '@core/theme';
 import { MockDb } from '@mocks/db';
+import { ApprovalsStore } from '@features/approvals';
 import { UiAvatarComponent, UiIconComponent } from '@shared/ui';
 
 export interface ShellNavItem {
@@ -84,6 +85,7 @@ export class AppShellComponent {
   private readonly router = inject(Router);
   private readonly db = inject(MockDb);
   private readonly document = inject(DOCUMENT);
+  readonly approvals = inject(ApprovalsStore);
 
   readonly collapsed = signal(false);
   readonly paletteOpen = signal(false);
@@ -111,6 +113,7 @@ export class AppShellComponent {
     .length);
 
   constructor() {
+    void this.approvals.refreshPendingCount();
     this.document.addEventListener('keydown', (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();

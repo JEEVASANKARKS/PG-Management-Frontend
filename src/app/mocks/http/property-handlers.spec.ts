@@ -224,4 +224,33 @@ describe('property mock handlers', () => {
     const map = await firstValueFrom(http.get<ApiResponse<{ floors: { status: string }[] }>>('/api/v1/spaces', { params: { latency: '0', propertyId: 'prop_sunrise' } }));
     expect(map.data.floors.length).toBeGreaterThan(0);
   });
+
+  it('approves and rejects pending change requests with side effects', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('manager@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const managerRequest = await firstValueFrom(http.post<ApiResponse<{ id: string }>>('/api/v1/spaces/floors', {
+      propertyId: 'prop_sunrise',
+      label: 'Approval Floor',
+      level: 9,
+    }, { params: { latency: '0' } }));
+
+    auth.logout();
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const approved = await firstValueFrom(http.patch<ApiResponse<{ status: string }>>(`/api/v1/change-requests/${managerRequest.data.id}/approve`, {}, { params: { latency: '0' } }));
+    expect(approved.data.status).toBe('approved');
+
+    // Direct Admin creates active entities, so create a manager request separately.
+    auth.logout();
+    await firstValueFrom(auth.login('manager@demo.pg', 'demo1234'));
+    const managerSecond = await firstValueFrom(http.post<ApiResponse<{ id: string }>>('/api/v1/spaces/floors', {
+      propertyId: 'prop_sunrise',
+      label: 'Rejected Floor',
+      level: 10,
+    }, { params: { latency: '0' } }));
+    auth.logout();
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const rejected = await firstValueFrom(http.patch<ApiResponse<{ status: string }>>(`/api/v1/change-requests/${managerSecond.data.id}/reject`, { reason: 'Needs budget review' }, { params: { latency: '0' } }));
+    expect(rejected.data.status).toBe('rejected');
+  });
 });

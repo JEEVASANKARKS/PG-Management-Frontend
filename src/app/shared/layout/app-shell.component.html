@@ -19,6 +19,7 @@
           @for (item of group.items; track item.path) {
             <a [routerLink]="navPath(item.path)" routerLinkActive="active" [attr.title]="collapsed() ? item.label : null">
               <ui-icon [name]="item.icon" /><span>{{ item.label }}</span>
+              @if (item.path === 'approvals' && approvals.pendingCount() > 0) { <b class="app-nav-badge">{{ approvals.pendingCount() }}</b> }
             </a>
           }
         </section>

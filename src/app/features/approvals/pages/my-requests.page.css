@@ -1,0 +1,9 @@
+.request-timeline { display: grid; gap: 0; margin-top: 1.25rem; }
+.request-timeline article { display: grid; grid-template-columns: 1rem 1fr; gap: .75rem; min-height: 5rem; }
+.request-timeline article:not(:last-child) { border-left: 1px solid var(--color-border); margin-left: .4375rem; }
+.request-status-dot { width: .875rem; height: .875rem; border: 2px solid var(--color-surface); border-radius: 50%; background: var(--color-warning); transform: translateX(-.4375rem); }
+.request-status-dot[data-status='approved'] { background: var(--color-success); }
+.request-status-dot[data-status='rejected'] { background: var(--color-danger); }
+.request-status-dot[data-status='withdrawn'] { background: var(--color-text-muted); }
+.request-timeline article div:last-child { display: grid; align-content: start; gap: .25rem; }
+.request-timeline time, .request-timeline p { margin: 0; color: var(--color-text-muted); font-size: .75rem; }

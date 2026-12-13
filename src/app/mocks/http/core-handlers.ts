@@ -705,4 +705,127 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
     context.db.replace('users', context.db.get('users').map((candidate) => candidate.id === user.id ? updated : candidate));
     return { body: success(updated), status: 200 };
   });
+
+  registry.register('GET', '/api/v1/change-requests', (context) => {
+    const user = requiredUser(context);
+    if (!user || (user.role !== 'admin' && user.role !== 'manager')) return { body: failure({ code: 'FORBIDDEN', message: 'Approval access is required.' }), status: 403 };
+    let requests = context.db.get('changeRequests');
+    if (user.role === 'admin') {
+      requests = requests.filter((request) => scopedProperties(context).some((property) => property.id === request.propertyId));
+    } else {
+      requests = requests.filter((request) => request.requestedBy === user.id);
+    }
+    const statusFilter = context.query.filters['status'];
+    const propertyFilter = context.query.filters['property'];
+    const typeFilter = context.query.filters['type'];
+    const requesterFilter = context.query.filters['requester'];
+    const dateFilter = context.query.filters['date'];
+    requests = requests.filter((request) =>
+      (!statusFilter
+        || (statusFilter === 'decided' ? ['approved', 'rejected', 'withdrawn'].includes(request.status) : request.status === statusFilter))
+      && (!propertyFilter || request.propertyId === propertyFilter)
+      && (!typeFilter || request.type === typeFilter)
+      && (!requesterFilter || request.requestedBy === requesterFilter)
+      && (!dateFilter || request.createdAt.slice(0, 10) === dateFilter));
+    const page = applyListQuery(requests, context.query, {
+      sorters: {
+        createdAt: (left, right) => left.createdAt.localeCompare(right.createdAt),
+        status: (left, right) => left.status.localeCompare(right.status),
+      },
+    });
+    return { body: success(page.data, page.meta), status: 200 };
+  });
+
+  registry.register('GET', '/api/v1/change-requests/mine', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'manager') return { body: failure({ code: 'FORBIDDEN', message: 'Manager access is required.' }), status: 403 };
+    const requests = context.db.get('changeRequests').filter((request) => request.requestedBy === user.id);
+    const statusFilter = context.query.filters['status'];
+    const filtered = statusFilter ? requests.filter((request) => request.status === statusFilter) : requests;
+    const page = applyListQuery(filtered, context.query);
+    return { body: success(page.data, page.meta), status: 200 };
+  });
+
+  function approvalNotification(context: MockHandlerContext, request: ChangeRequest, title: string, body: string): void {
+    context.db.insert('notifications', {
+      id: `notif_${request.id}_${request.requestedBy}_${Date.now()}`,
+      recipientUserId: request.requestedBy,
+      type: 'change_request.decided',
+      title,
+      body,
+      entityRef: { kind: 'change_request', id: request.id },
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  registry.register('PATCH', '/api/v1/change-requests/:requestId/approve', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const requests = context.db.get('changeRequests');
+    const existing = requests.find((request) => request.id === context.params['requestId']);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Change request not found.' }), status: 404 };
+    if (existing.status !== 'pending') return { body: failure({ code: 'CONFLICT', message: 'Only pending requests can be approved.' }), status: 409 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const packageId = typeof body['packageId'] === 'string' ? body['packageId'] : undefined;
+    const now = new Date().toISOString();
+    const updated: ChangeRequest = { ...existing, status: 'approved', reviewedBy: user.id, decidedAt: now };
+
+    if (existing.type === 'add_floor') {
+      context.db.replace('floors', context.db.get('floors').map((floor) => existing.createdEntityIds.includes(floor.id) ? { ...floor, status: 'active' as const } : floor));
+    } else if (existing.type === 'add_room') {
+      context.db.replace('rooms', context.db.get('rooms').map((room) => existing.createdEntityIds.includes(room.id) ? { ...room, status: 'active' as const, defaultPackageId: packageId ?? room.defaultPackageId } : room));
+      context.db.replace('beds', context.db.get('beds').map((bed) => existing.createdEntityIds.includes(bed.id) ? { ...bed, status: 'available' as const, packageId: packageId ?? bed.packageId } : bed));
+    } else if (existing.type === 'add_bed') {
+      context.db.replace('beds', context.db.get('beds').map((bed) => existing.createdEntityIds.includes(bed.id) ? { ...bed, status: 'available' as const, packageId: packageId ?? bed.packageId } : bed));
+    }
+    context.db.replace('changeRequests', requests.map((request) => request.id === updated.id ? updated : request));
+    context.db.insert('auditEvents', { id: `audit_${updated.id}_${Date.now()}`, actorId: user.id, action: 'change_request.approved', entityRef: { kind: 'change_request', id: updated.id }, summary: `Approved ${existing.type} request`, at: now });
+    approvalNotification(context, updated, 'Change request approved', `Your ${existing.type.replace('add_', 'add ')} request was approved.`);
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/change-requests/:requestId/reject', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const requests = context.db.get('changeRequests');
+    const existing = requests.find((request) => request.id === context.params['requestId']);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Change request not found.' }), status: 404 };
+    if (existing.status !== 'pending') return { body: failure({ code: 'CONFLICT', message: 'Only pending requests can be rejected.' }), status: 409 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const reason = typeof body['reason'] === 'string' ? body['reason'].trim() : '';
+    if (!reason) return { body: failure({ code: 'VALIDATION_FAILED', message: 'A rejection reason is required.', fields: { reason: 'Rejection reason is required.' } }), status: 422 };
+    const now = new Date().toISOString();
+    const updated: ChangeRequest = { ...existing, status: 'rejected', reviewedBy: user.id, reviewNote: reason, decidedAt: now };
+    if (existing.type === 'add_floor') context.db.replace('floors', context.db.get('floors').map((floor) => existing.createdEntityIds.includes(floor.id) ? { ...floor, status: 'rejected' as const } : floor));
+    if (existing.type === 'add_room') {
+      context.db.replace('rooms', context.db.get('rooms').map((room) => existing.createdEntityIds.includes(room.id) ? { ...room, status: 'rejected' as const } : room));
+      context.db.replace('beds', context.db.get('beds').map((bed) => existing.createdEntityIds.includes(bed.id) ? { ...bed, status: 'rejected' as const } : bed));
+    }
+    if (existing.type === 'add_bed') context.db.replace('beds', context.db.get('beds').map((bed) => existing.createdEntityIds.includes(bed.id) ? { ...bed, status: 'rejected' as const } : bed));
+    context.db.replace('changeRequests', requests.map((request) => request.id === updated.id ? updated : request));
+    context.db.insert('auditEvents', { id: `audit_${updated.id}_${Date.now()}`, actorId: user.id, action: 'change_request.rejected', entityRef: { kind: 'change_request', id: updated.id }, summary: `Rejected ${existing.type} request: ${reason}`, at: now });
+    approvalNotification(context, updated, 'Change request rejected', `Your request was rejected: ${reason}`);
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/change-requests/:requestId/withdraw', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'manager') return { body: failure({ code: 'FORBIDDEN', message: 'Manager access is required.' }), status: 403 };
+    const requests = context.db.get('changeRequests');
+    const existing = requests.find((request) => request.id === context.params['requestId']);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Change request not found.' }), status: 404 };
+    if (existing.requestedBy !== user.id) return { body: failure({ code: 'FORBIDDEN', message: 'You can withdraw only your own requests.' }), status: 403 };
+    if (existing.status !== 'pending') return { body: failure({ code: 'CONFLICT', message: 'Only pending requests can be withdrawn.' }), status: 409 };
+    const now = new Date().toISOString();
+    const updated: ChangeRequest = { ...existing, status: 'withdrawn', decidedAt: now };
+    if (existing.type === 'add_floor') context.db.replace('floors', context.db.get('floors').map((floor) => existing.createdEntityIds.includes(floor.id) ? { ...floor, status: 'rejected' as const } : floor));
+    if (existing.type === 'add_room') {
+      context.db.replace('rooms', context.db.get('rooms').map((room) => existing.createdEntityIds.includes(room.id) ? { ...room, status: 'rejected' as const } : room));
+      context.db.replace('beds', context.db.get('beds').map((bed) => existing.createdEntityIds.includes(bed.id) ? { ...bed, status: 'rejected' as const } : bed));
+    }
+    if (existing.type === 'add_bed') context.db.replace('beds', context.db.get('beds').map((bed) => existing.createdEntityIds.includes(bed.id) ? { ...bed, status: 'rejected' as const } : bed));
+    context.db.replace('changeRequests', requests.map((request) => request.id === updated.id ? updated : request));
+    context.db.insert('auditEvents', { id: `audit_${updated.id}_${Date.now()}`, actorId: user.id, action: 'change_request.withdrawn', entityRef: { kind: 'change_request', id: updated.id }, summary: `Withdrew ${existing.type} request`, at: now });
+    return { body: success(updated), status: 200 };
+  });
 }

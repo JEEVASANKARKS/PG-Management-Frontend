@@ -1,0 +1,16 @@
+<app-tpl-list-page [loading]="store.loading()" [empty]="!store.loading() && !store.error() && store.data().length === 0" [error]="!!store.error()">
+  <h1 title>My requests</h1>
+  <ui-data-table [columns]="columns" [rows]="store.data()" [loading]="store.loading()" rowId="id" />
+  <section class="request-timeline" aria-label="Request status">
+    @for (request of store.data(); track request.id) {
+      <article>
+        <div class="request-status-dot" [attr.data-status]="request.status"></div>
+        <div><strong>{{ request.type }}</strong><time>{{ request.createdAt }}</time>
+          @if (request.status === 'pending') { <ui-button size="sm" variant="secondary" (click)="withdraw(request)">Withdraw</ui-button> }
+          @if (request.status !== 'pending') { <p>{{ request.status }}@if (request.reviewNote) { — {{ request.reviewNote }} }</p> }
+        </div>
+      </article>
+    }
+  </section>
+  <ui-pagination pagination [page]="store.query().page" [pageSize]="store.query().pageSize" [total]="store.total()" (pageChange)="store.setPage($event); store.load(true)" />
+</app-tpl-list-page>

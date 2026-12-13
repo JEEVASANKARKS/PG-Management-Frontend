@@ -1,0 +1,19 @@
+<app-tpl-list-page [loading]="store.loading()" [empty]="!store.loading() && !store.error() && store.data().length === 0" [error]="!!store.error()">
+  <h1 title>Approvals</h1>
+  <div actions class="approval-tabs"><ui-button size="sm" [variant]="tab() === 'pending' ? 'primary' : 'secondary'" (click)="setTab('pending')">Pending</ui-button><ui-button size="sm" [variant]="tab() === 'decided' ? 'primary' : 'secondary'" (click)="setTab('decided')">Decided</ui-button></div>
+  <div filters class="approval-filter-row">
+    <label>Property<select (change)="setFilter('property', $event)"><option value="">All properties</option></select></label>
+    <label>Type<select (change)="setFilter('type', $event)"><option value="">All types</option><option value="add_floor">Add floor</option><option value="add_room">Add room</option><option value="add_bed">Add bed</option></select></label>
+    <label>Requester<select (change)="setFilter('requester', $event)"><option value="">All requesters</option></select></label>
+  </div>
+  <ui-data-table [columns]="columns" [rows]="store.data()" [loading]="store.loading()" rowId="id" [actionLabel]="tab() === 'pending' ? 'Details' : ''" (action)="openDetail($event)">
+  </ui-data-table>
+  @if (tab() === 'pending') {
+    <div class="approval-actions-list">
+      @for (request of store.data(); track request.id) {
+        <article><div><strong>{{ request.type }}</strong><span>{{ request.propertyId }}</span></div><ui-button size="sm" (click)="approve(request)">Approve</ui-button><ui-button size="sm" variant="danger" (click)="reject(request)">Reject</ui-button></article>
+      }
+    </div>
+  }
+  <ui-pagination pagination [page]="store.query().page" [pageSize]="store.query().pageSize" [total]="store.total()" (pageChange)="store.setPage($event); loadTab()" />
+</app-tpl-list-page>

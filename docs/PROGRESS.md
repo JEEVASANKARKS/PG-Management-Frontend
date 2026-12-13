@@ -44,7 +44,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 4 — Spaces and approvals
 - [x] S4.1 — Spaces data layer and occupancy map — completed: 2026-12-13
 - [x] S4.2 — Add/edit spaces (Admin direct, Manager request) — completed: 2026-12-13
-- [ ] S4.3 — Approvals inbox and my requests
+- [~] S4.3 — Approvals inbox and my requests — started: 2026-12-13
 
 ### Phase 5 — Tenants and allocation
 - [ ] S5.1 — Tenant list and detail
