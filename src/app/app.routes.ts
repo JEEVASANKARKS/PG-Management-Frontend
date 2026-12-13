@@ -66,9 +66,9 @@ const tenantChildren: Routes = [
 ];
 
 export const routes: Routes = [
-  { path: 'login', ...page('Sign in'), canActivate: [guestGuard] },
-  { path: '403', ...page('Access denied') },
-  { path: '404', ...page('Page not found') },
+  { path: 'login', loadComponent: () => import('./features/auth/pages/login.page').then((module) => module.LoginPageComponent), canActivate: [guestGuard], data: { title: 'Sign in' } },
+  { path: '403', loadComponent: () => import('./shared/pages/state-pages.component').then((module) => module.ForbiddenPageComponent), data: { title: 'Access denied' } },
+  { path: '404', loadComponent: () => import('./shared/pages/state-pages.component').then((module) => module.NotFoundPageComponent), data: { title: 'Page not found' } },
   { path: 'admin', component: AppShellComponent, canActivate: [authGuard, roleGuard], data: { role: 'admin', title: 'Admin' }, children: adminChildren },
   { path: 'manager', component: AppShellComponent, canActivate: [authGuard, roleGuard], data: { role: 'manager', title: 'Manager' }, children: managerChildren },
   { path: 'tenant', component: AppShellComponent, canActivate: [authGuard, roleGuard], data: { role: 'tenant', title: 'Tenant' }, children: tenantChildren },

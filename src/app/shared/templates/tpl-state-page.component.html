@@ -1,0 +1,17 @@
+<main class="tpl-state" [attr.data-state]="kind()">
+  <section class="tpl-state-card" role="status">
+    <span class="tpl-state-code" aria-hidden="true">
+      @switch (kind()) {
+        @case ('403') { 403 }
+        @case ('404') { 404 }
+        @case ('maintenance') { 503 }
+        @case ('error') { ! }
+        @default { 0 }
+      }
+    </span>
+    <h1>{{ title() }}</h1>
+    @if (description()) { <p>{{ description() }}</p> }
+    <ng-content></ng-content>
+    @if (kind() === 'error') { <button type="button" (click)="retry.emit()">{{ retryLabel() }}</button> }
+  </section>
+</main>

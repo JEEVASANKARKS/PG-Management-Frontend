@@ -41,27 +41,48 @@ export class TplDetailPageComponent {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-tpl-form-page',
-  template: `<main class="tpl-form"><header><ng-content select="[title]"></ng-content></header><div class="tpl-form-content"><ng-content></ng-content></div><footer class="tpl-form-actions"><ng-content select="[actions]"></ng-content></footer></main>`,
+  templateUrl: './tpl-form-page.component.html',
+  styleUrl: './page-template.css',
 })
-export class TplFormPageComponent {}
+export class TplFormPageComponent {
+  readonly wizard = input(false);
+  readonly pending = input(false);
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-tpl-occupancy-page',
-  template: `<main class="tpl-occupancy"><header><ng-content select="[title]"></ng-content></header><ng-content select="[filters]"></ng-content><ng-content select="[legend]"></ng-content><section><ng-content></ng-content></section></main>`,
+  templateUrl: './tpl-occupancy-page.component.html',
+  styleUrl: './page-template.css',
 })
 export class TplOccupancyPageComponent {}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-tpl-settings-page',
-  template: `<main class="tpl-settings"><aside><ng-content select="[navigation]"></ng-content></aside><section><ng-content></ng-content></section></main>`,
+  templateUrl: './tpl-settings-page.component.html',
+  styleUrl: './page-template.css',
 })
 export class TplSettingsPageComponent {}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-tpl-state-page',
-  template: `<main class="tpl-state"><ng-content></ng-content></main>`,
+  templateUrl: './tpl-state-page.component.html',
+  styleUrl: './page-template.css',
 })
-export class TplStatePageComponent {}
+export class TplStatePageComponent {
+  readonly kind = input<'empty' | 'error' | '403' | '404' | 'maintenance'>('empty');
+  readonly title = input('Nothing here');
+  readonly description = input('');
+  readonly retryLabel = input('Retry');
+  readonly retry = output<void>();
+}
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-tpl-auth',
+  templateUrl: './tpl-auth.component.html',
+  styleUrl: './page-template.css',
+})
+export class TplAuthComponent {}

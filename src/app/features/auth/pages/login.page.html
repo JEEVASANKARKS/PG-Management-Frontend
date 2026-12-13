@@ -1,0 +1,35 @@
+<app-tpl-auth>
+  <section class="login-card">
+    <header class="login-header">
+      <div><p class="login-eyebrow">Welcome back</p><h1>Sign in</h1></div>
+      <button type="button" class="login-theme" (click)="toggleTheme()" [attr.aria-label]="theme.isDark() ? 'Use light theme' : 'Use dark theme'">
+        {{ theme.isDark() ? 'Light' : 'Dark' }}
+      </button>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <ui-form-field label="Email" forId="login-email" [required]="true" [error]="form.controls.email.touched && form.controls.email.invalid ? 'Enter a valid email address.' : ''">
+        <ui-input id="login-email" type="email" formControlName="email" placeholder="name@example.com" />
+      </ui-form-field>
+      <ui-form-field label="Password" forId="login-password" [required]="true" [error]="form.controls.password.touched && form.controls.password.invalid ? 'Password must be at least 8 characters.' : ''">
+        <ui-input id="login-password" type="password" formControlName="password" placeholder="Enter your password" />
+      </ui-form-field>
+      <ui-button type="submit" [loading]="pending()" [disabled]="pending()">Sign in</ui-button>
+    </form>
+
+    @if (demoMode) {
+      <section class="demo-accounts" aria-labelledby="demo-title">
+        <h2 id="demo-title">Demo accounts</h2>
+        <div>
+          @for (account of demoAccounts; track account.email) {
+            <button type="button" (click)="fillDemo(account)">
+              <strong>{{ account.role }}</strong>
+              <span>{{ account.description }}</span>
+              <small>{{ account.email }}</small>
+            </button>
+          }
+        </div>
+      </section>
+    }
+  </section>
+</app-tpl-auth>

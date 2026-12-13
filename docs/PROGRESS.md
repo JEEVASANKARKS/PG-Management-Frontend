@@ -33,7 +33,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S2.6 — Charts (SVG) — completed: 2026-12-13
 - [x] S2.7 — Responsive app shell — completed: 2026-12-13
 - [x] S2.8 — Page templates A (dashboard, list, detail) — completed: 2026-12-13
-- [ ] S2.9 — Page templates B (form/wizard, occupancy, settings, states, auth) and login page
+- [~] S2.9 — Page templates B (form/wizard, occupancy, settings, states, auth) and login page — started: 2026-12-13
 
 ### Phase 3 — Properties, features, packages
 - [ ] S3.1 — Properties list and create/edit

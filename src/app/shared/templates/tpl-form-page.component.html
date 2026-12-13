@@ -1,0 +1,8 @@
+<main class="tpl-form" [class.tpl-form--wizard]="wizard()">
+  <header class="tpl-form-header"><ng-content select="[title]"></ng-content></header>
+  @if (wizard()) { <div class="tpl-form-stepper"><ng-content select="[stepper]"></ng-content></div> }
+  <section class="tpl-form-sections"><ng-content></ng-content></section>
+  <footer class="tpl-form-actions" [attr.aria-busy]="pending()">
+    <ng-content select="[actions]"></ng-content>
+  </footer>
+</main>

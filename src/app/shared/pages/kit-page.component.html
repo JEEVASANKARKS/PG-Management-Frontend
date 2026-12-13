@@ -193,5 +193,51 @@
       <strong>Slot guide</strong>
       <p>Dashboard: <code>title</code>, <code>actions</code>, <code>kpis</code>. List: <code>title</code>, <code>actions</code>, <code>filters</code>, default content, <code>pagination</code>, <code>bulkActions</code>. Detail: <code>title</code>, <code>actions</code>, <code>tabs</code>, default main content, <code>aside</code>.</p>
     </div>
+
+    <article class="template-demo">
+      <h3>Form and wizard</h3>
+      <app-tpl-form-page [wizard]="true">
+        <h3 title>Onboard tenant</h3>
+        <ui-stepper stepper [items]="stepper" />
+        <ui-card><div uiCardHeader><strong>Personal details</strong></div><p>Sectioned form content.</p></ui-card>
+        <div actions><ui-button size="sm" variant="secondary">Back</ui-button><ui-button size="sm">Continue</ui-button></div>
+      </app-tpl-form-page>
+    </article>
+
+    <article class="template-demo">
+      <h3>Occupancy page</h3>
+      <app-tpl-occupancy-page>
+        <h3 title>Sunrise occupancy</h3>
+        <ui-filter-bar filters [chips]="filterChips" />
+        <div legend><ui-status-chip status="active" label="Available" /><ui-status-chip status="pending" label="Occupied" /></div>
+        <ui-card><div uiCardHeader><strong>Floor 1</strong></div><ui-occupancy-bar [occupied]="77" /></ui-card>
+      </app-tpl-occupancy-page>
+    </article>
+
+    <article class="template-demo">
+      <h3>Settings page</h3>
+      <app-tpl-settings-page>
+        <nav navigation aria-label="Settings sections"><ui-tabs [tabs]="[{label:'Workspace', value:'workspace'}, {label:'Billing', value:'billing'}]" active="workspace" /></nav>
+        <ui-card><div uiCardHeader><strong>Workspace</strong></div><p>Stacked below tablet width and side-by-side on laptop.</p></ui-card>
+      </app-tpl-settings-page>
+    </article>
+
+    <article class="template-demo">
+      <h3>State pages</h3>
+      <div class="template-state-grid">
+        <app-tpl-state-page kind="empty" title="Nothing to show" description="Clear filters to start again." />
+        <app-tpl-state-page kind="error" title="Could not load" description="Please retry the request." />
+        <app-tpl-state-page kind="403" title="Access denied" description="This action needs more permissions." />
+        <app-tpl-state-page kind="404" title="Page not found" description="The link may be out of date." />
+        <app-tpl-state-page kind="maintenance" title="Maintenance" description="We will be back shortly." />
+      </div>
+    </article>
+
+    <article class="template-demo">
+      <h3>Authentication template</h3>
+      <app-tpl-auth>
+        <ui-card><div uiCardHeader><strong>Sign in</strong></div><p>Split hero and responsive auth form.</p></ui-card>
+      </app-tpl-auth>
+    </article>
   </section>
 </main>

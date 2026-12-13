@@ -45,3 +45,7 @@
 .template-slot-doc { margin-top: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); padding: 1rem; }
 .template-slot-doc p { margin: .5rem 0 0; color: var(--color-text-muted); }
 .template-slot-doc code { color: var(--color-brand-text); }
+.template-state-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.template-demo app-tpl-auth { min-height: 24rem; }
+@media (max-width: 63.999rem) { .template-state-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 47.999rem) { .template-state-grid { grid-template-columns: 1fr; } }

@@ -38,4 +38,17 @@ describe('AuthService', () => {
       expect(auth.isAuthenticated()).toBe(false);
     }
   });
+
+  it('logs in manager and tenant demo accounts to their role homes', async () => {
+    const auth = TestBed.inject(AuthService);
+
+    const manager = await firstValueFrom(auth.login('manager@demo.pg', 'demo1234'));
+    expect(manager.role).toBe('manager');
+    expect(auth.roleHome(manager)).toBe('/manager/dashboard');
+
+    auth.logout();
+    const tenant = await firstValueFrom(auth.login('tenant1@demo.pg', 'demo1234'));
+    expect(tenant.role).toBe('tenant');
+    expect(auth.roleHome(tenant)).toBe('/tenant/home');
+  });
 });
