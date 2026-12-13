@@ -11,6 +11,7 @@ import { ManagerDashboardStore } from '../store/manager-dashboard.store';
 
 describe('ManagerDashboardPageComponent', () => {
   beforeEach(async () => {
+    localStorage.clear();
     sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [ManagerDashboardPageComponent],

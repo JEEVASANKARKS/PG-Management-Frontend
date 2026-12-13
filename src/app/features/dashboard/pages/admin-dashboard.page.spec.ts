@@ -11,6 +11,7 @@ import { AdminDashboardStore } from '../store/admin-dashboard.store';
 
 describe('AdminDashboardPageComponent', () => {
   beforeEach(async () => {
+    localStorage.clear();
     sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [AdminDashboardPageComponent],

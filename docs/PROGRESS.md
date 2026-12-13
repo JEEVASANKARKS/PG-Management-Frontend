@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S9.3
+**NEXT:** S9.4
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -67,7 +67,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 9 — Extended modules (feature-flagged)
 - [x] S9.1 — Mess — completed: 2026-12-13
 - [x] S9.2 — Visitors and gate pass — completed: 2026-12-13
-- [ ] S9.3 — Announcements
+- [x] S9.3 — Announcements — completed: 2026-12-13
 - [ ] S9.4 — Expenses
 - [ ] S9.5 — Reports and audit
 
@@ -135,6 +135,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - S8.2: Added GET /api/v1/reports/manager-summary and GET /api/v1/reports/tenant-home — enforces role isolation and property feature flags at both mock API and FeatureAccessService layers.
 - S9.1: Added optional messTimings on Property with DEFAULT_MESS_TIMINGS fallback — keeps existing seed data compatible while persisting per-property meal timings in MockDb.
 - S9.2: VisitorsPageComponent serves /admin/visitors, /manager/visitors, and /tenant/gate-pass via PermissionService — shares table, filter, and drawer flows while enforcing role and feature-flag rules.
+- S9.3: AnnouncementsPageComponent serves Admin, Manager, and Tenant with pinned-first ordering and tenant expiry filtering — enforces manager assigned-property scope in AnnouncementDrawerComponent and mock handlers.
 
 ## Open questions
 

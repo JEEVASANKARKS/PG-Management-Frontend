@@ -18,6 +18,7 @@ describe('VisitorsPageComponent', () => {
   }
 
   beforeEach(async () => {
+    localStorage.clear();
     sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [VisitorsPageComponent],

@@ -1,0 +1,111 @@
+<main class="announcements-page">
+  <header class="announcements-header">
+    <div>
+      <h1 class="type-h1">Announcements</h1>
+      <p class="type-caption announcements-subtitle">
+        @if (canManage()) {
+          Publish and pin notices for residents and property teams.
+        } @else {
+          Community notices and updates for your property.
+        }
+      </p>
+    </div>
+    @if (announcementsEnabled()) {
+      <div class="announcements-actions">
+        <ui-button variant="secondary" size="sm" [loading]="store.loading()" (click)="reload()">Refresh</ui-button>
+        @if (canManage()) {
+          <ui-button size="sm" data-testid="new-announcement-btn" (click)="openCreate()">New announcement</ui-button>
+        }
+      </div>
+    }
+  </header>
+
+  @if (!announcementsEnabled()) {
+    <ui-empty-state
+      title="Announcements is turned off"
+      description="Enable Announcements for this workspace or property to view and publish notices."
+    />
+  } @else {
+    @if (store.excludedCount() > 0 && canManage()) {
+      <p class="announcements-scope-hint" role="note">
+        Showing properties with Announcements enabled: {{ store.enabledPropertyNames().join(', ') }}.
+      </p>
+    }
+
+    <div class="announcements-filter-row">
+      <ui-filter-bar (searchChange)="search($event)" (clear)="clearFilters()" />
+      <select class="announcements-select" aria-label="Filter announcements" (change)="setFilter($event)">
+        <option value="">All announcements</option>
+        <option value="pinned">Pinned only</option>
+      </select>
+    </div>
+
+    @if (store.error() && !store.loading()) {
+      <ui-error-state
+        title="Could not load announcements"
+        [description]="store.error()!"
+        (retry)="reload()"
+      />
+    } @else if (store.loading()) {
+      <div class="announcements-feed">
+        @for (slot of [1, 2, 3]; track slot) {
+          <ui-card><ui-skeleton shape="block" /></ui-card>
+        }
+      </div>
+    } @else if (store.items().length === 0) {
+      <ui-empty-state
+        title="No announcements yet"
+        description="Published notices for this property scope appear here."
+      />
+    } @else {
+      <div class="announcements-feed" data-testid="announcements-feed">
+        @for (item of store.items(); track item.id) {
+          <ui-card [attr.data-testid]="'announcement-card-' + item.id">
+            <div uiCardHeader class="announcement-card-header">
+              <div class="announcement-title-group">
+                <div class="announcement-badges">
+                  @if (item.pinned) {
+                    <ui-badge tone="brand">Pinned</ui-badge>
+                  }
+                  @if (item.isExpired) {
+                    <ui-badge tone="neutral">Expired</ui-badge>
+                  }
+                  @for (propName of item.propertyNames; track propName) {
+                    <ui-badge tone="info">{{ propName }}</ui-badge>
+                  }
+                </div>
+                <h2 class="type-h3">{{ item.title }}</h2>
+              </div>
+              @if (canManage()) {
+                <ui-button
+                  variant="ghost"
+                  size="sm"
+                  [attr.data-testid]="'edit-announcement-' + item.id"
+                  (click)="openEdit(item)"
+                >
+                  Edit
+                </ui-button>
+              }
+            </div>
+
+            <p class="announcement-body">{{ item.body }}</p>
+
+            <div uiCardFooter class="announcement-footer type-caption">
+              <span>Posted by {{ item.authorName }} · {{ item.publishedAt.slice(0, 10) }}</span>
+              @if (item.expiresAt) {
+                <span>Expires {{ item.expiresAt.slice(0, 10) }}</span>
+              }
+            </div>
+          </ui-card>
+        }
+      </div>
+
+      <ui-pagination
+        [total]="store.total()"
+        [page]="store.query().page"
+        [pageSize]="store.query().pageSize"
+        (pageChange)="setPage($event)"
+      />
+    }
+  }
+</main>

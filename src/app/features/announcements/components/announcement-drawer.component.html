@@ -1,0 +1,49 @@
+<aside class="announcement-drawer" role="dialog" aria-modal="true" [attr.aria-label]="isEdit ? 'Edit announcement' : 'New announcement'">
+  <header>
+    <div>
+      <h2 class="type-h3">{{ isEdit ? 'Edit announcement' : 'New announcement' }}</h2>
+      <p class="type-caption">Publish updates to selected properties</p>
+    </div>
+    <ui-icon-button icon="x" label="Close" (click)="close()" />
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ui-form-field label="Title" forId="ann-title" [required]="true" [error]="errors()['title']">
+      <ui-input id="ann-title" formControlName="title" placeholder="Notice title" />
+    </ui-form-field>
+
+    <ui-form-field label="Message" forId="ann-body" [required]="true" [error]="errors()['body']">
+      <ui-textarea id="ann-body" formControlName="body" placeholder="Write announcement details" />
+    </ui-form-field>
+
+    <fieldset class="announcement-properties">
+      <legend class="type-caption">Target properties *</legend>
+      @for (property of propertyOptions(); track property.id) {
+        <label class="announcement-checkbox">
+          <input
+            type="checkbox"
+            [checked]="isPropertySelected(property.id)"
+            (change)="toggleProperty(property.id)"
+          />
+          <span>{{ property.name }}</span>
+        </label>
+      }
+      @if (errors()['propertyIds']) {
+        <span class="announcement-field-error">{{ errors()['propertyIds'] }}</span>
+      }
+    </fieldset>
+
+    <ui-switch id="ann-pinned" label="Pin to top of feed" formControlName="pinned" />
+
+    <ui-form-field label="Expiry date (optional)" forId="ann-expiry" [error]="errors()['expiresAt']">
+      <ui-date-input id="ann-expiry" label="Expiry date" formControlName="expiresAt" />
+    </ui-form-field>
+
+    <footer>
+      <ui-button variant="secondary" type="button" (click)="close()">Cancel</ui-button>
+      <ui-button type="submit" [loading]="store.saving()" [disabled]="store.saving()">
+        {{ isEdit ? 'Save changes' : 'Publish' }}
+      </ui-button>
+    </footer>
+  </form>
+</aside>

@@ -18,6 +18,7 @@ describe('MessPageComponent', () => {
   }
 
   beforeEach(async () => {
+    localStorage.clear();
     sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [MessPageComponent],
