@@ -1,0 +1,13 @@
+.bill-detail-drawer { height: 100%; overflow-y: auto; background: var(--color-surface); color: var(--color-text); }
+.bill-detail-drawer header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: 64px; border-bottom: 1px solid var(--color-border); background: var(--color-surface); padding: 0 1.25rem; }
+.bill-detail-drawer header p { margin: 0; color: var(--color-text-muted); font-size: .75rem; }
+.bill-detail-drawer header h2 { margin: .125rem 0 0; font-size: 1.125rem; }
+.bill-detail-drawer header button { width: 2.75rem; height: 2.75rem; border: 0; background: transparent; color: var(--color-text-muted); font-size: 1.5rem; }
+.bill-detail-body { display: grid; gap: 1.25rem; padding: 1.25rem; }
+.bill-detail-body h3 { margin: 0 0 .75rem; font-size: .875rem; }
+.bill-detail-body dl { display: grid; gap: .75rem; }
+.bill-detail-body dl div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--color-border); padding-bottom: .75rem; }
+.bill-detail-body dt { color: var(--color-text-muted); } .bill-detail-body dd { margin: 0; font-weight: 600; }
+.bill-summary { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-subtle); padding: 1rem; }
+.bill-summary div { display: grid; } .bill-summary span { color: var(--color-text-muted); }
+.bill-action-form { display: grid; gap: 1rem; border-top: 1px solid var(--color-border); padding-top: 1rem; }

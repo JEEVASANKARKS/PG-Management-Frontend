@@ -390,4 +390,59 @@ describe('property mock handlers', () => {
     const checkedOut = await firstValueFrom(http.patch<ApiResponse<{ status: string }>>('/api/v1/tenants/ten_106/allocations/checkout', { bedId: moveTarget.id, confirmDues: true, moveToMaintenance: true }, { params: { latency: '0' } }));
     expect(checkedOut.data.status).toBe('ended');
   });
+
+  it('generates, records partial payment, adjusts and voids bills', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const generated = await firstValueFrom(http.post<ApiResponse<{ id: string; total: number }[]>>('/api/v1/bills/generate', { period: '2027-01' }, { params: { latency: '0' } }));
+    expect(generated.data.length).toBeGreaterThan(0);
+    const bill = generated.data[0];
+    expect(bill.total).toBeGreaterThan(0);
+
+    const paymentAmount = Math.floor(bill.total / 2);
+    const paid = await firstValueFrom(http.post<ApiResponse<{ status: string; paid: number }>>(`/api/v1/bills/${bill.id}/payments`, {
+      amount: paymentAmount,
+      method: 'upi',
+      reference: 'UPI-TEST',
+    }, { params: { latency: '0' } }));
+    expect(paid.data.status).toBe('partially_paid');
+    expect(paid.data.paid).toBe(paymentAmount);
+
+    const adjusted = await firstValueFrom(http.patch<ApiResponse<{ total: number; lines: { amount: number }[] }>>(`/api/v1/bills/${bill.id}/adjustment`, {
+      amount: 100,
+      label: 'Late fee',
+    }, { params: { latency: '0' } }));
+    expect(adjusted.data.lines.reduce((sum, line) => sum + line.amount, 0)).toBe(adjusted.data.total);
+
+    try {
+      await firstValueFrom(http.patch(`/api/v1/bills/${bill.id}/void`, {}, { params: { latency: '0' } }));
+      throw new Error('Expected paid bill to remain non-voidable');
+    } catch (error) {
+      expect((error as { status: number }).status).toBe(409);
+    }
+  });
+
+  it('rejects overpayments and stores room electricity split preview', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const bill = await firstValueFrom(http.get<ApiResponse<{ id: string; total: number; paid: number }[]>>('/api/v1/bills', { params: { latency: '0', pageSize: '1' } }));
+    const target = bill.data[0];
+    try {
+      await firstValueFrom(http.post(`/api/v1/bills/${target.id}/payments`, { amount: target.total + 1, method: 'cash' }, { params: { latency: '0' } }));
+      throw new Error('Expected overpayment to fail');
+    } catch (error) {
+      expect((error as { status: number }).status).toBe(422);
+    }
+
+    const electricity = await firstValueFrom(http.post<ApiResponse<{ entry: { period: string }; eligibleCount: number; split: { amount: number }[] }>>('/api/v1/electricity', {
+      propertyId: 'prop_sunrise',
+      roomId: 'room_sun_1',
+      period: '2027-01',
+      total: 101,
+    }, { params: { latency: '0' } }));
+    expect(electricity.data.entry.period).toBe('2027-01');
+    expect(electricity.data.split.reduce((sum, share) => sum + share.amount, 0)).toBe(101);
+  });
 });

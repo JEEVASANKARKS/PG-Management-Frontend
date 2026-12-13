@@ -1,0 +1,17 @@
+<app-tpl-list-page [loading]="store.loading()" [empty]="!store.loading() && !store.error() && store.data().length === 0" [error]="!!store.error()">
+  <h1 title>Billing</h1>
+  <div actions><ui-button size="sm" variant="secondary" (click)="openElectricity()">Enter electricity</ui-button><ui-button size="sm" (click)="generate()">Generate bills</ui-button></div>
+  <div filters class="billing-filter-row">
+    <label>Period<input type="month" [value]="period()" (change)="setPeriod($event)" /></label>
+    <label>Status<select (change)="setStatus($event)"><option value="">All statuses</option>@for (status of statuses; track status) { <option [value]="status">{{ statusLabels[status] }}</option> }</select></label>
+    <label>Search<input type="search" placeholder="Tenant or phone" (input)="search($event)" /></label>
+  </div>
+  <section class="billing-kpis" aria-label="Billing totals">
+    <ui-stat-card label="Billed" [value]="money(store.kpis().billed)" />
+    <ui-stat-card label="Collected" [value]="money(store.kpis().collected)" trend="up" />
+    <ui-stat-card label="Outstanding" [value]="money(store.kpis().outstanding)" trend="down" />
+    <ui-stat-card label="Overdue" [value]="store.kpis().overdueCount.toString()" />
+  </section>
+  <ui-data-table [columns]="columns" [rows]="store.data()" [loading]="store.loading()" rowId="id" [actionLabel]="'View'" (action)="openDetail($event)" />
+  <ui-pagination pagination [page]="store.query().page" [pageSize]="store.query().pageSize" [total]="store.total()" (pageChange)="setPage($event)" />
+</app-tpl-list-page>

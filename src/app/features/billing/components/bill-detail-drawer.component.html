@@ -1,0 +1,26 @@
+<aside class="bill-detail-drawer" role="dialog" aria-modal="true" aria-label="Bill details">
+  @if (store.detail(); as detail) {
+    <header><div><p>{{ detail.bill.period }}</p><h2>{{ detail.bill.tenantName }}</h2></div><button type="button" (click)="close()" aria-label="Close">×</button></header>
+    <div class="bill-detail-body">
+      <section class="bill-summary"><div><span>Outstanding</span><strong>{{ money(detail.bill.total - detail.bill.paid) }}</strong></div><span>{{ detail.bill.status }}</span></section>
+      <section><h3>Line items</h3><dl>@for (line of detail.lines; track line.type + line.label) { <div><dt>{{ line.label }}</dt><dd>{{ money(line.amount) }}</dd></div> }</dl></section>
+      <section><h3>Payments</h3>@if (detail.payments.length === 0) { <p>No payments recorded.</p> } @else { <dl>@for (payment of detail.payments; track payment.id) { <div><dt>{{ payment.method }} · {{ payment.paidAt }}</dt><dd>{{ money(payment.amount) }}</dd></div> }</dl> }</section>
+      @if (isAdmin) {
+        <form [formGroup]="paymentForm" (ngSubmit)="recordPayment()" novalidate class="bill-action-form">
+          <h3>Record payment</h3>
+          <ui-form-field label="Amount" forId="payment-amount" [required]="true"><ui-input id="payment-amount" type="number" formControlName="amount" /></ui-form-field>
+          <ui-form-field label="Method" forId="payment-method"><ui-select id="payment-method" formControlName="method" [options]="methodOptions" /></ui-form-field>
+          <ui-form-field label="Reference" forId="payment-reference"><ui-input id="payment-reference" formControlName="reference" /></ui-form-field>
+          <ui-button type="submit" [loading]="pending()" [disabled]="pending()">Record payment</ui-button>
+        </form>
+        <form [formGroup]="adjustmentForm" (ngSubmit)="adjust()" class="bill-action-form">
+          <h3>Add adjustment</h3>
+          <ui-form-field label="Amount" forId="adjustment-amount"><ui-input id="adjustment-amount" type="number" formControlName="amount" /></ui-form-field>
+          <ui-form-field label="Label" forId="adjustment-label"><ui-input id="adjustment-label" formControlName="label" /></ui-form-field>
+          <ui-button type="submit" variant="secondary">Add adjustment</ui-button>
+        </form>
+        <ui-button variant="danger" (click)="voidBill()">Void bill</ui-button>
+      }
+    </div>
+  }
+</aside>

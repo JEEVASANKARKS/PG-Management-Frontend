@@ -1,7 +1,7 @@
 import { HttpRequest } from '@angular/common/http';
 
-import { failure, success } from '@core/http';
-import { Allocation, Bed, ChangeRequest, FeatureKey, Floor, Inclusion, KycDocument, Package, Property, Room, Tenant } from '@core/models';
+import { ApiResponse, failure, success } from '@core/http';
+import { Allocation, Bed, Bill, BillLine, BillStatus, ChangeRequest, ElectricityEntry, FeatureKey, Floor, Inclusion, KycDocument, Package, Payment, Period, Property, Room, Tenant } from '@core/models';
 import { MockRouteRegistry, MockHandlerContext } from './route-registry';
 import { applyListQuery } from './list-helper';
 import { formatInr } from '@core/utils';
@@ -704,6 +704,198 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
     };
     context.db.replace('users', context.db.get('users').map((candidate) => candidate.id === user.id ? updated : candidate));
     return { body: success(updated), status: 200 };
+  });
+
+  function billingListItem(context: MockHandlerContext, bill: Bill) {
+    const tenant = context.db.get('tenants').find((item) => item.id === bill.tenantId);
+    const property = context.db.get('properties').find((item) => item.id === bill.propertyId);
+    const allocation = context.db.get('allocations').find((item) => item.id === bill.allocationId);
+    const bed = allocation ? context.db.get('beds').find((item) => item.id === allocation.bedId) : undefined;
+    const room = bed ? context.db.get('rooms').find((item) => item.id === bed.roomId) : undefined;
+    return {
+      ...bill,
+      tenantName: tenant?.fullName ?? 'Unknown tenant',
+      propertyName: property?.name ?? 'Unknown property',
+      roomName: room?.name,
+      paidPercent: bill.total === 0 ? 100 : Math.min(100, Math.round((bill.paid / bill.total) * 100)),
+    };
+  }
+
+  registry.register('GET', '/api/v1/bills', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    if (!['admin', 'manager'].includes(user.role)) return { body: failure({ code: 'FORBIDDEN', message: 'Billing access is required.' }), status: 403 };
+    let bills = context.db.get('bills').filter((bill) => scopedProperties(context).some((property) => property.id === bill.propertyId));
+    const propertyFilter = context.query.filters['property'];
+    const statusFilter = context.query.filters['status'];
+    const roomFilter = context.query.filters['room'];
+    const periodFilter = context.query.filters['period'];
+    if (propertyFilter) bills = bills.filter((bill) => bill.propertyId === propertyFilter);
+    if (statusFilter) bills = bills.filter((bill) => bill.status === statusFilter);
+    if (periodFilter) bills = bills.filter((bill) => bill.period === periodFilter);
+    if (roomFilter) bills = bills.filter((bill) => {
+      const allocation = context.db.get('allocations').find((item) => item.id === bill.allocationId);
+      const bed = allocation ? context.db.get('beds').find((item) => item.id === allocation.bedId) : undefined;
+      return bed ? bed.roomId === roomFilter : false;
+    });
+    if (context.query.q) {
+      const query = context.query.q.toLocaleLowerCase();
+      bills = bills.filter((bill) => {
+        const tenant = context.db.get('tenants').find((item) => item.id === bill.tenantId);
+        return tenant ? `${tenant.fullName} ${tenant.phone}`.toLocaleLowerCase().includes(query) : false;
+      });
+    }
+    const rank: Record<BillStatus, number> = { overdue: 0, due: 1, partially_paid: 2, draft: 3, paid: 4, void: 5 };
+    bills = [...bills].sort((left, right) => rank[left.status] - rank[right.status] || left.dueDate.localeCompare(right.dueDate));
+    const page = applyListQuery(bills, context.query);
+    const allVisible = bills;
+    const kpis = {
+      billed: allVisible.reduce((sum, bill) => sum + bill.total, 0),
+      collected: allVisible.reduce((sum, bill) => sum + bill.paid, 0),
+      outstanding: allVisible.reduce((sum, bill) => sum + Math.max(0, bill.total - bill.paid), 0),
+      overdueCount: allVisible.filter((bill) => bill.status === 'overdue').length,
+    };
+    const response = success(page.data.map((bill) => billingListItem(context, bill)), page.meta);
+    return { body: { ...response, kpis } as ApiResponse<unknown> & { kpis: typeof kpis }, status: 200 };
+  });
+
+  registry.register('GET', '/api/v1/bills/:billId', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    const bill = context.db.get('bills').find((item) => item.id === context.params['billId']);
+    if (!bill || !scopedProperties(context).some((property) => property.id === bill.propertyId)) return { body: failure({ code: 'NOT_FOUND', message: 'Bill not found.' }), status: 404 };
+    if (user.role === 'manager') {
+      const tenant = context.db.get('tenants').find((item) => item.id === bill.tenantId);
+      if (!tenant) return { body: failure({ code: 'NOT_FOUND', message: 'Tenant not found.' }), status: 404 };
+    }
+    const payments = context.db.get('payments').filter((payment) => payment.billId === bill.id);
+    return { body: success({ bill: billingListItem(context, bill), lines: bill.lines, payments }), status: 200 };
+  });
+
+  registry.register('POST', '/api/v1/bills/generate', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const period = typeof body['period'] === 'string' ? body['period'] : '';
+    if (!/^\d{4}-\d{2}$/.test(period)) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Invalid billing period.', fields: { period: 'Use YYYY-MM.' } }), status: 422 };
+    const workspace = context.db.get('workspaces')[0];
+    const dueDay = workspace?.billing.dueDay ?? 5;
+    const allocations = context.db.get('allocations').filter((allocation) => allocation.status === 'active');
+    const existingKeys = new Set(context.db.get('bills').filter((bill) => bill.period === period).map((bill) => `${bill.tenantId}:${bill.allocationId}`));
+    const generated: Bill[] = [];
+    allocations.forEach((allocation) => {
+      const key = `${allocation.tenantId}:${allocation.id}`;
+      if (existingKeys.has(key)) return;
+      const dueDate = `${period}-${String(dueDay).padStart(2, '0')}`;
+      const rent = allocation.packageSnapshot.monthlyRent;
+      const lines: BillLine[] = [{ type: 'rent', label: 'Monthly rent', amount: rent }];
+      const property = context.db.get('properties').find((item) => item.id === allocation.propertyId);
+      if (property?.billing.gstEnabled && allocation.packageSnapshot.gstApplicable) {
+        const gst = property.billing.gstMode === 'additional'
+          ? Math.round((rent * property.billing.gstRatePercent) / 100)
+          : 0;
+        if (gst > 0) lines.push({ type: 'gst', label: 'GST', amount: gst });
+      }
+      const total = lines.reduce((sum, line) => sum + line.amount, 0);
+      const bill: Bill = {
+        id: `bill_${allocation.id}_${period}`,
+        tenantId: allocation.tenantId,
+        propertyId: allocation.propertyId,
+        allocationId: allocation.id,
+        period: period as Period,
+        dueDate,
+        lines,
+        total,
+        paid: 0,
+        status: 'due',
+      };
+      context.db.insert('bills', bill);
+      generated.push(bill);
+    });
+    generated.forEach((bill) => context.db.insert('notifications', {
+      id: `notif_generated_${bill.id}`,
+      recipientUserId: context.db.get('users').find((user) => user.tenantId === bill.tenantId)?.id ?? '',
+      type: 'bill.generated',
+      title: 'Bill generated',
+      body: `A bill for ${bill.period} was generated.`,
+      entityRef: { kind: 'bill', id: bill.id },
+      createdAt: new Date().toISOString(),
+    }));
+    return { body: success(generated), status: 201 };
+  });
+
+  registry.register('POST', '/api/v1/bills/:billId/payments', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const bill = context.db.get('bills').find((item) => item.id === context.params['billId']);
+    if (!bill) return { body: failure({ code: 'NOT_FOUND', message: 'Bill not found.' }), status: 404 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const amount = typeof body['amount'] === 'number' ? body['amount'] : 0;
+    const outstanding = bill.total - bill.paid;
+    if (!Number.isInteger(amount) || amount <= 0) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Payment amount is invalid.', fields: { amount: 'Enter a positive integer amount.' } }), status: 422 };
+    if (amount > outstanding) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Payment exceeds outstanding balance.', fields: { amount: `Maximum payable is ${outstanding}.` } }), status: 422 };
+    const method = body['method'];
+    if (!['cash', 'upi', 'bank_transfer', 'card'].includes(String(method))) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Invalid payment method.', fields: { method: 'Choose a valid payment method.' } }), status: 422 };
+    const paid = bill.paid + amount;
+    const updated: Bill = { ...bill, paid, status: paid === bill.total ? 'paid' : 'partially_paid' };
+    context.db.replace('bills', context.db.get('bills').map((item) => item.id === updated.id ? updated : item));
+    context.db.insert('payments', { id: `pay_${updated.id}_${Date.now()}`, billId: updated.id, amount, method: method as Payment['method'], paidAt: new Date().toISOString(), reference: typeof body['reference'] === 'string' ? body['reference'] : undefined, recordedBy: user.id });
+    const tenantUser = context.db.get('users').find((item) => item.tenantId === updated.tenantId);
+    if (tenantUser) context.db.insert('notifications', { id: `notif_paid_${updated.id}_${Date.now()}`, recipientUserId: tenantUser.id, type: 'bill.paid', title: 'Payment recorded', body: `${formatInr(amount)} was recorded against bill ${updated.id}.`, entityRef: { kind: 'bill', id: updated.id }, createdAt: new Date().toISOString() });
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/bills/:billId/void', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const bill = context.db.get('bills').find((item) => item.id === context.params['billId']);
+    if (!bill) return { body: failure({ code: 'NOT_FOUND', message: 'Bill not found.' }), status: 404 };
+    if (bill.paid > 0) return { body: failure({ code: 'CONFLICT', message: 'A bill with payments cannot be voided.', fields: { billId: 'Remove or reverse payments before voiding.' } }), status: 409 };
+    const updated: Bill = { ...bill, status: 'void' };
+    context.db.replace('bills', context.db.get('bills').map((item) => item.id === updated.id ? updated : item));
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/bills/:billId/adjustment', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const bill = context.db.get('bills').find((item) => item.id === context.params['billId']);
+    if (!bill) return { body: failure({ code: 'NOT_FOUND', message: 'Bill not found.' }), status: 404 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const amount = typeof body['amount'] === 'number' ? body['amount'] : 0;
+    const label = typeof body['label'] === 'string' ? body['label'].trim() : 'Adjustment';
+    if (!Number.isInteger(amount) || amount === 0) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Adjustment amount is invalid.', fields: { amount: 'Enter a non-zero integer amount.' } }), status: 422 };
+    if (bill.status === 'paid' || bill.status === 'void') return { body: failure({ code: 'CONFLICT', message: 'Paid or void bills cannot be adjusted.' }), status: 409 };
+    const lines: BillLine[] = [...bill.lines.filter((line) => line.type !== 'adjustment'), { type: 'adjustment', label, amount }];
+    const total = lines.reduce((sum, line) => sum + line.amount, 0);
+    const updated: Bill = { ...bill, lines, total, status: bill.paid >= total ? 'paid' : bill.paid > 0 ? 'partially_paid' : bill.status };
+    context.db.replace('bills', context.db.get('bills').map((item) => item.id === updated.id ? updated : item));
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('POST', '/api/v1/electricity', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const propertyId = typeof body['propertyId'] === 'string' ? body['propertyId'] : '';
+    const roomId = typeof body['roomId'] === 'string' ? body['roomId'] : '';
+    const period = typeof body['period'] === 'string' ? body['period'] : '';
+    const total = typeof body['total'] === 'number' ? body['total'] : -1;
+    if (!/^\d{4}-\d{2}$/.test(period) || !Number.isInteger(total) || total < 0) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Invalid electricity entry.', fields: { period: 'Use YYYY-MM.', total: 'Enter a non-negative amount.' } }), status: 422 };
+    if (!context.db.get('rooms').some((room) => room.id === roomId && room.propertyId === propertyId)) return { body: failure({ code: 'NOT_FOUND', message: 'Room not found.' }), status: 404 };
+    const existing = context.db.get('electricityEntries').find((entry) => entry.propertyId === propertyId && entry.roomId === roomId && entry.period === period);
+    const entry = existing
+      ? { ...existing, total }
+      : { id: `elec_${roomId}_${period}`, propertyId, roomId, period: period as Period, units: 0, total } as ElectricityEntry;
+    context.db.replace('electricityEntries', existing
+      ? context.db.get('electricityEntries').map((item) => item.id === existing.id ? entry : item)
+      : [...context.db.get('electricityEntries'), entry]);
+    const allocations = context.db.get('allocations').filter((allocation) => allocation.status === 'active' && context.db.get('beds').some((bed) => bed.id === allocation.bedId && bed.roomId === roomId));
+    const eligible = allocations.filter((allocation) => !allocation.packageSnapshot.inclusions.includes('electricity')).sort((left, right) => left.startDate.localeCompare(right.startDate) || left.id.localeCompare(right.id));
+    const base = eligible.length ? Math.floor(total / eligible.length) : 0;
+    const remainder = eligible.length ? total - base * eligible.length : 0;
+    const split = eligible.map((allocation, index) => ({ tenantId: allocation.tenantId, allocationId: allocation.id, amount: base + (index < remainder ? 1 : 0) }));
+    return { body: success({ entry, eligibleCount: eligible.length, split }), status: 200 };
   });
 
   function scopedTenants(context: MockHandlerContext): Tenant[] {
