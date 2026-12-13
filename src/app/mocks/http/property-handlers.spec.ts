@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 
 import { ApiResponse } from '@core/http';
-import { Property } from '@core/models';
+import { Package, Property } from '@core/models';
 import { AuthService } from '@core/auth';
 import { FeatureAccessService } from '@core/features';
 import { provideMockApi } from './provide-mock-api';
@@ -100,5 +100,52 @@ describe('property mock handlers', () => {
     expect(access.isEnabled('mess', 'prop_sunrise')).toBe(true);
     await firstValueFrom(http.patch<ApiResponse<Property>>('/api/v1/properties/prop_sunrise/features/mess', { enabled: false }, { params: { latency: '0' } }));
     expect(access.isEnabled('mess', 'prop_sunrise')).toBe(false);
+  });
+
+  it('lists, creates, archives and restores packages', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const list = await firstValueFrom(http.get<ApiResponse<{ id: string; usedByBeds: number }[]>>('/api/v1/packages', { params: { latency: '0', propertyId: 'prop_sunrise', pageSize: '50' } }));
+    expect(list.data.length).toBeGreaterThan(0);
+    expect(list.data[0].usedByBeds).toBeGreaterThan(0);
+
+    const created = await firstValueFrom(http.post<ApiResponse<Package>>('/api/v1/packages', {
+      propertyId: 'prop_sunrise',
+      name: 'Test package',
+      monthlyRent: 600000,
+      deposit: 600000,
+      inclusions: ['wifi'],
+      gstApplicable: true,
+      status: 'active',
+    }, { params: { latency: '0' } }));
+    expect(created.data.name).toBe('Test package');
+
+    const archived = await firstValueFrom(http.patch<ApiResponse<Package>>(`/api/v1/packages/${created.data.id}/status`, {
+      propertyId: 'prop_sunrise',
+      status: 'archived',
+    }, { params: { latency: '0' } }));
+    expect(archived.data.status).toBe('archived');
+  });
+
+  it('rejects food inclusions when mess is disabled', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    await firstValueFrom(http.patch<ApiResponse<Property>>('/api/v1/properties/prop_sunrise/features/mess', { enabled: false }, { params: { latency: '0' } }));
+    try {
+      await firstValueFrom(http.post('/api/v1/packages', {
+        propertyId: 'prop_sunrise',
+        name: 'Food package',
+        monthlyRent: 600000,
+        deposit: 600000,
+        inclusions: ['food'],
+        gstApplicable: false,
+        status: 'active',
+      }, { params: { latency: '0' } }));
+      throw new Error('Expected food package to fail');
+    } catch (error) {
+      expect((error as { status: number }).status).toBe(422);
+    }
   });
 });

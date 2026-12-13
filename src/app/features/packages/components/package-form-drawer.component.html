@@ -1,0 +1,23 @@
+<aside class="package-drawer" role="dialog" aria-modal="true" [attr.aria-label]="store.editing() ? 'Edit package' : 'Create package'">
+  <header><h2>{{ store.editing() ? 'Edit package' : 'Create package' }}</h2><button type="button" (click)="close()" aria-label="Close">×</button></header>
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ui-form-field label="Package name" forId="package-name" [required]="true" [error]="errors['name']"><ui-input id="package-name" formControlName="name" /></ui-form-field>
+    <div class="package-form-row">
+      <ui-form-field label="Monthly rent" forId="package-rent" [required]="true" [error]="errors['monthlyRent']"><ui-money-input id="package-rent" formControlName="monthlyRent" /></ui-form-field>
+      <ui-form-field label="Deposit" forId="package-deposit" [required]="true" [error]="errors['deposit']"><ui-money-input id="package-deposit" formControlName="deposit" /></ui-form-field>
+    </div>
+    <fieldset class="package-inclusions"><legend>Inclusions</legend>
+      @for (inclusion of inclusionValues; track inclusion) {
+        <label class="package-inclusion-check">
+          <input type="checkbox" [id]="'inclusion-' + inclusion" [disabled]="inclusion === 'food' && !messEnabled()" [checked]="form.controls.inclusions.value.includes(inclusion)" (change)="toggleInclusion(inclusion, $any($event.target).checked)" />
+          <span>{{ inclusionLabels[inclusion] }}</span>
+        </label>
+      }
+      @if (!messEnabled()) { <p>Food is unavailable until Mess is enabled for this property.</p> }
+      @if (errors['inclusions']) { <p class="package-error">{{ errors['inclusions'] }}</p> }
+    </fieldset>
+    <ui-checkbox id="package-gst" label="GST applicable" formControlName="gstApplicable" />
+    <ui-form-field label="Status" forId="package-status"><ui-select id="package-status" formControlName="status" [options]="statusOptions" /></ui-form-field>
+    <footer><ui-button variant="secondary" type="button" (click)="close()">Cancel</ui-button><ui-button type="submit" [loading]="saving.value" [disabled]="saving.value">Save package</ui-button></footer>
+  </form>
+</aside>

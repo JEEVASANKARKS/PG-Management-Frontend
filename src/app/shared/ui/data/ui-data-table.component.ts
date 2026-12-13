@@ -40,6 +40,8 @@ import { UiDataTableColumn } from './ui-data.types';
                   }
                   <td class="ui-table-actions">
                     @if (actionLabel()) { <button type="button" class="ui-table-action" (click)="action.emit(row)">{{ actionLabel() }}</button> }
+                    @if (secondaryActionLabel()) { <button type="button" class="ui-table-action" (click)="secondaryAction.emit(row)">{{ secondaryActionLabel() }}</button> }
+                    @if (secondaryActionLabel()) { <button type="button" class="ui-table-action" (click)="secondaryAction.emit(row)">{{ secondaryActionLabel() }}</button> }
                     <ng-content select="[rowActions]"></ng-content>
                   </td>
                 </tr>
@@ -71,10 +73,12 @@ export class UiDataTableComponent<T extends object> {
   readonly selectable = input(false);
   readonly rowId = input<keyof T & string>();
   readonly actionLabel = input('');
+  readonly secondaryActionLabel = input('');
 
   readonly sortChange = output<{ key: keyof T & string; direction: 'asc' | 'desc' }>();
   readonly selectionChange = output<T[]>();
   readonly action = output<T>();
+  readonly secondaryAction = output<T>();
 
   readonly sortKey = signal<(keyof T & string) | null>(null);
   readonly sortDirection = signal<'asc' | 'desc'>('asc');

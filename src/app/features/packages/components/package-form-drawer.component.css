@@ -1,0 +1,15 @@
+:host { display: block; height: 100%; }
+.package-drawer { height: 100%; overflow-y: auto; background: var(--color-surface); color: var(--color-text); }
+.package-drawer header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: 64px; border-bottom: 1px solid var(--color-border); background: var(--color-surface); padding: 0 1.25rem; }
+.package-drawer header h2 { margin: 0; font-size: 1.125rem; }
+.package-drawer header button { width: 2.75rem; height: 2.75rem; border: 0; background: transparent; color: var(--color-text-muted); font-size: 1.5rem; }
+.package-drawer form { display: grid; gap: 1.125rem; padding: 1.25rem; }
+.package-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.package-inclusions { display: grid; gap: .5rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1rem; }
+.package-inclusions legend { padding: 0 .25rem; font-size: .8125rem; font-weight: 600; }
+.package-inclusions p { margin: 0; color: var(--color-text-muted); font-size: .75rem; }
+.package-inclusion-check { display: inline-flex; align-items: center; gap: .625rem; min-height: 2.75rem; }
+.package-inclusion-check input { width: 1.125rem; height: 1.125rem; accent-color: var(--color-brand); }
+.package-inclusions .package-error { color: var(--color-danger); }
+.package-drawer footer { position: sticky; bottom: -1.25rem; display: flex; justify-content: flex-end; gap: .75rem; border-top: 1px solid var(--color-border); background: var(--color-surface); padding: 1rem 0 0; }
+@media (max-width: 47.999rem) { .package-form-row { grid-template-columns: 1fr; } }

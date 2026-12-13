@@ -9,12 +9,13 @@ import { FEATURE_LABELS, FeatureKey, FEATURE_KEYS } from '@core/models';
 import { FeatureAccessService } from '@core/features';
 import { UiAvatarComponent, UiButtonComponent, UiCardComponent, UiKeyValueComponent, UiSwitchComponent, UiConfirmDialogComponent, UiDialogService, UiKeyValue } from '@shared/ui';
 import { TplDetailPageComponent } from '@shared/templates';
+import { PropertyPackagesComponent } from '@features/packages';
 import { PropertiesStore } from '../store/properties.store';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-property-detail-page',
-  imports: [FormsModule, RouterLink, RouterLinkActive, TplDetailPageComponent, UiAvatarComponent, UiButtonComponent, UiCardComponent, UiKeyValueComponent, UiSwitchComponent],
+  imports: [FormsModule, RouterLink, RouterLinkActive, TplDetailPageComponent, UiAvatarComponent, UiButtonComponent, UiCardComponent, UiKeyValueComponent, UiSwitchComponent, PropertyPackagesComponent],
   templateUrl: './property-detail.page.html',
   styleUrl: './property-detail.page.css',
 })

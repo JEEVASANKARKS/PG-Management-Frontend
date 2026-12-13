@@ -19,7 +19,11 @@
   } @else if (tab() === 'spaces') {
     <ui-card><div uiCardHeader><strong>Spaces</strong></div><p>Occupancy map arrives in S4.1.</p></ui-card>
   } @else if (tab() === 'packages') {
-    <ui-card><div uiCardHeader><strong>Packages</strong></div><p>Package management arrives in S3.3.</p></ui-card>
+    @if (isAdmin()) {
+      <app-property-packages [propertyId]="propertyId()" />
+    } @else {
+      <ui-card><div uiCardHeader><strong>Packages</strong></div><p>Package management is available to Administrators.</p></ui-card>
+    }
   } @else if (tab() === 'features' && isAdmin()) {
     <ui-card>
       <div uiCardHeader><strong>Feature catalog</strong></div>

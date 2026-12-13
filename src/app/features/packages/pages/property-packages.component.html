@@ -1,0 +1,14 @@
+<ui-card>
+  <div uiCardHeader class="packages-header"><strong>Packages</strong><ui-button size="sm" (click)="openCreate()">Add package</ui-button></div>
+  <ui-filter-bar [search]="store.query().q ?? ''" (searchChange)="search($event)" (clear)="clearFilters()" />
+  @if (store.loading()) {
+    <div class="packages-state" role="status">Loading packages...</div>
+  } @else if (store.error()) {
+    <div class="packages-state" role="alert">{{ store.error() }}</div>
+  } @else {
+    <ui-data-table [columns]="columns" [rows]="store.data()" [loading]="store.loading()" rowId="id" [actionLabel]="'Edit'" [secondaryActionLabel]="'Change status'" (action)="openEdit($event)" (secondaryAction)="archive($event)">
+      <ui-empty-state empty title="No packages" description="Create a package for this property." />
+    </ui-data-table>
+    <ui-pagination [page]="store.query().page" [pageSize]="store.query().pageSize" [total]="store.total()" (pageChange)="setPage($event)" (pageSizeChange)="setPageSize($event)" />
+  }
+</ui-card>

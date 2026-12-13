@@ -1,9 +1,10 @@
 import { HttpRequest } from '@angular/common/http';
 
 import { failure, success } from '@core/http';
-import { FeatureKey, Property } from '@core/models';
+import { FeatureKey, Inclusion, Package, Property } from '@core/models';
 import { MockRouteRegistry, MockHandlerContext } from './route-registry';
 import { applyListQuery } from './list-helper';
+import { formatInr } from '@core/utils';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -245,6 +246,112 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
         : candidate);
     });
     return { body: success(buildProperty(context, updated)), status: 200 };
+  });
+
+  registry.register('GET', '/api/v1/packages', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    if (user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const propertyId = context.query.propertyId;
+    const packages = context.db.get('packages').filter((item) => item.propertyId === propertyId);
+    const page = applyListQuery(packages, context.query, {
+      search: (item) => `${item.name}`,
+      filters: { status: (item, value) => item.status === value },
+      sorters: {
+        name: (left, right) => left.name.localeCompare(right.name),
+        monthlyRent: (left, right) => left.monthlyRent - right.monthlyRent,
+        deposit: (left, right) => left.deposit - right.deposit,
+      },
+    });
+    const data = page.data.map((item) => ({
+      ...item,
+      usedByBeds: context.db.get('beds').filter((bed) => bed.packageId === item.id).length,
+      monthlyRentLabel: formatInr(item.monthlyRent),
+      depositLabel: formatInr(item.deposit),
+    }));
+    return { body: success(data, page.meta), status: 200 };
+  });
+
+  registry.register('POST', '/api/v1/packages', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const propertyId = typeof body['propertyId'] === 'string' ? body['propertyId'] : '';
+    const property = context.db.get('properties').find((item) => item.id === propertyId);
+    if (!property) return { body: failure({ code: 'NOT_FOUND', message: 'Property not found.' }), status: 404 };
+    const fields: Record<string, string> = {};
+    const name = typeof body['name'] === 'string' ? body['name'].trim() : '';
+    const monthlyRent = typeof body['monthlyRent'] === 'number' ? body['monthlyRent'] : -1;
+    const deposit = typeof body['deposit'] === 'number' ? body['deposit'] : -1;
+    if (!name) fields['name'] = 'Package name is required.';
+    if (!Number.isInteger(monthlyRent) || monthlyRent < 0) fields['monthlyRent'] = 'Enter a valid monthly rent.';
+    if (!Number.isInteger(deposit) || deposit < 0) fields['deposit'] = 'Enter a valid deposit.';
+    const inclusions = Array.isArray(body['inclusions'])
+      ? body['inclusions'].filter((value): value is Inclusion => typeof value === 'string' && ['food', 'electricity', 'wifi', 'laundry', 'housekeeping', 'ac'].includes(value))
+      : [];
+    if (inclusions.includes('food') && (!property.features.mess || !context.db.get('workspaces')[0]?.featureCatalog.mess)) {
+      fields['inclusions'] = 'Food is available only when the Mess feature is enabled.';
+    }
+    if (Object.keys(fields).length) return { body: failure({ code: 'VALIDATION_FAILED', message: 'Check the package fields.', fields }), status: 422 };
+    const item: Package = {
+      id: `pkg_${property.code.toLowerCase()}_${Date.now().toString(36)}`,
+      propertyId,
+      name,
+      monthlyRent,
+      deposit,
+      inclusions,
+      gstApplicable: body['gstApplicable'] === true,
+      status: body['status'] === 'archived' ? 'archived' : 'active',
+    };
+    context.db.insert('packages', item);
+    return { body: success(item), status: 201 };
+  });
+
+  registry.register('PATCH', '/api/v1/packages/:packageId', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const propertyId = typeof body['propertyId'] === 'string' ? body['propertyId'] : '';
+    const existing = context.db.get('packages').find((item) => item.id === context.params['packageId'] && item.propertyId === propertyId);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Package not found.' }), status: 404 };
+    const property = context.db.get('properties').find((item) => item.id === propertyId);
+    const inclusions = Array.isArray(body['inclusions'])
+      ? body['inclusions'].filter((value): value is Inclusion => typeof value === 'string' && ['food', 'electricity', 'wifi', 'laundry', 'housekeeping', 'ac'].includes(value))
+      : existing.inclusions;
+    if (inclusions.includes('food') && (!property?.features.mess || !context.db.get('workspaces')[0]?.featureCatalog.mess)) {
+      return { body: failure({ code: 'VALIDATION_FAILED', message: 'Check the package fields.', fields: { inclusions: 'Food is available only when the Mess feature is enabled.' } }), status: 422 };
+    }
+    const monthlyRent = typeof body['monthlyRent'] === 'number' ? body['monthlyRent'] : existing.monthlyRent;
+    const deposit = typeof body['deposit'] === 'number' ? body['deposit'] : existing.deposit;
+    if (!Number.isInteger(monthlyRent) || monthlyRent < 0 || !Number.isInteger(deposit) || deposit < 0) {
+      return { body: failure({ code: 'VALIDATION_FAILED', message: 'Check the package fields.', fields: { monthlyRent: 'Enter valid amounts.', deposit: 'Enter valid amounts.' } }), status: 422 };
+    }
+    const updated: Package = {
+      ...existing,
+      name: typeof body['name'] === 'string' && body['name'].trim() ? body['name'].trim() : existing.name,
+      monthlyRent,
+      deposit,
+      inclusions,
+      gstApplicable: typeof body['gstApplicable'] === 'boolean' ? body['gstApplicable'] : existing.gstApplicable,
+      status: body['status'] === 'active' || body['status'] === 'archived' ? body['status'] : existing.status,
+    };
+    context.db.replace('packages', context.db.get('packages').map((item) => item.id === updated.id ? updated : item));
+    return { body: success(updated), status: 200 };
+  });
+
+  registry.register('PATCH', '/api/v1/packages/:packageId/status', (context) => {
+    const user = requiredUser(context);
+    if (!user || user.role !== 'admin') return { body: failure({ code: 'FORBIDDEN', message: 'Admin access is required.' }), status: 403 };
+    const body = isRecord(context.request.body) ? context.request.body : {};
+    const existing = context.db.get('packages').find((item) => item.id === context.params['packageId'] && item.propertyId === body['propertyId']);
+    if (!existing) return { body: failure({ code: 'NOT_FOUND', message: 'Package not found.' }), status: 404 };
+    const status = body['status'];
+    if (status !== 'active' && status !== 'archived') {
+      return { body: failure({ code: 'VALIDATION_FAILED', message: 'Invalid package status.', fields: { status: 'Use active or archived.' } }), status: 422 };
+    }
+    const updated: Package = { ...existing, status };
+    context.db.replace('packages', context.db.get('packages').map((item) => item.id === updated.id ? updated : item));
+    return { body: success(updated), status: 200 };
   });
 
   registry.register('POST', '/api/v1/auth/login', (context) => {
