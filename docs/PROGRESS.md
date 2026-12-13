@@ -52,7 +52,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S5.3 — Allocation lifecycle (assign, move, check-out) — completed: 2026-12-13
 
 ### Phase 6 — Billing
-- [ ] S6.1 — Billing engine (pure logic and tests)
+- [~] S6.1 — Billing engine (pure logic and tests) — started: 2026-12-13
 - [ ] S6.2 — Billing screens (Admin/Manager)
 - [ ] S6.3 — Tenant bills and invoice
 
