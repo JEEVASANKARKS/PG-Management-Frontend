@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S5.1
+**NEXT:** S5.2
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -47,7 +47,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S4.3 — Approvals inbox and my requests — completed: 2026-12-13
 
 ### Phase 5 — Tenants and allocation
-- [~] S5.1 — Tenant list and detail — started: 2026-12-13
+- [x] S5.1 — Tenant list and detail — completed: 2026-12-13
 - [ ] S5.2 — Onboarding wizard and KYC review
 - [ ] S5.3 — Allocation lifecycle (assign, move, check-out)
 
@@ -107,6 +107,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S4.1 | Spaces API/store, filtered occupancy handlers, floor-room-bed map, bed drawer, tenant/history details | 4197e7d | 67 tests pass; seeded occupancy totals verified |
 | 2026-12-13 | S4.2 | Admin/Manager space mutations, pending entities and change requests, maintenance, room/bed/floor deactivation guards | cdaafc0 | 71 tests pass; Manager requests appear pending on the map |
 | 2026-12-13 | S4.3 | Approval inbox/my-requests, approve/reject/withdraw state machine, package selection, request notifications and pending nav badge | 1a7edbb | 74 tests pass; pending, decided, and requester flows covered |
+| 2026-12-13 | S5.1 | Tenant scoped list/detail API, location and dues summary, allocation/bill/complaint tabs, filters and pagination | 5690e8e | 78 tests pass; Admin and Manager tenant scope covered |
 
 ## Decisions made during sessions
 
