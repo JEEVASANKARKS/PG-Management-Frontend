@@ -3,8 +3,8 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S2.5
-**Last updated:** 2026-12-12
+**NEXT:** S2.6
+**Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
 
@@ -29,7 +29,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S2.2 — UI primitives (button, badge, card, avatar, stat card, skeleton) — completed: 2026-12-12
 - [x] S2.3 — Form controls — completed: 2026-12-12
 - [x] S2.4 — Overlays and feedback (dialog, drawer, menu, toast) — completed: 2026-12-12
-- [ ] S2.5 — Data display (table, pagination, filter bar, tabs, stepper, timeline)
+- [x] S2.5 — Data display (table, pagination, filter bar, tabs, stepper, timeline) — completed: 2026-12-13
 - [ ] S2.6 — Charts (SVG)
 - [ ] S2.7 — Responsive app shell
 - [ ] S2.8 — Page templates A (dashboard, list, detail)
@@ -95,6 +95,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-12 | S2.2 | Shared button, badge, status, avatar, card, stat, loading, progress, tooltip, and divider primitives | 73017c0 | 34 tests pass; all primitive variants shown on the development kit |
 | 2026-12-12 | S2.3 | Reactive ControlValueAccessor form controls, validation messaging, INR money and file metadata inputs | 00b7099 | 36 tests pass; form states and controls shown on the development kit |
 | 2026-12-12 | S2.4 | CDK dialogs, typed confirmation, responsive drawer, menu, popover, and signal-based toast host | 4b82bdc | 37 tests pass; production build initial chunk remains under 500 kB |
+| 2026-12-13 | S2.5 | Data table, pagination, filter bar, states, tabs, stepper, timeline, breadcrumb, key-value list, and page templates | 749b8ff | 41 tests pass; initial bundle warning is 16.65 kB above the 500 kB warning budget |
 
 ## Decisions made during sessions
 
