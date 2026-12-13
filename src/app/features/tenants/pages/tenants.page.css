@@ -1,0 +1,5 @@
+.tenant-filter-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-top: .75rem; }
+.tenant-filter-row label { display: grid; gap: .375rem; color: var(--color-text-muted); font-size: .75rem; }
+.tenant-filter-row select { min-height: 2.75rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); padding: .625rem .75rem; }
+.tenant-mobile-links { display: none; }
+@media (max-width: 47.999rem) { .tenant-filter-row { grid-template-columns: 1fr; } .tenant-mobile-links { display: grid; gap: .5rem; } .tenant-mobile-links a { min-height: 2.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-brand-text); padding: .75rem; text-decoration: none; } }

@@ -16,7 +16,7 @@ const adminChildren: Routes = [
   { path: 'properties', loadComponent: () => import('./features/properties').then((module) => module.PropertiesPageComponent), canActivate: [permissionGuard], data: { title: 'Properties', permission: 'property.view', session: 'S3.1' } },
   { path: 'properties/:propertyId', loadComponent: () => import('./features/properties').then((module) => module.PropertyDetailPageComponent), canActivate: [permissionGuard], data: { permission: 'property.view', title: 'Property detail', session: 'S3.2' }, children: ['overview', 'spaces', 'packages', 'features', 'team'].map((path) => ({ path, loadComponent: () => import('./features/properties').then((module) => module.PropertyDetailPageComponent), data: { title: path[0].toUpperCase() + path.slice(1), session: 'S3.2' } })) },
   { path: 'spaces', loadComponent: () => import('./features/spaces').then((module) => module.OccupancyPageComponent), canActivate: [permissionGuard], data: { title: 'Spaces', permission: 'space.view', session: 'S4.1' } },
-  { path: 'tenants', ...protectedPage('Tenants', 'tenant.view') },
+  { path: 'tenants', loadComponent: () => import('./features/tenants').then((module) => module.TenantsPageComponent), canActivate: [permissionGuard], data: { title: 'Tenants', permission: 'tenant.view', session: 'S5.1' } },
   { path: 'billing', ...protectedPage('Billing', 'billing.view') },
   { path: 'complaints', ...protectedPage('Complaints', 'complaint.view') },
   { path: 'approvals', loadComponent: () => import('./features/approvals').then((module) => module.ApprovalsPageComponent), canActivate: [permissionGuard], data: { title: 'Approvals', permission: 'approval.view', session: 'S4.3' } },
@@ -29,7 +29,7 @@ const adminChildren: Routes = [
   { path: 'expenses', ...featurePage('Expenses', 'expenses', 'expense.manage') },
   { path: 'reports', ...featurePage('Reports', 'reports', 'report.view') },
   { path: 'audit', ...featurePage('Audit', 'audit', 'audit.view') },
-  { path: 'tenants/:tenantId', ...page('Tenant detail', 'S5.1') },
+  { path: 'tenants/:tenantId', loadComponent: () => import('./features/tenants').then((module) => module.TenantDetailPageComponent), canActivate: [permissionGuard], data: { title: 'Tenant detail', permission: 'tenant.view', session: 'S5.1' }, children: ['profile', 'stay', 'kyc', 'billing', 'complaints'].map((path) => ({ path, loadComponent: () => import('./features/tenants').then((module) => module.TenantDetailPageComponent), data: { title: path[0].toUpperCase() + path.slice(1), session: 'S5.1' } })) },
   { path: 'complaints/:id', ...page('Complaint detail', 'S7.1') },
 ];
 
@@ -38,7 +38,7 @@ const managerChildren: Routes = [
   { path: 'properties', loadComponent: () => import('./features/properties').then((module) => module.PropertiesPageComponent), canActivate: [permissionGuard], data: { title: 'Properties', permission: 'property.view', session: 'S3.1' } },
   { path: 'spaces', loadComponent: () => import('./features/spaces').then((module) => module.OccupancyPageComponent), canActivate: [permissionGuard], data: { title: 'Spaces', permission: 'space.view', session: 'S4.1' } },
   { path: 'requests', loadComponent: () => import('./features/approvals').then((module) => module.MyRequestsPageComponent), canActivate: [permissionGuard], data: { title: 'My requests', permission: 'approval.view', session: 'S4.3' } },
-  { path: 'tenants', ...protectedPage('Tenants', 'tenant.view') },
+  { path: 'tenants', loadComponent: () => import('./features/tenants').then((module) => module.TenantsPageComponent), canActivate: [permissionGuard], data: { title: 'Tenants', permission: 'tenant.view', session: 'S5.1' } },
   { path: 'billing', ...protectedPage('Billing', 'billing.view') },
   { path: 'complaints', ...protectedPage('Complaints', 'complaint.view') },
   { path: 'notifications', ...protectedPage('Notifications', 'notification.view') },
@@ -47,7 +47,7 @@ const managerChildren: Routes = [
   { path: 'visitors', ...featurePage('Visitors', 'visitors', 'visitor.manage') },
   { path: 'announcements', ...featurePage('Announcements', 'announcements', 'announcement.view') },
   { path: 'properties/:propertyId', loadComponent: () => import('./features/properties').then((module) => module.PropertyDetailPageComponent), canActivate: [permissionGuard], data: { permission: 'property.view', title: 'Property detail', session: 'S3.2' }, children: ['overview', 'spaces', 'packages'].map((path) => ({ path, loadComponent: () => import('./features/properties').then((module) => module.PropertyDetailPageComponent), data: { title: path[0].toUpperCase() + path.slice(1), session: 'S3.2' } })) },
-  { path: 'tenants/:tenantId', ...page('Tenant detail', 'S5.1') },
+  { path: 'tenants/:tenantId', loadComponent: () => import('./features/tenants').then((module) => module.TenantDetailPageComponent), canActivate: [permissionGuard], data: { title: 'Tenant detail', permission: 'tenant.view', session: 'S5.1' }, children: ['profile', 'stay', 'kyc', 'billing', 'complaints'].map((path) => ({ path, loadComponent: () => import('./features/tenants').then((module) => module.TenantDetailPageComponent), data: { title: path[0].toUpperCase() + path.slice(1), session: 'S5.1' } })) },
   { path: 'complaints/:id', ...page('Complaint detail', 'S7.1') },
 ];
 

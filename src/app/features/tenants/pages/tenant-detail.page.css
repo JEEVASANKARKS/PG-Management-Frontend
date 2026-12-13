@@ -1,0 +1,6 @@
+:host { display: block; }
+.tenant-list-rows { display: grid; }
+.tenant-list-rows article { display: grid; gap: .25rem; border-top: 1px solid var(--color-border); padding: .75rem 0; }
+.tenant-list-rows article:first-child { border-top: 0; }
+.tenant-list-rows span, .tenant-document span { color: var(--color-text-muted); font-size: .75rem; }
+.tenant-document { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--color-border); padding: .75rem 0; }

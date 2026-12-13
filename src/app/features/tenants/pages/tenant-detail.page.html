@@ -1,0 +1,38 @@
+<app-tpl-detail-page
+  [backLabel]="isAdmin() ? 'Tenants' : 'Tenants'"
+  [backLink]="isAdmin() ? '/admin/tenants' : '/manager/tenants'"
+  [status]="store.detail()?.tenant.status"
+  [statusTone]="store.detail()?.tenant.status === 'active' ? 'success' : 'warning'">
+  <h1 title>{{ store.detail()?.tenant.fullName ?? 'Tenant' }}</h1>
+  <div actions><ui-button size="sm" variant="secondary">Edit profile</ui-button></div>
+  <ui-tabs [tabs]="tabs" [active]="tab()" />
+
+  @if (store.loading()) {
+    <p role="status">Loading tenant...</p>
+  } @else if (store.error()) {
+    <p role="alert">{{ store.error() }}</p>
+  } @else if (store.detail(); as detail) {
+    @if (tab() === 'profile') {
+      <ui-card><div uiCardHeader><strong>Profile</strong></div><ui-key-value [items]="profileValues()" /></ui-card>
+    } @else if (tab() === 'stay') {
+      <ui-card><div uiCardHeader><strong>Allocation history</strong></div>
+        @if (detail.allocations.length === 0) { <p>No allocations.</p> }
+        @else { <div class="tenant-list-rows">@for (allocation of detail.allocations; track allocation.id) { <article><strong>{{ allocation.packageSnapshot.name }}</strong><span>{{ allocation.startDate }} · {{ allocation.status }}</span></article> }</div> }
+      </ui-card>
+    } @else if (tab() === 'kyc') {
+      <ui-card><div uiCardHeader><strong>KYC review</strong></div>
+        @for (document of detail.tenant.documents; track document.id) { <article class="tenant-document"><strong>{{ document.fileName }}</strong><span>{{ document.status }}</span></article> } @empty { <p>No documents submitted.</p> }
+      </ui-card>
+    } @else if (tab() === 'billing') {
+      <ui-card><div uiCardHeader><strong>Bills</strong></div>
+        @if (detail.bills.length === 0) { <p>No bills.</p> } @else { <div class="tenant-list-rows">@for (bill of detail.bills; track bill.id) { <article><strong>{{ bill.period }}</strong><span>{{ money(bill.total) }} · {{ bill.status }}</span></article> }</div> }
+      </ui-card>
+    } @else {
+      <ui-card><div uiCardHeader><strong>Complaints</strong></div>
+        @if (detail.complaints.length === 0) { <p>No complaints.</p> } @else { <div class="tenant-list-rows">@for (complaint of detail.complaints; track complaint.id) { <article><strong>{{ complaint.title }}</strong><span>{{ complaint.priority }} · {{ complaint.status }}</span></article> }</div> }
+      </ui-card>
+    }
+  }
+
+  <ui-card aside><div uiCardHeader><strong>Dues</strong></div><p>{{ store.detail()?.tenant.duesBadge === 'none' ? 'No outstanding dues' : money(store.detail()?.tenant.duesAmount ?? 0) }}</p></ui-card>
+</app-tpl-detail-page>

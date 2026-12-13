@@ -1,7 +1,7 @@
 import { HttpRequest } from '@angular/common/http';
 
 import { failure, success } from '@core/http';
-import { Bed, ChangeRequest, FeatureKey, Floor, Inclusion, Package, Property, Room } from '@core/models';
+import { Bed, ChangeRequest, FeatureKey, Floor, Inclusion, Package, Property, Room, Tenant } from '@core/models';
 import { MockRouteRegistry, MockHandlerContext } from './route-registry';
 import { applyListQuery } from './list-helper';
 import { formatInr } from '@core/utils';
@@ -704,6 +704,90 @@ export function registerCoreHandlers(registry: MockRouteRegistry): void {
     };
     context.db.replace('users', context.db.get('users').map((candidate) => candidate.id === user.id ? updated : candidate));
     return { body: success(updated), status: 200 };
+  });
+
+  function scopedTenants(context: MockHandlerContext): Tenant[] {
+    const user = requiredUser(context);
+    if (!user) return [];
+    if (user.role === 'admin') return context.db.get('tenants');
+    if (user.role === 'manager') {
+      const propertyIds = new Set(context.db.get('properties').filter((property) => property.managerIds.includes(user.id)).map((property) => property.id));
+      return context.db.get('tenants').filter((tenant) => propertyIds.has(tenant.propertyId));
+    }
+    return user.tenantId ? context.db.get('tenants').filter((tenant) => tenant.id === user.tenantId) : [];
+  }
+
+  function tenantListItem(context: MockHandlerContext, tenant: Tenant) {
+    const property = context.db.get('properties').find((item) => item.id === tenant.propertyId);
+    const allocation = context.db.get('allocations').find((item) => item.tenantId === tenant.id && item.status === 'active');
+    const bed = allocation ? context.db.get('beds').find((item) => item.id === allocation.bedId) : undefined;
+    const room = bed ? context.db.get('rooms').find((item) => item.id === bed.roomId) : undefined;
+    const floor = room ? context.db.get('floors').find((item) => item.id === room.floorId) : undefined;
+    const tenantBills = context.db.get('bills').filter((bill) => bill.tenantId === tenant.id);
+    const overdue = tenantBills.some((bill) => bill.status === 'overdue');
+    const due = tenantBills.some((bill) => bill.status === 'due' || bill.status === 'partially_paid');
+    const duesAmount = tenantBills.reduce((total, bill) => total + Math.max(0, bill.total - bill.paid), 0);
+    return {
+      ...tenant,
+      propertyName: property?.name ?? 'Unassigned',
+      floorLabel: floor?.label,
+      roomName: room?.name,
+      bedLabel: bed?.label,
+      duesBadge: overdue ? 'overdue' as const : due ? 'due' as const : 'none' as const,
+      duesAmount,
+      allocation,
+    };
+  }
+
+  registry.register('GET', '/api/v1/tenants', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    if (!['admin', 'manager'].includes(user.role)) return { body: failure({ code: 'FORBIDDEN', message: 'Tenant list access is required.' }), status: 403 };
+    let tenants = scopedTenants(context);
+    const statusFilter = context.query.filters['status'];
+    const kycFilter = context.query.filters['kyc'];
+    const propertyFilter = context.query.filters['property'];
+    const floorFilter = context.query.filters['floor'];
+    tenants = tenants.filter((tenant) =>
+      (!statusFilter || tenant.status === statusFilter)
+      && (!kycFilter || tenant.kycStatus === kycFilter)
+      && (!propertyFilter || tenant.propertyId === propertyFilter));
+    if (floorFilter) {
+      tenants = tenants.filter((tenant) => {
+        const allocation = context.db.get('allocations').find((item) => item.tenantId === tenant.id && item.status === 'active');
+        const bed = allocation ? context.db.get('beds').find((item) => item.id === allocation.bedId) : undefined;
+        const room = bed ? context.db.get('rooms').find((item) => item.id === bed.roomId) : undefined;
+        const floor = room ? context.db.get('floors').find((item) => item.id === room.floorId) : undefined;
+        return floor?.id === floorFilter;
+      });
+    }
+    const page = applyListQuery(tenants, context.query, {
+      search: (tenant) => `${tenant.fullName} ${tenant.phone} ${tenant.email}`,
+      sorters: {
+        name: (left, right) => left.fullName.localeCompare(right.fullName),
+        status: (left, right) => left.status.localeCompare(right.status),
+        kyc: (left, right) => left.kycStatus.localeCompare(right.kycStatus),
+      },
+    });
+    return { body: success(page.data.map((tenant) => tenantListItem(context, tenant)), page.meta), status: 200 };
+  });
+
+  registry.register('GET', '/api/v1/tenants/:tenantId', (context) => {
+    const user = requiredUser(context);
+    if (!user) return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    const tenant = scopedTenants(context).find((item) => item.id === context.params['tenantId']);
+    if (!tenant) return { body: failure({ code: 'NOT_FOUND', message: 'Tenant not found.' }), status: 404 };
+    const allocations = context.db.get('allocations')
+      .filter((allocation) => allocation.tenantId === tenant.id)
+      .sort((left, right) => right.startDate.localeCompare(left.startDate));
+    const bills = context.db.get('bills')
+      .filter((bill) => bill.tenantId === tenant.id)
+      .sort((left, right) => right.period.localeCompare(left.period))
+      .map((bill) => ({ id: bill.id, period: bill.period, total: bill.total, paid: bill.paid, status: bill.status }));
+    const complaints = context.db.get('complaints')
+      .filter((complaint) => complaint.tenantId === tenant.id)
+      .map((complaint) => ({ id: complaint.id, title: complaint.title, status: complaint.status, priority: complaint.priority }));
+    return { body: success({ tenant: tenantListItem(context, tenant), allocations, bills, complaints }), status: 200 };
   });
 
   registry.register('GET', '/api/v1/change-requests', (context) => {

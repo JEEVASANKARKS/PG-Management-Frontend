@@ -253,4 +253,40 @@ describe('property mock handlers', () => {
     const rejected = await firstValueFrom(http.patch<ApiResponse<{ status: string }>>(`/api/v1/change-requests/${managerSecond.data.id}/reject`, { reason: 'Needs budget review' }, { params: { latency: '0' } }));
     expect(rejected.data.status).toBe('rejected');
   });
+
+  it('lists tenants with admin scope and manager assignment scope', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const all = await firstValueFrom(http.get<ApiResponse<{ id: string }[]>>('/api/v1/tenants', { params: { latency: '0', pageSize: '50' } }));
+    expect(all.meta?.total).toBe(123);
+    expect(all.data.length).toBe(50);
+
+    auth.logout();
+    await firstValueFrom(auth.login('manager@demo.pg', 'demo1234'));
+    const scoped = await firstValueFrom(http.get<ApiResponse<{ id: string; propertyName: string }[]>>('/api/v1/tenants', { params: { latency: '0', pageSize: '50' } }));
+    expect(scoped.data.length).toBeGreaterThan(0);
+    expect(scoped.data.every((tenant) => ['Sunrise Residency', 'Lotus Court'].includes(tenant.propertyName))).toBe(true);
+  });
+
+  it('returns tenant detail with allocation history, bills and complaints', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const detail = await firstValueFrom(http.get<ApiResponse<{ tenant: { id: string }; allocations: unknown[]; bills: unknown[]; complaints: unknown[] }>>('/api/v1/tenants/ten_001', { params: { latency: '0' } }));
+    expect(detail.data.tenant.id).toBe('ten_001');
+    expect(detail.data.allocations.length).toBeGreaterThan(0);
+    expect(detail.data.bills.length).toBeGreaterThan(0);
+    expect(detail.data.complaints.length).toBeGreaterThan(0);
+  });
+
+  it('filters tenants by search, status and KYC', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@demo.pg', 'demo1234'));
+    const http = TestBed.inject(HttpClient);
+    const response = await firstValueFrom(http.get<ApiResponse<{ fullName: string }[]>>('/api/v1/tenants', {
+      params: { latency: '0', q: 'Aarav', 'filter.status': 'active', 'filter.kyc': 'verified', pageSize: '50' },
+    }));
+    expect(response.data.length).toBeGreaterThan(0);
+  });
 });

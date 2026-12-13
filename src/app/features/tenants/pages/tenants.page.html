@@ -1,0 +1,18 @@
+<app-tpl-list-page [loading]="store.loading()" [empty]="!store.loading() && !store.error() && store.data().length === 0" [error]="!!store.error()">
+  <h1 title>Tenants</h1>
+  <div actions><ui-button size="sm">Add tenant</ui-button></div>
+  <div filters>
+    <ui-filter-bar [search]="store.query().q ?? ''" (searchChange)="search($event)" (clear)="clearFilters()" />
+    <div class="tenant-filter-row">
+      <label>Property<select (change)="setFilter('property', $event)"><option value="">All properties</option>@for (property of properties(); track property.id) { <option [value]="property.id">{{ property.name }}</option> }</select></label>
+      <label>Stay status<select (change)="setFilter('status', $event)"><option value="">All statuses</option>@for (status of tenantStatuses; track status) { <option [value]="status">{{ tenantStatusLabels[status] }}</option> }</select></label>
+      <label>KYC<select (change)="setFilter('kyc', $event)"><option value="">All KYC</option>@for (status of kycStatuses; track status) { <option [value]="status">{{ kycStatusLabels[status] }}</option> }</select></label>
+    </div>
+  </div>
+  <ui-data-table [columns]="columns" [rows]="store.data()" [loading]="store.loading()" rowId="id" [actionLabel]="'View'" (action)="viewTenant($event)">
+  </ui-data-table>
+  <div class="tenant-mobile-links">
+    @for (tenant of store.data(); track tenant.id) { <a [routerLink]="['/admin/tenants', tenant.id]">{{ tenant.fullName }}</a> }
+  </div>
+  <ui-pagination pagination [page]="store.query().page" [pageSize]="store.query().pageSize" [total]="store.total()" (pageChange)="setPage($event)" />
+</app-tpl-list-page>

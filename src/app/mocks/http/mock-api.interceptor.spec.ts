@@ -13,7 +13,9 @@ describe('mock API interceptor', () => {
     TestBed.configureTestingModule({
       providers: [provideMockApi()],
     });
-    TestBed.inject(MockDb).resetAndReseed();
+    sessionStorage.clear();
+    const db = TestBed.inject(MockDb);
+    db.resetAndReseed();
   });
 
   it('returns a typed enveloped response through HttpClient', async () => {

@@ -47,7 +47,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S4.3 — Approvals inbox and my requests — completed: 2026-12-13
 
 ### Phase 5 — Tenants and allocation
-- [ ] S5.1 — Tenant list and detail
+- [~] S5.1 — Tenant list and detail — started: 2026-12-13
 - [ ] S5.2 — Onboarding wizard and KYC review
 - [ ] S5.3 — Allocation lifecycle (assign, move, check-out)
 

@@ -1,0 +1,52 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { ActivatedRoute, ParamMap } from '@angular/router';
+import { map } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+
+import { AuthService } from '@core/auth';
+import { formatInr } from '@core/utils';
+import { TplDetailPageComponent } from '@shared/templates';
+import { UiButtonComponent, UiCardComponent, UiKeyValueComponent, UiKeyValue, UiTabsComponent, UiTabItem } from '@shared/ui';
+import { TenantsStore } from '../store/tenants.store';
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-tenant-detail-page',
+  imports: [TplDetailPageComponent, UiButtonComponent, UiCardComponent, UiKeyValueComponent, UiTabsComponent],
+  templateUrl: './tenant-detail.page.html',
+  styleUrl: './tenant-detail.page.css',
+})
+export class TenantDetailPageComponent {
+  readonly store = inject(TenantsStore);
+  readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  readonly tenantId = toSignal(this.route.paramMap.pipe(map((params: ParamMap) => params.get('tenantId') ?? '')), { initialValue: '' });
+  readonly tab = computed(() => this.route.snapshot.firstChild?.url[0]?.path ?? 'profile');
+  readonly isAdmin = computed(() => this.auth.user()?.role === 'admin');
+  readonly tabs: UiTabItem[] = [
+    { label: 'Profile', value: 'profile' },
+    { label: 'Stay', value: 'stay' },
+    { label: 'KYC', value: 'kyc' },
+    { label: 'Billing', value: 'billing' },
+    { label: 'Complaints', value: 'complaints' },
+  ];
+  readonly profileValues = computed<UiKeyValue[]>(() => {
+    const tenant = this.store.detail()?.tenant;
+    return tenant ? [
+      { label: 'Name', value: tenant.fullName },
+      { label: 'Phone', value: tenant.phone },
+      { label: 'Email', value: tenant.email },
+      { label: 'Property', value: tenant.propertyName },
+      { label: 'Room / bed', value: [tenant.roomName, tenant.bedLabel].filter(Boolean).join(' / ') || 'Unassigned' },
+    ] : [];
+  });
+
+  constructor() {
+    effect(() => {
+      const id = this.tenantId();
+      if (id) void this.store.loadDetail(id);
+    });
+  }
+
+  money(amount: number): string { return formatInr(amount); }
+}
