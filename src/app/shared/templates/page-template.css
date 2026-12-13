@@ -37,6 +37,9 @@
   .tpl-page-actions, .tpl-detail-actions { width: auto; }
   .tpl-bulk-bar { align-items: flex-start; flex-wrap: wrap; }
 }
+@media (max-width: 35.999rem) {
+  .tpl-kpis { grid-template-columns: 1fr; }
+}
 .tpl-form { width: 100%; }
 .tpl-form-header { margin-bottom: 1.25rem; }
 .tpl-form-sections { display: grid; gap: 1.25rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); padding: 1.25rem; }

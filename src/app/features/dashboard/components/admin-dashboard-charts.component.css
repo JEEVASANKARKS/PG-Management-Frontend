@@ -1,0 +1,107 @@
+.dashboard-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.dashboard-chart-card {
+  grid-column: span 6;
+  min-width: 0;
+}
+
+.dashboard-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.dashboard-card-header h2,
+.dashboard-card-header p {
+  margin: 0;
+}
+
+.dashboard-breakdown,
+.dashboard-months,
+.dashboard-legend-list {
+  display: grid;
+  gap: .5rem;
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: .75rem 0 0;
+  border-top: 1px solid var(--color-border);
+  font-size: .8125rem;
+}
+
+.dashboard-breakdown li,
+.dashboard-legend-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.dashboard-breakdown li span,
+.dashboard-months li span {
+  color: var(--color-text-muted);
+}
+
+.dashboard-months {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .625rem;
+}
+
+.dashboard-months li {
+  display: grid;
+  gap: .125rem;
+}
+
+.dashboard-donut-wrap {
+  display: grid;
+  grid-template-columns: minmax(9rem, 11rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+
+.dashboard-donut-wrap .dashboard-legend-list {
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+}
+
+.dashboard-legend-label {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--color-text-muted);
+}
+
+.dashboard-legend-dot {
+  width: .625rem;
+  height: .625rem;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.dashboard-legend-dot.ui-chart-tone-0 { background: var(--color-chart-indigo); }
+.dashboard-legend-dot.ui-chart-tone-1 { background: var(--color-chart-teal); }
+.dashboard-legend-dot.ui-chart-tone-2 { background: var(--color-chart-amber); }
+.dashboard-legend-dot.ui-chart-tone-3 { background: var(--color-chart-pink); }
+.dashboard-legend-dot.ui-chart-tone-4 { background: var(--color-chart-sky); }
+.dashboard-legend-dot.ui-chart-tone-5 { background: var(--color-chart-lime); }
+
+@media (max-width: 63.999rem) {
+  .dashboard-chart-card {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 47.999rem) {
+  .dashboard-months {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-donut-wrap {
+    grid-template-columns: 1fr;
+  }
+}

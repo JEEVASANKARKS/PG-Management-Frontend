@@ -1,0 +1,185 @@
+<app-tpl-dashboard-page>
+  <div title>
+    <h1 class="type-h1">Admin dashboard</h1>
+    <p class="type-caption dashboard-subtitle">
+      Scope: {{ scopeLabel() }}
+      @if (store.summary(); as summary) {
+        · Period {{ summary.currentPeriod }}
+      }
+    </p>
+  </div>
+
+  <div actions class="dashboard-actions">
+    <ui-button variant="secondary" size="sm" [loading]="store.loading()" (click)="reload()">Refresh</ui-button>
+    <a class="dashboard-link-btn" routerLink="/admin/billing">Billing</a>
+    <a class="dashboard-link-btn dashboard-link-btn--primary" routerLink="/admin/tenants/new">Onboard tenant</a>
+  </div>
+
+  <ng-container kpis>
+    @if (store.loading()) {
+      @for (slot of [1, 2, 3, 4, 5, 6]; track slot) {
+        <ui-card>
+          <div class="dashboard-kpi-skeleton">
+            <ui-skeleton width="55%" />
+            <ui-skeleton width="40%" />
+            <ui-skeleton width="75%" />
+          </div>
+        </ui-card>
+      }
+    } @else if (store.kpis(); as kpi) {
+      <ui-stat-card
+        label="Occupancy"
+        [value]="kpi.occupancyPercent + '%'"
+        [delta]="kpi.occupiedBeds + ' of ' + kpi.totalBeds + ' beds occupied'"
+        tone="brand"
+      />
+      <ui-stat-card
+        label="Vacant beds"
+        [value]="'' + kpi.vacantBeds"
+        delta="Available for allocation"
+        tone="success"
+      />
+      <ui-stat-card
+        label="Collected this month"
+        [value]="money(kpi.collectedThisMonth)"
+        [delta]="'of ' + money(kpi.billedThisMonth) + ' billed (' + kpi.collectionRatePercent + '%)'"
+        [trend]="kpi.collectionRatePercent >= 80 ? 'up' : 'neutral'"
+        tone="brand"
+      >
+        <ui-sparkline [values]="store.collectionsSparkline()" ariaLabel="6-month collection trend" />
+      </ui-stat-card>
+      <ui-stat-card
+        label="Outstanding dues"
+        [value]="money(kpi.outstandingDues)"
+        [delta]="kpi.overdueCount + ' overdue invoices'"
+        [trend]="kpi.overdueCount > 0 ? 'down' : 'neutral'"
+        [tone]="kpi.overdueCount > 0 ? 'danger' : 'success'"
+      />
+      <ui-stat-card
+        label="Open complaints"
+        [value]="'' + kpi.openComplaints"
+        [delta]="kpi.inProgressComplaints + ' in progress'"
+        [tone]="kpi.openComplaints > 0 ? 'warning' : 'success'"
+      />
+      <ui-stat-card
+        label="Pending approvals"
+        [value]="'' + kpi.pendingApprovals"
+        [delta]="kpi.pendingApprovals > 0 ? 'Space requests awaiting review' : 'Inbox clear'"
+        [tone]="kpi.pendingApprovals > 0 ? 'warning' : 'neutral'"
+      />
+    }
+  </ng-container>
+
+  @if (store.error() && !store.loading()) {
+    <div class="dashboard-full-span">
+      <ui-error-state
+        title="Could not load Admin dashboard"
+        [description]="store.error()!"
+        (retry)="reload()"
+      />
+    </div>
+  } @else if (store.loading()) {
+    <div class="dashboard-full-span dashboard-defer-grid">
+      @for (slot of [1, 2, 3, 4]; track slot) {
+        <ui-card>
+          <div class="dashboard-kpi-skeleton">
+            <ui-skeleton width="45%" />
+            <ui-skeleton shape="block" />
+          </div>
+        </ui-card>
+      }
+    </div>
+  } @else if (store.summary()) {
+    <div class="dashboard-full-span">
+      @defer (on idle) {
+        <app-admin-dashboard-charts
+          [occupancyByProperty]="store.occupancyByProperty()"
+          [occupancyChartItems]="store.occupancyChartItems()"
+          [collections6Months]="store.collections6Months()"
+          [collectionsChartSeries]="store.collectionsChartSeries()"
+          [duesAging]="store.duesAging()"
+          [duesAgingChartItems]="store.duesAgingChartItems()"
+          [complaintsByCategory]="store.complaintsByCategory()"
+          [complaintsChartItems]="store.complaintsChartItems()"
+        />
+      } @placeholder (minimum 100ms) {
+        <div class="dashboard-defer-grid">
+          @for (slot of [1, 2, 3, 4]; track slot) {
+            <ui-card>
+              <div class="dashboard-kpi-skeleton">
+                <ui-skeleton width="45%" />
+                <ui-skeleton shape="block" />
+              </div>
+            </ui-card>
+          }
+        </div>
+      }
+    </div>
+
+    <ui-card class="dashboard-half-span">
+      <div uiCardHeader class="dashboard-section-header">
+        <div>
+          <h2 class="type-h3">Pending approvals</h2>
+          <p class="type-caption">Manager space requests needing review</p>
+        </div>
+        <a class="dashboard-inline-link" routerLink="/admin/approvals">View all</a>
+      </div>
+      <ui-data-table
+        [columns]="approvalColumns"
+        [rows]="store.pendingApprovals()"
+        rowId="id"
+        actionLabel="Review"
+        (action)="reviewApproval($event)"
+      >
+        <ui-empty-state
+          empty
+          title="No pending approvals"
+          description="All space change requests have been reviewed."
+        />
+      </ui-data-table>
+    </ui-card>
+
+    <ui-card class="dashboard-half-span">
+      <div uiCardHeader class="dashboard-section-header">
+        <div>
+          <h2 class="type-h3">Overdue tenants</h2>
+          <p class="type-caption">Unpaid invoices requiring follow-up</p>
+        </div>
+        <a class="dashboard-inline-link" routerLink="/admin/billing">View billing</a>
+      </div>
+      <ui-data-table
+        [columns]="overdueColumns"
+        [rows]="store.overdueTenants()"
+        rowId="billId"
+        actionLabel="View"
+        (action)="viewOverdueTenant($event)"
+      >
+        <ui-empty-state
+          empty
+          title="No overdue tenants"
+          description="All tenant accounts in this scope are current."
+        />
+      </ui-data-table>
+    </ui-card>
+
+    <ui-card class="dashboard-full-span">
+      <div uiCardHeader class="dashboard-section-header">
+        <div>
+          <h2 class="type-h3">Recent activity</h2>
+          <p class="type-caption">Latest operational updates across this scope</p>
+        </div>
+      </div>
+      <ui-data-table
+        [columns]="activityColumns"
+        [rows]="store.recentActivity()"
+        rowId="id"
+      >
+        <ui-empty-state
+          empty
+          title="No recent activity"
+          description="Audit events for this property context will appear here."
+        />
+      </ui-data-table>
+    </ui-card>
+  }
+</app-tpl-dashboard-page>

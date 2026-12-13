@@ -7,6 +7,7 @@ export * from './extended.model';
 export * from './notification.model';
 export * from './package.model';
 export * from './property.model';
+export * from './report.model';
 export * from './space.model';
 export * from './tenant.model';
 export * from './user.model';

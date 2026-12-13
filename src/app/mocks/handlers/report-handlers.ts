@@ -1,0 +1,287 @@
+import { failure, success } from '@core/http';
+import {
+  AdminSummaryReport,
+  AuditEvent,
+  COMPLAINT_CATEGORY_VALUES,
+  ComplaintCategory,
+  DuesAgingBucket,
+  Period,
+  Property,
+} from '@core/models';
+import { formatInr, periodFromDate, relativeTime } from '@core/utils';
+import { MockHandlerContext, MockRouteRegistry } from '../http/route-registry';
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+const CATEGORY_LABELS: Record<ComplaintCategory, string> = {
+  plumbing: 'Plumbing',
+  electrical: 'Electrical',
+  wifi: 'Wi-Fi',
+  food: 'Food',
+  carpentry: 'Carpentry',
+  housekeeping: 'Housekeeping',
+  other: 'Other',
+};
+
+const REQUEST_TYPE_LABELS: Record<'add_floor' | 'add_room' | 'add_bed', string> = {
+  add_floor: 'Add floor',
+  add_room: 'Add room',
+  add_bed: 'Add bed',
+};
+
+function accessibleProperties(context: MockHandlerContext): Property[] {
+  const user = context.currentUser;
+  if (!user) return [];
+  if (user.role === 'admin') return context.db.get('properties');
+  if (user.role === 'manager') {
+    return context.db.get('properties').filter((property) => user.assignedPropertyIds?.includes(property.id));
+  }
+  return [];
+}
+
+function recentPeriods(anchor: Date, count: number): { period: Period; label: string }[] {
+  const result: { period: Period; label: string }[] = [];
+  for (let offset = count - 1; offset >= 0; offset -= 1) {
+    const date = new Date(anchor.getFullYear(), anchor.getMonth() - offset, 1);
+    const period = periodFromDate(date);
+    result.push({ period, label: MONTH_SHORT[date.getMonth()] });
+  }
+  return result;
+}
+
+function activityTone(action: string): 'neutral' | 'brand' | 'success' | 'warning' | 'danger' {
+  if (action.includes('approved') || action.includes('paid') || action.includes('verified')) return 'success';
+  if (action.includes('rejected') || action.includes('void')) return 'danger';
+  if (action.includes('request') || action.includes('warning')) return 'warning';
+  if (action.includes('payment') || action.includes('allocation')) return 'brand';
+  return 'neutral';
+}
+
+function formatActionLabel(action: string): string {
+  return action
+    .replaceAll('.', ' ')
+    .replaceAll('_', ' ')
+    .replace(/^\w/, (character) => character.toUpperCase());
+}
+
+function auditPropertyId(context: MockHandlerContext, event: AuditEvent): string | undefined {
+  const { kind, id } = event.entityRef;
+  if (kind === 'property') return id;
+  if (kind === 'tenant') return context.db.get('tenants').find((item) => item.id === id)?.propertyId;
+  if (kind === 'bill') return context.db.get('bills').find((item) => item.id === id)?.propertyId;
+  if (kind === 'complaint') return context.db.get('complaints').find((item) => item.id === id)?.propertyId;
+  if (kind === 'change_request') return context.db.get('changeRequests').find((item) => item.id === id)?.propertyId;
+  if (kind === 'allocation') return context.db.get('allocations').find((item) => item.id === id)?.propertyId;
+  return undefined;
+}
+
+export function registerReportHandlers(registry: MockRouteRegistry): void {
+  registry.register('GET', '/api/v1/reports/summary', (context) => {
+    const user = context.currentUser;
+    if (!user) {
+      return { body: failure({ code: 'UNAUTHENTICATED', message: 'A valid demo session is required.' }), status: 401 };
+    }
+    if (user.role === 'tenant') {
+      return { body: failure({ code: 'FORBIDDEN', message: 'Summary reports are restricted to team roles.' }), status: 403 };
+    }
+
+    const scoped = accessibleProperties(context);
+    const requestedPropertyId = context.query.propertyId ?? context.query.filters['propertyId'];
+    let targetProperties = scoped;
+    let resolvedPropertyId = 'all';
+
+    if (requestedPropertyId && requestedPropertyId !== 'all') {
+      const matched = scoped.find((property) => property.id === requestedPropertyId);
+      if (!matched) {
+        return { body: failure({ code: 'NOT_FOUND', message: 'Property not found in current scope.' }), status: 404 };
+      }
+      targetProperties = [matched];
+      resolvedPropertyId = matched.id;
+    }
+
+    const propertyIds = new Set(targetProperties.map((property) => property.id));
+    const propertyMap = new Map(targetProperties.map((property) => [property.id, property]));
+    const usersMap = new Map(context.db.get('users').map((item) => [item.id, item]));
+    const tenantsMap = new Map(context.db.get('tenants').map((item) => [item.id, item]));
+
+    const now = new Date();
+    const currentPeriod = periodFromDate(now);
+
+    const beds = context.db.get('beds').filter((bed) => propertyIds.has(bed.propertyId));
+    const occupiedBeds = beds.filter((bed) => bed.status === 'occupied').length;
+    const vacantBeds = beds.filter((bed) => bed.status === 'available').length;
+    const totalBeds = beds.length;
+    const occupancyPercent = totalBeds === 0 ? 0 : Math.round((occupiedBeds / totalBeds) * 100);
+
+    const bills = context.db.get('bills').filter((bill) => propertyIds.has(bill.propertyId) && bill.status !== 'void');
+    const currentPeriodBills = bills.filter((bill) => bill.period === currentPeriod);
+    const billedThisMonth = currentPeriodBills.reduce((sum, bill) => sum + bill.total, 0);
+    const collectedThisMonth = currentPeriodBills.reduce((sum, bill) => sum + bill.paid, 0);
+    const collectionRatePercent = billedThisMonth === 0 ? 0 : Math.round((collectedThisMonth / billedThisMonth) * 100);
+
+    const unpaidBills = bills.filter((bill) => bill.status !== 'draft' && bill.total - bill.paid > 0);
+    const outstandingDues = unpaidBills.reduce((sum, bill) => sum + (bill.total - bill.paid), 0);
+    const overdueCount = unpaidBills.filter((bill) => bill.status === 'overdue').length;
+
+    const complaints = context.db.get('complaints').filter((complaint) => propertyIds.has(complaint.propertyId));
+    const openComplaints = complaints.filter((complaint) => complaint.status === 'open').length;
+    const inProgressComplaints = complaints.filter((complaint) => complaint.status === 'in_progress').length;
+
+    const pendingChangeRequests = context.db.get('changeRequests')
+      .filter((request) => propertyIds.has(request.propertyId) && request.status === 'pending')
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+
+    const occupancyByProperty = targetProperties.map((property) => {
+      const propBeds = beds.filter((bed) => bed.propertyId === property.id);
+      const propOccupied = propBeds.filter((bed) => bed.status === 'occupied').length;
+      return {
+        propertyId: property.id,
+        propertyName: property.name,
+        propertyCode: property.code,
+        occupiedBeds: propOccupied,
+        totalBeds: propBeds.length,
+        occupancyPercent: propBeds.length === 0 ? 0 : Math.round((propOccupied / propBeds.length) * 100),
+      };
+    });
+
+    const collections6Months = recentPeriods(now, 6).map(({ period, label }) => {
+      const periodBills = bills.filter((bill) => bill.period === period);
+      return {
+        period,
+        label,
+        billed: periodBills.reduce((sum, bill) => sum + bill.total, 0),
+        collected: periodBills.reduce((sum, bill) => sum + bill.paid, 0),
+      };
+    });
+
+    const bucketDefs: { bucket: DuesAgingBucket['bucket']; label: string; min: number; max: number }[] = [
+      { bucket: '0_30', label: '0–30 days', min: 0, max: 30 },
+      { bucket: '31_60', label: '31–60 days', min: 31, max: 60 },
+      { bucket: '61_90', label: '61–90 days', min: 61, max: 90 },
+      { bucket: '90_plus', label: '90+ days', min: 91, max: Number.POSITIVE_INFINITY },
+    ];
+    const agingStats = bucketDefs.map((def) => ({ ...def, amount: 0, count: 0 }));
+
+    const msPerDay = 86_400_000;
+    for (const bill of unpaidBills) {
+      const balance = Math.max(0, bill.total - bill.paid);
+      const dueTime = new Date(bill.dueDate).getTime();
+      const overdueDays = Math.max(0, Math.floor((now.getTime() - dueTime) / msPerDay));
+      const targetBucket = agingStats.find((item) => overdueDays >= item.min && overdueDays <= item.max) ?? agingStats[0];
+      targetBucket.amount += balance;
+      targetBucket.count += 1;
+    }
+    const duesAging: DuesAgingBucket[] = agingStats.map(({ bucket, label, amount, count }) => ({
+      bucket,
+      label,
+      amount,
+      count,
+      sharePercent: outstandingDues === 0 ? 0 : Math.round((amount / outstandingDues) * 100),
+    }));
+
+    const complaintsByCategory = COMPLAINT_CATEGORY_VALUES
+      .map((category) => ({
+        category,
+        label: CATEGORY_LABELS[category],
+        count: complaints.filter((complaint) => complaint.category === category).length,
+      }))
+      .filter((item) => item.count > 0)
+      .sort((left, right) => right.count - left.count);
+
+    const pendingApprovals = pendingChangeRequests.slice(0, 5).map((request) => {
+      const labelValue = typeof request.payload['label'] === 'string'
+        ? request.payload['label']
+        : typeof request.payload['name'] === 'string'
+          ? request.payload['name']
+          : request.id;
+      return {
+        id: request.id,
+        propertyId: request.propertyId,
+        propertyName: propertyMap.get(request.propertyId)?.name ?? request.propertyId,
+        type: request.type,
+        typeLabel: REQUEST_TYPE_LABELS[request.type],
+        summary: String(labelValue),
+        requestedByName: usersMap.get(request.requestedBy)?.name ?? request.requestedBy,
+        createdAt: request.createdAt,
+      };
+    });
+
+    const overdueTenants = unpaidBills
+      .map((bill) => {
+        const balance = Math.max(0, bill.total - bill.paid);
+        const overdueDays = Math.max(0, Math.floor((now.getTime() - new Date(bill.dueDate).getTime()) / msPerDay));
+        const tenant = tenantsMap.get(bill.tenantId);
+        return {
+          bill,
+          row: {
+            tenantId: bill.tenantId,
+            tenantName: tenant?.fullName ?? bill.tenantId,
+            propertyId: bill.propertyId,
+            propertyName: propertyMap.get(bill.propertyId)?.name ?? bill.propertyId,
+            billId: bill.id,
+            period: bill.period,
+            dueDate: bill.dueDate,
+            overdueDays,
+            balance,
+            formattedBalance: formatInr(balance),
+          },
+        };
+      })
+      .filter(({ bill, row }) => bill.status === 'overdue' || row.overdueDays > 0)
+      .sort((left, right) => {
+        const leftRank = left.bill.status === 'overdue' ? 0 : 1;
+        const rightRank = right.bill.status === 'overdue' ? 0 : 1;
+        return leftRank - rightRank || right.row.overdueDays - left.row.overdueDays || right.row.balance - left.row.balance;
+      })
+      .slice(0, 6)
+      .map(({ row }) => row);
+
+    const recentActivity = context.db.get('auditEvents')
+      .filter((event) => {
+        const eventPropertyId = auditPropertyId(context, event);
+        if (eventPropertyId) return propertyIds.has(eventPropertyId);
+        return resolvedPropertyId === 'all';
+      })
+      .sort((left, right) => right.at.localeCompare(left.at))
+      .slice(0, 8)
+      .map((event) => ({
+        id: event.id,
+        at: event.at,
+        relativeAt: relativeTime(event.at, now),
+        actorName: usersMap.get(event.actorId)?.name ?? event.actorId,
+        action: formatActionLabel(event.action),
+        summary: event.summary,
+        entityKind: event.entityRef.kind,
+        entityId: event.entityRef.id,
+        tone: activityTone(event.action),
+      }));
+
+    const summary: AdminSummaryReport = {
+      propertyId: resolvedPropertyId,
+      currentPeriod,
+      kpis: {
+        occupancyPercent,
+        occupiedBeds,
+        totalBeds,
+        vacantBeds,
+        collectedThisMonth,
+        billedThisMonth,
+        collectionRatePercent,
+        outstandingDues,
+        overdueCount,
+        openComplaints,
+        inProgressComplaints,
+        pendingApprovals: pendingChangeRequests.length,
+      },
+      occupancyByProperty,
+      collections6Months,
+      duesAging,
+      complaintsByCategory,
+      pendingApprovals,
+      overdueTenants,
+      recentActivity,
+    };
+
+    return { body: success(summary), status: 200 };
+  });
+}

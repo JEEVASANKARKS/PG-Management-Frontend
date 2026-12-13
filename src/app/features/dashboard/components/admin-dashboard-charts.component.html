@@ -1,0 +1,94 @@
+<div class="dashboard-charts-grid">
+  <ui-card class="dashboard-chart-card">
+    <div uiCardHeader class="dashboard-card-header">
+      <div>
+        <h2 class="type-h3">Occupancy by property</h2>
+        <p class="type-caption">Occupied bed share per property</p>
+      </div>
+    </div>
+    @if (occupancyByProperty().length === 0) {
+      <ui-empty-state title="No property data" description="Add properties and beds to track occupancy." />
+    } @else {
+      <ui-bar-chart [items]="occupancyChartItems()" ariaLabel="Occupancy percentage by property" />
+      <ul class="dashboard-breakdown">
+        @for (item of occupancyByProperty(); track item.propertyId) {
+          <li>
+            <span>{{ item.propertyName }}</span>
+            <strong class="tabular-nums">{{ item.occupiedBeds }} / {{ item.totalBeds }} ({{ item.occupancyPercent }}%)</strong>
+          </li>
+        }
+      </ul>
+    }
+  </ui-card>
+
+  <ui-card class="dashboard-chart-card">
+    <div uiCardHeader class="dashboard-card-header">
+      <div>
+        <h2 class="type-h3">6-month collections</h2>
+        <p class="type-caption">Billed vs collected across recent periods</p>
+      </div>
+    </div>
+    @if (collections6Months().length === 0) {
+      <ui-empty-state title="No billing history" description="Generate monthly bills to view collection trends." />
+    } @else {
+      <ui-line-chart [series]="collectionsChartSeries()" ariaLabel="6-month billed vs collected trend" />
+      <ul class="dashboard-months">
+        @for (month of collections6Months(); track month.period) {
+          <li>
+            <span>{{ month.label }}</span>
+            <strong class="tabular-nums">{{ money(month.collected) }}</strong>
+          </li>
+        }
+      </ul>
+    }
+  </ui-card>
+
+  <ui-card class="dashboard-chart-card">
+    <div uiCardHeader class="dashboard-card-header">
+      <div>
+        <h2 class="type-h3">Dues aging</h2>
+        <p class="type-caption">Share of unpaid balance by days past due</p>
+      </div>
+    </div>
+    @if (!hasDues()) {
+      <ui-empty-state title="No outstanding dues" description="All active invoices are settled." />
+    } @else {
+      <ui-bar-chart [items]="duesAgingChartItems()" ariaLabel="Outstanding dues aging buckets" />
+      <ul class="dashboard-breakdown">
+        @for (bucket of duesAging(); track bucket.bucket) {
+          <li>
+            <span>{{ bucket.label }} ({{ bucket.count }})</span>
+            <strong class="tabular-nums">{{ money(bucket.amount) }}</strong>
+          </li>
+        }
+      </ul>
+    }
+  </ui-card>
+
+  <ui-card class="dashboard-chart-card">
+    <div uiCardHeader class="dashboard-card-header">
+      <div>
+        <h2 class="type-h3">Complaints by category</h2>
+        <p class="type-caption">All logged issues grouped by category</p>
+      </div>
+    </div>
+    @if (complaintsByCategory().length === 0) {
+      <ui-empty-state title="No complaints logged" description="Complaints raised by residents appear here." />
+    } @else {
+      <div class="dashboard-donut-wrap">
+        <ui-donut [items]="complaintsChartItems()" ariaLabel="Complaints by category" />
+        <ul class="dashboard-legend-list">
+          @for (item of complaintsByCategory(); track item.category; let index = $index) {
+            <li>
+              <span class="dashboard-legend-label">
+                <i [class]="'dashboard-legend-dot ui-chart-tone-' + (index % 6)" aria-hidden="true"></i>
+                {{ item.label }}
+              </span>
+              <strong class="tabular-nums">{{ item.count }}</strong>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </ui-card>
+</div>

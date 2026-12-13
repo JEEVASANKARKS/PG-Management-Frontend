@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S8.1
+**NEXT:** S8.2
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -61,7 +61,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] S7.2 — Notifications — completed: 2026-12-13
 
 ### Phase 8 — Dashboards
-- [ ] S8.1 — Admin dashboard
+- [x] S8.1 — Admin dashboard — completed: 2026-12-13
 - [ ] S8.2 — Manager and Tenant dashboards
 
 ### Phase 9 — Extended modules (feature-flagged)
@@ -126,6 +126,8 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - S2.2: UI primitive variants share one token-backed stylesheet so states remain consistent across light and dark themes.
 - S2.3: File inputs intentionally expose metadata only; upload transport remains outside the frontend rebuild scope.
 - S2.4: Dialogs use CDK focus and restore behavior; drawers use CDK Overlay and become bottom sheets below tablet width.
+- S8.1: Added GET /api/v1/reports/summary in mocks/handlers/report-handlers.ts — keeps core-handlers.ts focused while enforcing role and PropertyContext scope.
+- S8.1: Added .ui-chart-tone-0..5 classes in ui.css and 1-column mobile KPI reflow (<36rem) — fixes bar/donut palette rendering and prevents 375px KPI cramping.
 
 ## Open questions
 
