@@ -1,0 +1,103 @@
+<a class="app-skip-link" href="#app-main">Skip to main content</a>
+
+<div class="app-shell" [class.app-shell--collapsed]="collapsed()">
+  <aside class="app-sidebar" aria-label="Primary navigation">
+    <header class="app-sidebar-header">
+      <a class="app-brand" [routerLink]="brandPath()" aria-label="PG Management home">
+        <span class="app-brand-mark">PG</span>
+        @if (!collapsed()) { <span>PG Management</span> }
+      </a>
+      <button type="button" class="app-collapse" (click)="toggleCollapsed()" [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'" [attr.title]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'">
+        <ui-icon [name]="collapsed() ? 'chevron-right' : 'chevron-left'" />
+      </button>
+    </header>
+
+    <nav class="app-nav">
+      @for (group of groups(); track group.name) {
+        <section>
+          @if (!collapsed()) { <h2>{{ group.name }}</h2> }
+          @for (item of group.items; track item.path) {
+            <a [routerLink]="navPath(item.path)" routerLinkActive="active" [attr.title]="collapsed() ? item.label : null">
+              <ui-icon [name]="item.icon" /><span>{{ item.label }}</span>
+            </a>
+          }
+        </section>
+      }
+    </nav>
+  </aside>
+
+  <div class="app-column">
+    <header class="app-topbar">
+      <div class="app-title"><span class="app-mobile-brand">PG</span><strong>{{ title() }}</strong></div>
+
+      @if (role() !== 'tenant') {
+        @if (context.accessibleProperties().length > 1) {
+          <label class="app-property-switcher">
+            <span>Property</span>
+            <select [value]="context.activeContext()" (change)="setContext($event)" aria-label="Property context">
+              @if (role() === 'admin') { <option value="all">All properties</option> }
+              @for (property of context.accessibleProperties(); track property.id) { <option [value]="property.id">{{ property.name }}</option> }
+            </select>
+          </label>
+        }
+      }
+
+      <div class="app-topbar-actions">
+        <button type="button" class="app-icon-button" (click)="openPalette()" aria-label="Open command palette" title="Command palette (Ctrl or Cmd + K)">
+          <ui-icon name="search" />
+        </button>
+        <button type="button" class="app-icon-button" (click)="toggleTheme()" [attr.aria-label]="theme.isDark() ? 'Use light theme' : 'Use dark theme'" [title]="theme.isDark() ? 'Light theme' : 'Dark theme'">
+          <ui-icon [name]="theme.isDark() ? 'sun' : 'moon'" />
+        </button>
+        <a class="app-icon-button app-notification" [routerLink]="navPath('notifications')" aria-label="Notifications">
+          <ui-icon name="bell" />@if (unreadCount() > 0) { <span>{{ unreadCount() }}</span> }
+        </a>
+        <details class="app-user-menu">
+          <summary><ui-avatar [name]="auth.user()?.name ?? 'User'" size="sm" /><span>{{ auth.user()?.name }}</span></summary>
+          <div>
+            <a [routerLink]="navPath('profile')">Profile</a>
+            <button type="button" (click)="logout()">Log out</button>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main id="app-main" class="app-main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<nav class="app-bottom-nav" aria-label="Mobile navigation">
+  @for (item of bottomItems(); track item.path) {
+    <a [routerLink]="navPath(item.path)" routerLinkActive="active"><ui-icon [name]="item.icon" /><span>{{ item.label }}</span></a>
+  }
+  @if (moreItems().length > 0) {
+    <button type="button" (click)="openMore()"><ui-icon name="menu" /><span>More</span></button>
+  }
+</nav>
+
+@if (moreOpen()) {
+  <div class="app-more-backdrop" role="presentation" tabindex="-1" (click)="moreOpen.set(false)" (keydown.escape)="moreOpen.set(false)" aria-hidden="true"></div>
+  <aside class="app-more-drawer" role="dialog" aria-modal="true" aria-label="More navigation">
+    <header><strong>More</strong><button type="button" (click)="moreOpen.set(false)" aria-label="Close more navigation"><ui-icon name="x" /></button></header>
+    <nav>
+      @for (item of moreItems(); track item.path) {
+        <a [routerLink]="navPath(item.path)" routerLinkActive="active" (click)="moreOpen.set(false)"><ui-icon [name]="item.icon" /><span>{{ item.label }}</span></a>
+      }
+    </nav>
+  </aside>
+}
+
+@if (paletteOpen()) {
+  <div class="app-palette-backdrop" role="presentation" tabindex="-1" (click)="paletteOpen.set(false)" (keydown.escape)="paletteOpen.set(false)">
+    <section class="app-palette" role="dialog" aria-modal="true" aria-label="Command palette" tabindex="-1" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+      <label><ui-icon name="search" /><input #paletteInput type="search" [value]="paletteQuery()" (input)="paletteQuery.set(paletteInput.value)" placeholder="Search pages and actions" aria-label="Search pages and actions" /></label>
+      <div role="listbox">
+        @for (action of paletteResults(); track action.label) {
+          <button type="button" role="option" aria-selected="false" (click)="runPaletteAction(action)">{{ action.label }}<span>{{ action.path }}</span></button>
+        } @empty { <p>No matching actions</p> }
+      </div>
+    </section>
+  </div>
+}

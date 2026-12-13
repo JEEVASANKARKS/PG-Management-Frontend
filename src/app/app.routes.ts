@@ -4,6 +4,7 @@ import { authGuard, guestGuard, roleGuard, roleHomeGuard } from '@core/auth';
 import { featureGuard } from '@core/features';
 import { PermissionKey, permissionGuard } from '@core/permissions';
 import { environment } from '@env/environment';
+import { AppShellComponent } from '@shared/layout';
 
 const placeholder = () => import('./shared/pages/route-placeholder.component').then((module) => module.RoutePlaceholderComponent);
 const page = (title: string, session = 'S1.4', data: Record<string, unknown> = {}, guards: CanActivateFn[] = []) => ({ loadComponent: placeholder, canActivate: guards, data: { title, session, ...data } });
@@ -68,9 +69,9 @@ export const routes: Routes = [
   { path: 'login', ...page('Sign in'), canActivate: [guestGuard] },
   { path: '403', ...page('Access denied') },
   { path: '404', ...page('Page not found') },
-  { path: 'admin', canActivate: [authGuard, roleGuard], data: { role: 'admin', title: 'Admin' }, children: adminChildren },
-  { path: 'manager', canActivate: [authGuard, roleGuard], data: { role: 'manager', title: 'Manager' }, children: managerChildren },
-  { path: 'tenant', canActivate: [authGuard, roleGuard], data: { role: 'tenant', title: 'Tenant' }, children: tenantChildren },
+  { path: 'admin', component: AppShellComponent, canActivate: [authGuard, roleGuard], data: { role: 'admin', title: 'Admin' }, children: adminChildren },
+  { path: 'manager', component: AppShellComponent, canActivate: [authGuard, roleGuard], data: { role: 'manager', title: 'Manager' }, children: managerChildren },
+  { path: 'tenant', component: AppShellComponent, canActivate: [authGuard, roleGuard], data: { role: 'tenant', title: 'Tenant' }, children: tenantChildren },
   ...(environment.production ? [] : [{
     path: 'dev/kit',
     loadComponent: () => import('./shared/pages/kit-page.component').then((module) => module.KitPageComponent),
