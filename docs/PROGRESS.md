@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S10.3
+**NEXT:** S10.4
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -74,7 +74,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 10 — Hardening
 - [x] S10.1 — Responsive and visual polish sweep — completed: 2026-12-13
 - [x] S10.2 — Accessibility pass — completed: 2026-12-13
-- [ ] S10.3 — Tests and e2e smoke
+- [x] S10.3 — Tests and e2e smoke — completed: 2026-12-13
 - [ ] S10.4 — Performance and state audit
 
 ### Phase 11 — Handoff (the 110%)
@@ -124,6 +124,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S9.5 | Feature-flagged Admin Reports hub (4 report tabs + CSV export) and Audit timeline (actor/entity filters), flag-off tests | 36be137 | 139 tests pass; touched features/reports, features/audit, mocks/handlers, app.routes.ts |
 | 2026-12-13 | S10.1 | Responsive & visual polish sweep (44px mobile touch targets, 1440px shell centering, pagination wrap, card transitions, `QA-responsive.md`) | 3c86229 | 139 tests pass; touched shared/layout, shared/ui, features/dashboard/visitors/announcements, docs/QA-responsive.md |
 | 2026-12-13 | S10.2 | Accessibility pass (single `<main>`, unique `<nav>` labels, drawer focus restore, palette Esc, template a11y lint, `QA-a11y.md`) | a59404b | 139 tests pass; touched shared/layout, shared/templates, shared/ui/overlays, features, docs/QA-a11y.md |
+| 2026-12-13 | S10.3 | Closed unit coverage gaps (71.14% overall lines), added 5 Playwright smoke flows under `npm run e2e`, and fixed e2e-surfaced bugs | 109f71a | 142 unit tests + 5/5 e2e pass; touched e2e, core, shared/ui, features/* |
 
 ## Decisions made during sessions
 
@@ -145,6 +146,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - S9.5: Added GET /api/v1/reports/hub, GET /api/v1/reports/export, and GET /api/v1/audit with independent reports/audit flag gates — removed unused featurePage helper from app.routes.ts now that all feature routes are wired.
 - S10.1: Enforced 2.75rem (44px) mobile touch targets across ui-button--sm, pagination, filters, table actions, tabs, and bottom nav, centered .app-main at 1440px, and added docs/QA-responsive.md.
 - S10.2: Removed nested <main> landmarks in templates/features, labeled all <nav> regions, added drawer focus capture/restore in UiDrawerService, and documented docs/QA-a11y.md.
+- S10.3: Enabled withComponentInputBinding(), untracked SpacesStore.load() default filter read, wired TenantDetailPageComponent tab selection, role-scoped tenant/complaint detail links, and coerced payment amounts.
 
 ## Open questions
 
