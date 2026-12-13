@@ -121,6 +121,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S9.2 | Feature-flagged Visitors log and Tenant gate-pass workflow (drawers, notifications, status transitions, flag-off tests) | 20beabd | 128 tests pass; touched features/visitors, mocks/handlers, app.routes.ts |
 | 2026-12-13 | S9.3 | Feature-flagged Announcements feed, create/edit drawer with multi-property & expiry, notifications, pinned-first tenant feed, flag-off tests | 0ae4b8a | 132 tests pass; touched features/announcements, mocks/handlers, app.routes.ts |
 | 2026-12-13 | S9.4 | Feature-flagged Admin Expenses log with category/month filters, collections summary, create drawer, CSV export, flag-off tests | de3df58 | 135 tests pass; touched features/expenses, mocks/handlers, app.routes.ts |
+| 2026-12-13 | S9.5 | Feature-flagged Admin Reports hub (4 report tabs + CSV export) and Audit timeline (actor/entity filters), flag-off tests | 36be137 | 139 tests pass; touched features/reports, features/audit, mocks/handlers, app.routes.ts |
 
 ## Decisions made during sessions
 
