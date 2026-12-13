@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { SpacesApi } from '../api/spaces.api';
@@ -31,10 +31,11 @@ export class SpacesStore {
   readonly selectedBed = signal<OccupancyBed | null>(null);
   readonly action = signal<'floor' | 'room' | 'bed'>('floor');
 
-  async load(propertyId: string, filters: Record<string, string> = this.state().filters): Promise<void> {
-    this.state.update((state) => ({ ...state, propertyId, filters, loading: true, error: null }));
+  async load(propertyId: string, filters?: Record<string, string>): Promise<void> {
+    const resolvedFilters = filters ?? untracked(() => this.state().filters);
+    this.state.update((state) => ({ ...state, propertyId, filters: resolvedFilters, loading: true, error: null }));
     try {
-      const response = await firstValueFrom(this.api.list(propertyId, filters));
+      const response = await firstValueFrom(this.api.list(propertyId, resolvedFilters));
       this.state.update((state) => ({ ...state, floors: response.floors, stats: response.stats, loading: false }));
     } catch {
       this.state.update((state) => ({ ...state, loading: false, error: 'Could not load occupancy.' }));

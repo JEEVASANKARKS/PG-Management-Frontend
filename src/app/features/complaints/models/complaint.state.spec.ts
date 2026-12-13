@@ -11,5 +11,7 @@ describe('complaint state machine', () => {
   it('allows reopen once after resolved', () => {
     expect(canReopenComplaint('resolved', 0)).toBe(true);
     expect(canReopenComplaint('resolved', 1)).toBe(false);
+    expect(canReopenComplaint('open', 0)).toBe(false);
+    expect(canTransitionComplaint('closed', 'open')).toBe(false);
   });
 });

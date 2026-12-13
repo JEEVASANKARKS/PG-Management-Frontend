@@ -1,15 +1,18 @@
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, provideRouter } from '@angular/router';
 
 import { AuthService } from '@core/auth';
 import { PropertyContextService } from '@core/context';
 import { provideMockApi } from '@mocks/http';
 import { FeatureAccessService } from './feature-access.service';
+import { featureGuard } from './feature.guards';
 import { MockDb } from '@mocks/db';
 
 describe('FeatureAccessService', () => {
   beforeEach(() => {
+    localStorage.clear();
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideMockApi()] });
+    TestBed.configureTestingModule({ providers: [provideMockApi(), provideRouter([])] });
     TestBed.inject(MockDb).resetAndReseed();
   });
 
@@ -44,5 +47,26 @@ describe('FeatureAccessService', () => {
     expect(context.activeContext()).toBe('prop_sunrise');
     expect(context.setContext('all')).toBe(false);
     expect(context.scopePropertyIds()).toEqual(['prop_sunrise']);
+  });
+
+  it('checks workspace switches, activeFeatures, and featureGuard redirects', () => {
+    const auth = TestBed.inject(AuthService);
+    auth.user.set({ id: 'usr_admin', role: 'admin', name: 'Admin', email: 'admin@demo.pg' });
+    auth.isAuthenticated.set(true);
+    const features = TestBed.inject(FeatureAccessService);
+    const context = TestBed.inject(PropertyContextService);
+    const router = TestBed.inject(Router);
+
+    expect(features.isWorkspaceEnabled('mess')).toBe(true);
+    expect(features.activeFeatures()).toContain('mess');
+
+    context.setContext('prop_urban');
+    const route = { data: { feature: 'mess' } } as unknown as ActivatedRouteSnapshot;
+    const state = { url: '/admin/mess' } as RouterStateSnapshot;
+    const blocked = TestBed.runInInjectionContext(() => featureGuard(route, state));
+    expect(router.serializeUrl(blocked as ReturnType<Router['parseUrl']>)).toBe('/admin/dashboard');
+
+    context.setContext('prop_sunrise');
+    expect(TestBed.runInInjectionContext(() => featureGuard(route, state))).toBe(true);
   });
 });

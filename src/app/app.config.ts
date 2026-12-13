@@ -1,6 +1,6 @@
 import { ApplicationConfig, ErrorHandler, importProvidersFrom, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection } from '@angular/core';
 import { DialogModule } from '@angular/cdk/dialog';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { GlobalErrorHandler } from '@core/errors';
 import { routes } from './app.routes';
 import { environment } from '@env/environment';
@@ -11,7 +11,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     importProvidersFrom(DialogModule),
-    provideRouter(routes),
+    provideRouter(routes, withComponentInputBinding()),
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
     ...(environment.demoMode ? [provideMockApi(true)] : []),
   ]

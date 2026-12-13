@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 
 import { AuthService } from '@core/auth';
 import { COMPLAINT_CATEGORY_VALUES, COMPLAINT_PRIORITY_VALUES, COMPLAINT_STATUS_LABELS, COMPLAINT_STATUS_VALUES } from '@core/models';
@@ -18,6 +19,7 @@ import { ComplaintListItem } from '../models/complaint-list-item';
 export class ComplaintsPageComponent {
   readonly store = inject(ComplaintsStore);
   readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   readonly isTenant = this.auth.user()?.role === 'tenant';
   readonly categories = COMPLAINT_CATEGORY_VALUES;
   readonly priorities = COMPLAINT_PRIORITY_VALUES;
@@ -46,7 +48,7 @@ export class ComplaintsPageComponent {
   setPage(page: number): void { this.store.setPage(page); }
   clearFilters(): void { this.store.clearFilters(); }
   openDetail(item: ComplaintListItem): void {
-    void this.store.loadDetail(item.id);
+    void this.router.navigate(['/', this.auth.user()?.role ?? 'tenant', 'complaints', item.id]);
   }
   async create(): Promise<void> {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }

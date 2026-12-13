@@ -14,7 +14,7 @@ import { ComplaintsStore } from '../store/complaints.store';
   styleUrl: './complaint-detail.page.css',
 })
 export class ComplaintDetailPageComponent {
-  readonly complaintId = input.required<string>();
+  readonly id = input.required<string>();
   readonly store = inject(ComplaintsStore);
   readonly auth = inject(AuthService);
   private readonly dialogs = inject(UiDialogService);
@@ -25,7 +25,7 @@ export class ComplaintDetailPageComponent {
   constructor() {
     this.isStaff.set(['admin', 'manager'].includes(this.auth.user()?.role ?? ''));
     effect(() => {
-      const id = this.complaintId();
+      const id = this.id();
       if (id) void this.store.loadDetail(id);
     });
   }

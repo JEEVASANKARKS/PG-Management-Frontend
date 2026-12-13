@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { AuthService } from '@core/auth';
 import { KYC_STATUS_LABELS, KYC_STATUS_VALUES, TENANT_STATUS_LABELS, TENANT_STATUS_VALUES } from '@core/models';
 import { formatInr } from '@core/utils';
 import { TplListPageComponent } from '@shared/templates';
@@ -17,6 +18,7 @@ import { TenantsStore } from '../store/tenants.store';
 })
 export class TenantsPageComponent {
   readonly store = inject(TenantsStore);
+  readonly auth = inject(AuthService);
   readonly router = inject(Router);
   readonly tenantStatuses = TENANT_STATUS_VALUES;
   readonly tenantStatusLabels = TENANT_STATUS_LABELS;
@@ -44,7 +46,7 @@ export class TenantsPageComponent {
   setPage(page: number): void { this.store.setPage(page); }
   setFilter(key: string, event: Event): void { this.store.setFilter(key, (event.target as HTMLSelectElement).value); }
   clearFilters(): void { this.store.clearFilters(); }
-  viewTenant(item: TenantListItem): void { void this.router.navigate(['/admin/tenants', item.id]); }
+  viewTenant(item: TenantListItem): void { void this.router.navigate(['/', this.auth.user()?.role ?? 'admin', 'tenants', item.id]); }
   roomLabel(item: TenantListItem): string { return [item.roomName, item.bedLabel].filter(Boolean).join(' / ') || 'Unassigned'; }
   duesLabel(item: TenantListItem): string { return item.duesBadge === 'none' ? 'Clear' : formatInr(item.duesAmount); }
 }

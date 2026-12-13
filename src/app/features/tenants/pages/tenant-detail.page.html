@@ -5,7 +5,7 @@
   [statusTone]="store.detail()?.tenant.status === 'active' ? 'success' : 'warning'">
   <h1 title>{{ store.detail()?.tenant.fullName ?? 'Tenant' }}</h1>
   <div actions><ui-button size="sm" variant="secondary">Edit profile</ui-button></div>
-  <ui-tabs [tabs]="tabs" [active]="tab()" />
+  <ui-tabs [tabs]="tabs" [active]="tab()" (activeChange)="setTab($event)" />
 
   @if (store.loading()) {
     <p role="status">Loading tenant...</p>

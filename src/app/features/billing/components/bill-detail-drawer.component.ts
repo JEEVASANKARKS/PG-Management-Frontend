@@ -44,7 +44,7 @@ export class BillDetailDrawerComponent {
     const value = this.paymentForm.getRawValue();
     this.pending.set(true);
     try {
-      await this.store.recordPayment(detail.bill.id, value.amount, value.method, value.reference);
+      await this.store.recordPayment(detail.bill.id, Number(value.amount), value.method, value.reference);
       await this.store.loadDetail(detail.bill.id);
       this.toasts.show('Payment recorded.', 'success');
     } finally { this.pending.set(false); }

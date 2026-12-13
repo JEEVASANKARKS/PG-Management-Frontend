@@ -21,7 +21,8 @@ export class TenantDetailPageComponent {
   readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   readonly tenantId = toSignal(this.route.paramMap.pipe(map((params: ParamMap) => params.get('tenantId') ?? '')), { initialValue: '' });
-  readonly tab = computed(() => this.route.snapshot.firstChild?.url[0]?.path ?? 'profile');
+  readonly selectedTab = signal<string | null>(null);
+  readonly tab = computed(() => this.selectedTab() ?? this.route.snapshot.firstChild?.url[0]?.path ?? 'profile');
   readonly isAdmin = computed(() => this.auth.user()?.role === 'admin');
   readonly isManager = computed(() => this.auth.user()?.role === 'manager');
   readonly actionBedId = signal('');
@@ -35,6 +36,7 @@ export class TenantDetailPageComponent {
     { label: 'Billing', value: 'billing' },
     { label: 'Complaints', value: 'complaints' },
   ];
+  setTab(next: string): void { this.selectedTab.set(next); }
   readonly reviewNote = new Map<string, string>();
   readonly profileValues = computed<UiKeyValue[]>(() => {
     const tenant = this.store.detail()?.tenant;
