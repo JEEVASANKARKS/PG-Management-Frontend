@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S11.2
+**NEXT:** Complete
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -79,7 +79,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ### Phase 11 — Handoff (the 110%)
 - [x] S11.1 — API contract and data-model docs — completed: 2026-12-13
-- [ ] S11.2 — README, architecture doc, demo script, release checklist
+- [x] S11.2 — README, architecture doc, demo script, release checklist — completed: 2026-12-13
 
 ## Session log
 
@@ -127,6 +127,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S10.3 | Closed unit coverage gaps (71.14% overall lines), added 5 Playwright smoke flows under `npm run e2e`, and fixed e2e-surfaced bugs | 109f71a | 142 unit tests + 5/5 e2e pass; touched e2e, core, shared/ui, features/* |
 | 2026-12-13 | S10.4 | Bundle/lazy-route audit (`174.22 kB` transfer), subscription/listener cleanup, `UiDataTableComponent` virtual scroll, and `QA-states.md` | a79fbf9 | 142 tests pass; touched shared/layout, shared/ui, features/*, docs/QA-states.md |
 | 2026-12-13 | S11.1 | Generated `docs/api-contract.md` (81 endpoints across 20 resources via `npm run docs:api`) and wrote `docs/data-model.md` | 2f36992 | 142 tests pass; touched package.json, scripts/, docs/api-contract.md, docs/data-model.md |
+| 2026-12-13 | S11.2 | Final `README.md`, `docs/ARCHITECTURE.md` (with Mermaid), `docs/DEMO.md`, `docs/RELEASE_CHECKLIST.md`, and local tag `v2.0.0-frontend` | ad72e9a | Final `npm run check` (142 tests) and `npm run e2e` (5/5) green |
 
 ## Decisions made during sessions
 
@@ -151,6 +152,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - S10.3: Enabled withComponentInputBinding(), untracked SpacesStore.load() default filter read, wired TenantDetailPageComponent tab selection, role-scoped tenant/complaint detail links, and coerced payment amounts.
 - S10.4: Added takeUntilDestroyed() and DestroyRef listener cleanup, optional CDK virtual scroll in UiDataTableComponent, loading/error/empty states on detail pages, and documented docs/QA-states.md.
 - S11.1: Added scripts/generate-api-docs.mjs (npm run docs:api) to generate docs/api-contract.md directly from the mock route registry, plus docs/data-model.md with Mermaid ER diagram and core/extended entity schemas.
+- S11.2: Finalized handoff documentation (README.md, docs/ARCHITECTURE.md, docs/DEMO.md, docs/RELEASE_CHECKLIST.md), verified npm run check and npm run e2e green, and tagged v2.0.0-frontend locally.
 
 ## Open questions
 
