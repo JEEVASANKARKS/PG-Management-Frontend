@@ -1,7 +1,9 @@
 <app-tpl-detail-page backLabel="My bills" backLink="/tenant/bills" [status]="store.detail()?.bill.status" [statusTone]="store.detail()?.bill.status === 'paid' ? 'success' : 'warning'">
   <h1 title>Bill {{ store.detail()?.bill.period ?? '' }}</h1>
   <div actions><ui-button size="sm" variant="secondary" (click)="downloadInvoice()">Download invoice</ui-button><ui-button size="sm" (click)="printInvoice()">Print</ui-button></div>
-  @if (store.detail(); as detail) {
+  @if (store.error()) {
+    <p role="alert">{{ store.error() }}</p>
+  } @else if (store.detail(); as detail) {
     <ui-card><div uiCardHeader><strong>Line items</strong></div>
       <dl class="tenant-bill-lines">@for (line of detail.lines; track line.type + line.label) { <div><dt>{{ line.label }}</dt><dd>{{ money(line.amount) }}</dd></div> }</dl>
       <div class="tenant-bill-total"><strong>Total</strong><strong>{{ money(detail.bill.total) }}</strong></div>

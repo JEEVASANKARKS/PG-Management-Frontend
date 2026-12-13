@@ -1,9 +1,11 @@
+import { ScrollingModule } from '@angular/cdk/scrolling';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { UiDataTableColumn } from './ui-data.types';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'ui-data-table',
+  imports: [ScrollingModule],
   template: `
     <div class="ui-data-table-wrap">
       @if (loading()) {
@@ -30,21 +32,35 @@ import { UiDataTableColumn } from './ui-data.types';
               <th class="ui-table-actions"><span class="sr-only">Actions</span></th>
             </tr></thead>
             <tbody>
-              @for (row of sortedRows(); track trackRow(row, $index)) {
-                <tr [class.ui-table-row-selected]="isSelected(row)">
-                  @if (selectable()) {
-                    <td class="ui-table-select"><input type="checkbox" [checked]="isSelected(row)" (change)="toggleRow(row)" [attr.aria-label]="'Select row ' + ($index + 1)" /></td>
-                  }
-                  @for (column of columns(); track column.key) {
-                    <td [attr.data-label]="column.label" [class.ui-table-align-right]="column.align === 'right'">{{ display(row, column) }}</td>
-                  }
-                  <td class="ui-table-actions">
-                    @if (actionLabel()) { <button type="button" class="ui-table-action" (click)="action.emit(row)">{{ actionLabel() }}</button> }
-                    @if (secondaryActionLabel()) { <button type="button" class="ui-table-action" (click)="secondaryAction.emit(row)">{{ secondaryActionLabel() }}</button> }
-                    @if (secondaryActionLabel()) { <button type="button" class="ui-table-action" (click)="secondaryAction.emit(row)">{{ secondaryActionLabel() }}</button> }
-                    <ng-content select="[rowActions]"></ng-content>
+              @if (virtualScroll() && sortedRows().length > 50) {
+                <tr>
+                  <td [attr.colspan]="columns().length + (selectable() ? 2 : 1)" class="ui-table-virtual-cell">
+                    <cdk-virtual-scroll-viewport itemSize="44" class="ui-table-virtual-viewport">
+                      <div *cdkVirtualFor="let row of sortedRows(); let i = index" class="ui-table-virtual-row" [class.ui-table-row-selected]="isSelected(row)">
+                        @for (column of columns(); track column.key) {
+                          <span [class.ui-table-align-right]="column.align === 'right'">{{ display(row, column) }}</span>
+                        }
+                        @if (actionLabel()) { <button type="button" class="ui-table-action" (click)="action.emit(row)">{{ actionLabel() }}</button> }
+                      </div>
+                    </cdk-virtual-scroll-viewport>
                   </td>
                 </tr>
+              } @else {
+                @for (row of sortedRows(); track trackRow(row, $index)) {
+                  <tr [class.ui-table-row-selected]="isSelected(row)">
+                    @if (selectable()) {
+                      <td class="ui-table-select"><input type="checkbox" [checked]="isSelected(row)" (change)="toggleRow(row)" [attr.aria-label]="'Select row ' + ($index + 1)" /></td>
+                    }
+                    @for (column of columns(); track column.key) {
+                      <td [attr.data-label]="column.label" [class.ui-table-align-right]="column.align === 'right'">{{ display(row, column) }}</td>
+                    }
+                    <td class="ui-table-actions">
+                      @if (actionLabel()) { <button type="button" class="ui-table-action" (click)="action.emit(row)">{{ actionLabel() }}</button> }
+                      @if (secondaryActionLabel()) { <button type="button" class="ui-table-action" (click)="secondaryAction.emit(row)">{{ secondaryActionLabel() }}</button> }
+                      <ng-content select="[rowActions]"></ng-content>
+                    </td>
+                  </tr>
+                }
               }
             </tbody>
           </table>
@@ -70,6 +86,7 @@ export class UiDataTableComponent<T extends object> {
   readonly columns = input.required<UiDataTableColumn<T>[]>();
   readonly rows = input<T[]>([]);
   readonly loading = input(false);
+  readonly virtualScroll = input(false);
   readonly selectable = input(false);
   readonly rowId = input<keyof T & string>();
   readonly actionLabel = input('');

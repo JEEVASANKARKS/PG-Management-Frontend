@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { OverlayRef } from '@angular/cdk/overlay';
 
@@ -71,7 +72,7 @@ export class VisitorCreateDrawerComponent {
     const initialProperty = active !== 'all' && this.features.isEnabled('visitors', active) ? active : firstEnabled;
     this.selectedPropertyId.set(initialProperty);
     this.form.patchValue({ propertyId: initialProperty });
-    this.form.controls.propertyId.valueChanges.subscribe((value) => {
+    this.form.controls.propertyId.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
       this.selectedPropertyId.set(value);
       this.form.controls.tenantId.setValue('');
     });

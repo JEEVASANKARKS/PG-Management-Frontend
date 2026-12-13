@@ -4,7 +4,11 @@
     @if (isStaff()) { <ui-button size="sm" variant="secondary" (click)="advance()">Advance status</ui-button> }
     @if (!isStaff() && store.detail()?.status === 'resolved') { <ui-button size="sm" variant="secondary" (click)="reopen()">Reopen once</ui-button> }
   </div>
-  @if (store.detail(); as complaint) {
+  @if (store.loading()) {
+    <p role="status">Loading complaint...</p>
+  } @else if (store.error()) {
+    <p role="alert">{{ store.error() }}</p>
+  } @else if (store.detail(); as complaint) {
     <ui-card><div uiCardHeader><strong>Timeline</strong></div>
       <ol class="complaint-timeline">@for (entry of complaint.timeline; track entry.at + entry.text) { <li><time>{{ entry.at }}</time><strong>{{ entry.kind }}</strong><p>{{ entry.text }}</p></li> }</ol>
     </ui-card>
@@ -13,6 +17,8 @@
       <ui-card><div uiCardHeader><strong>Assignment</strong></div><div class="complaint-assignment"><ui-input id="complaint-assignee" [formControl]="assigneeName" placeholder="Assignee name" /><ui-button size="sm" (click)="assign()">Assign</ui-button></div></ui-card>
       @if (complaint.status === 'resolved') { <ui-button variant="secondary" (click)="confirmClose()">Confirm close</ui-button> }
     }
+  } @else {
+    <p>Complaint not found.</p>
   }
   <ui-card aside><div uiCardHeader><strong>Details</strong></div><ui-key-value [items]="detailValues()" /></ui-card>
 </app-tpl-detail-page>

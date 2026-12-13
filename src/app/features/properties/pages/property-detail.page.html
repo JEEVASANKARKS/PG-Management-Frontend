@@ -11,7 +11,13 @@
     }
   </nav>
 
-  @if (tab() === 'overview') {
+  @if (store.loading()) {
+    <p role="status">Loading property...</p>
+  } @else if (store.error()) {
+    <p role="alert">{{ store.error() }}</p>
+  } @else if (!store.detail()) {
+    <p>Property not found.</p>
+  } @else if (tab() === 'overview') {
     <div class="property-overview-grid">
       <ui-card><div uiCardHeader><strong>Property overview</strong></div><ui-key-value [items]="keyValues()" /></ui-card>
       <ui-card><div uiCardHeader><strong>Quick actions</strong></div><div class="property-actions"><a [routerLink]="'../spaces'">View spaces</a><a [routerLink]="'../packages'">View packages</a></div></ui-card>

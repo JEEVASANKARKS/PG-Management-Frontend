@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '@core/auth';
@@ -86,6 +86,7 @@ export class AppShellComponent {
   private readonly router = inject(Router);
   private readonly db = inject(MockDb);
   private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
   readonly approvals = inject(ApprovalsStore);
   readonly notifications = inject(NotificationsStore);
 
@@ -117,13 +118,15 @@ export class AppShellComponent {
   constructor() {
     void this.approvals.refreshPendingCount();
     void this.notifications.refreshLatest();
-    this.document.addEventListener('keydown', (event: KeyboardEvent) => {
+    const onKeydown = (event: KeyboardEvent): void => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         this.openPalette();
       }
       if (event.key === 'Escape') this.paletteOpen.set(false);
-    });
+    };
+    this.document.addEventListener('keydown', onKeydown);
+    this.destroyRef.onDestroy(() => this.document.removeEventListener('keydown', onKeydown));
   }
 
   toggleCollapsed(): void { this.collapsed.update((value) => !value); }
