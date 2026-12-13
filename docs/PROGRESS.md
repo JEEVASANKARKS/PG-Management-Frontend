@@ -3,7 +3,7 @@
 Agents update this file at the end of every session (see `RUN_PROMPT.md`). You can also edit it by hand.
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**NEXT:** S6.3
+**NEXT:** S7.1
 **Last updated:** 2026-12-13
 **Rebuild branch:** Dev
 **Legacy branch (old code, never read):** features
@@ -54,7 +54,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 6 — Billing
 - [x] S6.1 — Billing engine (pure logic and tests) — completed: 2026-12-13
 - [x] S6.2 — Billing screens (Admin/Manager) — completed: 2026-12-13
-- [~] S6.3 — Tenant bills and invoice — started: 2026-12-13
+- [x] S6.3 — Tenant bills and invoice — completed: 2026-12-13
 
 ### Phase 7 — Complaints and notifications
 - [ ] S7.1 — Complaints
@@ -112,6 +112,7 @@ Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2026-12-13 | S5.3 | Allocation assign/move/check-out API, field-level guards, package snapshots, deposit updates and tenant notifications | 08c711a | 87 tests pass; lifecycle consistency and snapshot coverage verified |
 | 2026-12-13 | S6.1 | Pure billing engine: bill building, electricity splitting, GST modes, overdue status and unpaid-first ordering | 145d3d7 | 101 tests pass; engine 100% line and function coverage |
 | 2026-12-13 | S6.2 | Team billing list, KPIs, detail drawer, payment/void/adjustment actions, generation and electricity split handlers | 23eabc4 | 103 tests pass; totals and line sums verified in handlers |
+| 2026-12-13 | S6.3 | Tenant current bill/history, scoped bill detail, payment history, Blob HTML invoice and print stylesheet | b3b7588 | 104 tests pass; cross-tenant bill access is blocked |
 
 ## Decisions made during sessions
 
